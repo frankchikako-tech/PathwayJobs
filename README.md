@@ -4,7 +4,9 @@ A talent pipeline platform (not a job board) connecting BYU-Pathway students wit
 
 ## Status
 
-Phase 2, Milestone 2.1 in progress: foundation (auth, roles) and the employer profile + verification workflow are implemented and tested. See [ROADMAP.md](ROADMAP.md) for what's next.
+Phase 2, Milestones 2.1 and 2.2 complete: foundation (auth, roles), the employer profile + verification workflow, and the employer dashboard (server-rendered web UI) are implemented and tested. See [ROADMAP.md](ROADMAP.md) for what's next.
+
+Web UI: visit `/` to register/log in as an employer, then `/dashboard/`. This is separate from the JSON API — see [API.md](API.md) for the API and [ARCHITECTURE.md](ARCHITECTURE.md) for how the two share the same underlying models.
 
 ## Stack
 

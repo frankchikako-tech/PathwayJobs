@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}PathwayJobs{% endblock %}
+{% block content %}
+<div class="card">
+    <h1>PathwayJobs</h1>
+    {% if user.is_authenticated %}
+        {% if user.role == "student" %}
+            <p>Student features are coming in a later phase. You're registered and ready for when they ship.</p>
+        {% elif user.role == "admin" %}
+            <p>Signed in as an administrator. Admin moderation tools are part of a later phase.</p>
+        {% endif %}
+    {% else %}
+        <p>A talent pipeline connecting students with employers willing to train, evaluate, and hire.</p>
+        <p><a class="btn" href="{% url 'register-page' %}">Get started</a></p>
+    {% endif %}
+</div>
+{% endblock %}

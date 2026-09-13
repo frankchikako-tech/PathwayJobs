@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Company Profile — PathwayJobs{% endblock %}
+{% block content %}
+<div class="card" style="max-width: 640px;">
+    <h1 class="section-title">{% if employer %}Edit Company Profile{% else %}Create Company Profile{% endif %}</h1>
+    <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        {% for field in form %}
+            <div class="form-field">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}
+                    <ul class="errorlist">
+                        {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+        {% endfor %}
+        <button type="submit" class="btn">Save</button>
+        {% if employer %}
+            <a class="btn btn-disabled" style="text-decoration:none;" href="{% url 'dashboard' %}">Cancel</a>
+        {% endif %}
+    </form>
+</div>
+{% endblock %}

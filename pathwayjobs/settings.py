@@ -34,6 +34,7 @@ INSTALLED_APPS = [
     "core",
     "accounts",
     "employers",
+    "opportunities",
 ]
 
 MIDDLEWARE = [
@@ -51,7 +52,7 @@ ROOT_URLCONF = "pathwayjobs.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        "DIRS": [BASE_DIR / "templates"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -102,10 +103,19 @@ USE_TZ = True
 # Static / media files
 
 STATIC_URL = "static/"
+STATICFILES_DIRS = [BASE_DIR / "static"]
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Session-based auth for the server-rendered web UI (login/dashboard pages).
+# This is the same User model as the token-authenticated JSON API — just a
+# different auth transport for a different client (browser vs. API caller),
+# not a second auth system.
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "home"
+LOGOUT_REDIRECT_URL = "home"
 
 
 # Django REST Framework

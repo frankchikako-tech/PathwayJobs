@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Register — PathwayJobs{% endblock %}
+{% block content %}
+<div class="card" style="max-width: 480px; margin: 2rem auto;">
+    <h1 class="section-title">Create your account</h1>
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% for field in form %}
+            <div class="form-field">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+                {% if field.errors %}
+                    <ul class="errorlist">
+                        {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+        {% endfor %}
+        <button type="submit" class="btn">Create account</button>
+    </form>
+    <p style="margin-top:1rem;">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
+</div>
+{% endblock %}

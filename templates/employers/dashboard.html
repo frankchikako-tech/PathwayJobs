@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — PathwayJobs{% endblock %}
+{% block content %}
+
+<section class="card company-header">
+    {% if employer.logo %}
+        <img class="company-logo" src="{{ employer.logo.url }}" alt="{{ employer.name }} logo">
+    {% else %}
+        <div class="company-logo-fallback" aria-hidden="true">{{ employer.name|slice:":1"|upper }}</div>
+    {% endif %}
+    <div class="company-meta">
+        <h1>{{ employer.name }}</h1>
+        <p>
+            {% if employer.industry %}{{ employer.industry }}{% endif %}
+            {% if employer.industry and employer.location %} &middot; {% endif %}
+            {% if employer.location %}{{ employer.location }}{% endif %}
+        </p>
+        <p>
+            <span class="status-badge status-{{ employer.verification_status }}">
+                {% if employer.verification_status == "verified" %}&#10003; Verified
+                {% elif employer.verification_status == "pending" %}&#8987; Pending
+                {% elif employer.verification_status == "rejected" %}&#10007; Rejected
+                {% elif employer.verification_status == "suspended" %}&#9888; Suspended
+                {% endif %}
+            </span>
+        </p>
+    </div>
+</section>
+
+<section class="card" aria-labelledby="verification-heading">
+    <h2 id="verification-heading" class="section-title">Verification status</h2>
+    <p>{{ employer.status_message }}</p>
+</section>
+
+<section class="card" aria-labelledby="completeness-heading">
+    <h2 id="completeness-heading" class="section-title">Profile completeness: {{ completeness }}%</h2>
+    <div class="progress-track" role="progressbar" aria-valuenow="{{ completeness }}" aria-valuemin="0" aria-valuemax="100" aria-label="Profile completeness">
+        <div class="progress-fill" style="width: {{ completeness }}%;"></div>
+    </div>
+    {% if completeness < 100 %}
+        <p style="margin-top:0.75rem;">
+            <a class="btn" href="{% url 'company-profile-edit' %}">Complete Profile</a>
+        </p>
+    {% endif %}
+</section>
+
+<section class="card" aria-labelledby="quick-actions-heading">
+    <h2 id="quick-actions-heading" class="section-title">Quick actions</h2>
+    <div class="quick-actions">
+        {% for action in quick_actions %}
+            {% if action.enabled %}
+                <a class="btn" href="{% url action.url_name %}">{{ action.label }}</a>
+            {% else %}
+                <button class="btn btn-disabled" type="button" disabled aria-disabled="true">
+                    {{ action.label }}<span class="badge-soon">Coming soon</span>
+                </button>
+            {% endif %}
+        {% endfor %}
+    </div>
+</section>
+
+<section class="card" aria-labelledby="overview-heading">
+    <h2 id="overview-heading" class="section-title">Overview</h2>
+    <p class="empty-state" style="text-align:left; padding: 0;">
+        Opportunity and application statistics will appear here once job postings and applications are available on
+        the platform. Nothing is fabricated in the meantime — this section is intentionally empty rather than showing
+        placeholder numbers.
+    </p>
+</section>
+
+<section class="card" aria-labelledby="opportunities-heading">
+    <h2 id="opportunities-heading" class="section-title">Active opportunities</h2>
+    <div class="empty-state">
+        <p>No opportunities yet — job and internship postings are coming in a later phase.</p>
+    </div>
+</section>
+
+<section class="card" aria-labelledby="applications-heading">
+    <h2 id="applications-heading" class="section-title">Recent applications</h2>
+    <div class="empty-state">
+        <p>No applications yet — the application pipeline is coming in a later phase.</p>
+    </div>
+</section>
+
+<section class="card" aria-labelledby="pipeline-heading">
+    <h2 id="pipeline-heading" class="section-title">Hiring pipeline</h2>
+    <div class="empty-state">
+        <p>Pipeline stages will appear here once applications exist.</p>
+    </div>
+</section>
+
+<section class="card" aria-labelledby="activity-heading">
+    <h2 id="activity-heading" class="section-title">Recent activity</h2>
+    {% if activity %}
+        <table class="data-table">
+            <thead>
+                <tr><th scope="col">Date</th><th scope="col">Event</th></tr>
+            </thead>
+            <tbody>
+                {% for entry in activity %}
+                    <tr>
+                        <td>{{ entry.created_at|date:"M j, Y g:i A" }}</td>
+                        <td>{{ entry.action }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <div class="empty-state">
+            <p>No activity yet.</p>
+        </div>
+    {% endif %}
+</section>
+
+{% endblock %}

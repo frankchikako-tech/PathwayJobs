@@ -1,12 +1,29 @@
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
+from django.contrib.auth import views as auth_views
 from django.urls import include, path
+
+from accounts.views import RegisterPageView
+from core.views import home
+from employers.web_views import CompanyProfileEditView, DashboardView
 
 urlpatterns = [
     path("django-admin/", admin.site.urls),
     path("api/auth/", include("accounts.urls")),
     path("api/", include("employers.urls")),
+    # Server-rendered web UI (session auth) — separate from the token-
+    # authenticated JSON API above, same User/Employer models underneath.
+    path("", home, name="home"),
+    path(
+        "login/",
+        auth_views.LoginView.as_view(template_name="registration/login.html"),
+        name="login",
+    ),
+    path("logout/", auth_views.LogoutView.as_view(), name="logout"),
+    path("register/", RegisterPageView.as_view(), name="register-page"),
+    path("dashboard/", DashboardView.as_view(), name="dashboard"),
+    path("company/edit/", CompanyProfileEditView.as_view(), name="company-profile-edit"),
 ]
 
 if settings.DEBUG:

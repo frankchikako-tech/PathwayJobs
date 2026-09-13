@@ -69,3 +69,40 @@ class Employer(models.Model):
         opportunities-app layer once that app exists — this method is the
         single source of truth both layers should call."""
         return self.verification_status == self.VerificationStatus.VERIFIED
+
+    # Fields that count toward profile completeness, beyond `name` (which is
+    # always required and therefore always counts). Deterministic and
+    # side-effect-free so it's cheap to compute on every dashboard load and
+    # trivial to unit test.
+    COMPLETENESS_FIELDS = (
+        "description",
+        "logo",
+        "website",
+        "industry",
+        "company_size",
+        "location",
+        "work_mode",
+        "contact_email",
+        "contact_phone",
+    )
+
+    def profile_completeness(self):
+        total = len(self.COMPLETENESS_FIELDS) + 1
+        filled = 1  # `name` is required, so it always counts.
+        for field_name in self.COMPLETENESS_FIELDS:
+            if getattr(self, field_name):
+                filled += 1
+        return round((filled / total) * 100)
+
+    STATUS_MESSAGES = {
+        VerificationStatus.PENDING: "Your company verification is currently under review.",
+        VerificationStatus.VERIFIED: "Your company is verified and ready to recruit.",
+        VerificationStatus.REJECTED: (
+            "Your verification was not approved. Contact support for details."
+        ),
+        VerificationStatus.SUSPENDED: "Your employer account is currently restricted.",
+    }
+
+    @property
+    def status_message(self):
+        return self.STATUS_MESSAGES[self.verification_status]
