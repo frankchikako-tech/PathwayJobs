@@ -5,6 +5,7 @@ db.sqlite3
 .env
 media/
 .pytest_cache/
+.ruff_cache/
 .coverage
 htmlcov/
 staticfiles/
