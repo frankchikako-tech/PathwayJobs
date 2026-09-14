@@ -1,6 +1,6 @@
 # API Reference
 
-Documents only endpoints that actually exist as of Milestone 2.5. Base path for everything below is the app's root URL (e.g. `http://127.0.0.1:8000`). This is the JSON API only — a separate, session-authenticated server-rendered web UI exists at the equivalent non-`/api/` paths (e.g. `/opportunities/`, `/find-opportunities/`, `/applications/`, `/profile/`, `/students/<username>/`); see [ARCHITECTURE.md](ARCHITECTURE.md).
+Documents only endpoints that actually exist as of Milestone 2.6. Base path for everything below is the app's root URL (e.g. `http://127.0.0.1:8000`). This is the JSON API only — a separate, session-authenticated server-rendered web UI exists at the equivalent non-`/api/` paths (e.g. `/opportunities/`, `/find-opportunities/`, `/applications/`, `/profile/`, `/students/<username>/`, `/talent/`, `/talent/saved/`); see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 Authentication: `Authorization: Token <token>` header, obtained from register/login. All endpoints below except register/login require authentication.
 
@@ -172,6 +172,36 @@ Same ownership scoping. `POST` body: `{"skill_name": "...", "proficiency": "begi
 
 Public. Returns the same shape as `candidate_profile` above. `200 OK` if `visibility=public`, or if the caller is authenticated as that profile's own owner (a preview). `404 Not Found` otherwise — including for a nonexistent username or a student with no profile — so a private profile's existence is never confirmed to an unauthorized caller.
 
+## Talent Discovery (`/api/talent/...`, Milestone 2.6)
+
+A third, separate authorization path over student profile data — see ARCHITECTURE.md's "Talent Discovery" for why this is never merged with the public-profile or applicant-review paths above.
+
+### `GET /api/talent/`
+
+Employer-role only (`403` otherwise). Returns discoverable candidates only — `StudentProfile.visibility=public` AND `is_discoverable=true` AND an active user account; nothing here is reachable by browsing another way. Paginated (`count`/`next`/`previous`/`results`, plus `skill_match` and `sort` echoed back). Query params:
+
+- `q` — deterministic keyword search across headline/about/skill names/education fields/project and experience titles/certification names. Plain `icontains`, no ranking.
+- `skills` — comma-separated skill names.
+- `skill_match` — `any` (default; candidate has at least one) or `all` (candidate has every listed skill).
+- `work_mode`, `availability`, `employment_interest`, `education_field`, `country`, `city` — exact/`icontains` filters as appropriate; invalid choice values are ignored rather than erroring.
+- `min_completeness` — integer 0-100; filters on the same `profile_completeness()` calculation shown on the candidate card (never a different number).
+- `sort` — `recent` (default, by `updated_at`) or `completeness`. No "best match"/ranking sort exists.
+- `page` — standard DRF pagination.
+
+Each result is a lightweight candidate card (`TalentCardSerializer`): `username`, `headline`, `city`, `country`, `skills` (name list), education/project/experience counts, `work_mode_preference`, `employment_interest`, `availability`, `profile_completeness`, `updated_at`. Deliberately excludes email/phone — see ARCHITECTURE.md's "no contact-info overexposure."
+
+### `POST /api/talent/<username>/save/`
+
+Employer-role only. Idempotent — saving an already-saved candidate is a no-op, not an error. `201 Created` (`{"saved": true}`) the first time, `200 OK` (`{"saved": true}`) if already saved. `400 Bad Request` if the caller has no company profile yet (`SavedCandidate.employer` is a required FK — see ARCHITECTURE.md's live-testing bug note). `404 Not Found` if `<username>` isn't a student.
+
+### `POST /api/talent/<username>/unsave/`
+
+Employer-role only. `200 OK` (`{"saved": false}`) whether or not the candidate was previously saved. Same `400 Bad Request` no-company-profile guard as save.
+
+### `GET /api/talent/saved/`
+
+Employer-role only. Paginated list of the caller's own saved candidates only (ownership is the queryset: `SavedCandidate.objects.filter(employer=<caller's own Employer>)`), most-recently-saved first, using the same `TalentCardSerializer` as discovery. Same `400 Bad Request` no-company-profile guard.
+
 ## Not Yet Implemented
 
-Training programs, assessments, evaluations, talent discovery, messaging/notifications, and the broader admin/analytics endpoints described in the Phase 2 roadmap do not exist yet — do not write client code against them until they appear here.
+Training programs, assessments, evaluations, AI/ML-assisted matching or candidate ranking, messaging/notifications, and the broader admin/analytics endpoints described in the Phase 2 roadmap do not exist yet — do not write client code against them until they appear here.

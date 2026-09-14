@@ -2,7 +2,7 @@
 
 ## Status
 
-Milestones 2.1-2.5 schema implemented and migrated: `User`, `Employer`, `AuditLog`, `Opportunity`, `Skill`, `Application`, `ApplicationNote`, `StudentProfile`, `Education`, `StudentSkill`, `Project`, `Experience`, `Certification`. Everything else below is planned for later milestones.
+Milestones 2.1-2.6 schema implemented and migrated: `User`, `Employer`, `AuditLog`, `Opportunity`, `Skill`, `Application`, `ApplicationNote`, `StudentProfile`, `Education`, `StudentSkill`, `Project`, `Experience`, `Certification`, `SavedCandidate`. Everything else below is planned for later milestones.
 
 ## Engine
 
@@ -56,7 +56,7 @@ Belongs to an `Application` (`related_name="notes"`) and an `author` (FK to `Use
 
 ### StudentProfile (`students.StudentProfile`)
 
-One-to-one with `User` (`user`) — the same pattern as `Employer`, except auto-created via `get_or_create` rather than requiring an explicit create step (see ARCHITECTURE.md). Fields: `headline`, `about`, `avatar` (image, public `MEDIA_ROOT`), `country`, `city`, `linkedin_url`, `github_url`, `portfolio_url`, `resume` (optional file, the *same* `protected_storage`/`validate_resume_file` as `Application.resume` — not a second file-security system), `visibility` (`public`/`private`, default `private`), `work_mode_preference`, `employment_interest` (`JSONField`, a list of choice values validated in `clean()`), `availability`, `preferred_locations`.
+One-to-one with `User` (`user`) — the same pattern as `Employer`, except auto-created via `get_or_create` rather than requiring an explicit create step (see ARCHITECTURE.md). Fields: `headline`, `about`, `avatar` (image, public `MEDIA_ROOT`), `country`, `city`, `linkedin_url`, `github_url`, `portfolio_url`, `resume` (optional file, the *same* `protected_storage`/`validate_resume_file` as `Application.resume` — not a second file-security system), `visibility` (`public`/`private`, default `private`), `work_mode_preference`, `employment_interest` (`JSONField`, a list of choice values validated in `clean()`), `availability`, `preferred_locations`, `is_discoverable` (boolean, default `False`, Milestone 2.6 — gates unprompted appearance in employer talent search; deliberately separate from `visibility`, see ARCHITECTURE.md's "Talent Discovery"; discovery requires both `visibility=public` and `is_discoverable=True`).
 
 ### Education / Project / Experience / Certification (`students.*`)
 
@@ -65,6 +65,10 @@ All FK to `StudentProfile` (`related_name="education"`/`"projects"`/`"experience
 ### StudentSkill (`students.StudentSkill`)
 
 Through-model: `student_profile` FK, `skill` FK to `opportunities.Skill`, `proficiency` (beginner/intermediate/advanced/expert), `is_verified` (default `False`, same reservation as `Certification.is_verified`). **`UniqueConstraint(fields=["student_profile", "skill"], name="unique_student_skill")`** — the database-level guard against adding the same skill twice, mirroring `Application`'s duplicate-prevention pattern.
+
+### SavedCandidate (`students.SavedCandidate`, Milestone 2.6)
+
+A bookmark, not a recruiting CRM — see ARCHITECTURE.md's "Talent Discovery". Belongs to an `Employer` (`employer`, FK, `related_name="saved_candidates"`) and a `User` (`student`, FK, `related_name="saved_by_employers"`, deliberately the bare `User` like `Application.student`, not `StudentProfile`, since a save doesn't depend on a profile existing at query time). `created_at` (auto). **`UniqueConstraint(fields=["employer", "student"], name="unique_saved_candidate")`** — the database-level guard against saving the same student twice, same pattern as `Application`/`StudentSkill`. No pipeline/stage/notes fields — `ApplicationNote` already covers per-opportunity commentary once a real application exists. Default ordering `-created_at` (most recently saved first).
 
 ## Planned Entities (not yet implemented)
 
