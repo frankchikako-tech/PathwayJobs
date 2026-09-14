@@ -3,7 +3,9 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
-    path("opportunities/", views.PublicOpportunityListAPIView.as_view(), name="api-opportunity-list"),
+    path(
+        "opportunities/", views.PublicOpportunityListAPIView.as_view(), name="api-opportunity-list"
+    ),
     path(
         "opportunities/<int:pk>/",
         views.PublicOpportunityDetailAPIView.as_view(),

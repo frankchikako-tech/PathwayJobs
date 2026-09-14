@@ -62,7 +62,11 @@ class DashboardView(EmployerRoleRequiredMixin, View):
         }
 
         quick_actions = [
-            {"label": "Post a Job", "url": f"{reverse('opportunity-create')}?type=job", "enabled": True},
+            {
+                "label": "Post a Job",
+                "url": f"{reverse('opportunity-create')}?type=job",
+                "enabled": True,
+            },
             {
                 "label": "Create Internship",
                 "url": f"{reverse('opportunity-create')}?type=internship",
@@ -70,7 +74,11 @@ class DashboardView(EmployerRoleRequiredMixin, View):
             },
             {"label": "Create Training Program", "url": None, "enabled": False},
             {"label": "View Applicants", "url": None, "enabled": False},
-            {"label": "Edit Company Profile", "url": reverse("company-profile-edit"), "enabled": True},
+            {
+                "label": "Edit Company Profile",
+                "url": reverse("company-profile-edit"),
+                "enabled": True,
+            },
         ]
 
         context = {

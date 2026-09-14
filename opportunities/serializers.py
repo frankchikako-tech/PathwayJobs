@@ -76,7 +76,9 @@ class OpportunitySerializer(serializers.ModelSerializer):
         opportunity_type = attrs.get(
             "opportunity_type", getattr(self.instance, "opportunity_type", None)
         )
-        employment_type = attrs.get("employment_type", getattr(self.instance, "employment_type", ""))
+        employment_type = attrs.get(
+            "employment_type", getattr(self.instance, "employment_type", "")
+        )
         if employment_type:
             valid_types = Opportunity.EMPLOYMENT_TYPES_FOR_OPPORTUNITY_TYPE.get(
                 opportunity_type, set()
@@ -115,8 +117,12 @@ class OpportunitySerializer(serializers.ModelSerializer):
         if required_names is not None or preferred_names is not None:
             self._set_skills(
                 instance,
-                required_names if required_names is not None else [s.name for s in instance.required_skills.all()],
-                preferred_names if preferred_names is not None else [s.name for s in instance.preferred_skills.all()],
+                required_names
+                if required_names is not None
+                else [s.name for s in instance.required_skills.all()],
+                preferred_names
+                if preferred_names is not None
+                else [s.name for s in instance.preferred_skills.all()],
             )
         return instance
 

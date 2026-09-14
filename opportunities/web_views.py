@@ -47,7 +47,11 @@ class OpportunityListView(EmployerRoleRequiredMixin, View):
         return render(
             request,
             "opportunities/manage_list.html",
-            {"opportunities": opportunities, "employer": employer, "next_statuses": ALLOWED_TRANSITIONS},
+            {
+                "opportunities": opportunities,
+                "employer": employer,
+                "next_statuses": ALLOWED_TRANSITIONS,
+            },
         )
 
 
@@ -143,7 +147,9 @@ class OpportunityActionView(EmployerRoleRequiredMixin, View):
             return redirect("opportunity-list")
         try:
             transition_opportunity_status(opportunity, target_status, actor=request.user)
-            messages.success(request, f"'{opportunity.title}' is now {opportunity.get_status_display().lower()}.")
+            messages.success(
+                request, f"'{opportunity.title}' is now {opportunity.get_status_display().lower()}."
+            )
         except NotPublishableError as exc:
             messages.error(request, "Cannot publish yet: " + " ".join(exc.missing_fields))
         except InvalidTransitionError as exc:

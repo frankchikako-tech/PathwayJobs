@@ -38,7 +38,8 @@ class TestOpportunityCreateWeb:
         client.force_login(employer.owner)
 
         response = client.post(
-            reverse("opportunity-create"), {"title": "New Role", "opportunity_type": "job", "openings": 1}
+            reverse("opportunity-create"),
+            {"title": "New Role", "opportunity_type": "job", "openings": 1},
         )
         assert response.status_code == 302
         assert response.url == reverse("opportunity-list")
@@ -55,7 +56,9 @@ class TestOpportunityCreateWeb:
     def test_invalid_submission_shows_errors_not_saved(self, client):
         employer = EmployerFactory()
         client.force_login(employer.owner)
-        response = client.post(reverse("opportunity-create"), {"title": "", "opportunity_type": "job"})
+        response = client.post(
+            reverse("opportunity-create"), {"title": "", "opportunity_type": "job"}
+        )
         assert response.status_code == 400
         assert not Opportunity.objects.filter(employer=employer).exists()
 
@@ -116,9 +119,7 @@ class TestOpportunityActionWeb:
             employer=employer, title="Role", opportunity_type=Opportunity.OpportunityType.JOB
         )
         client.force_login(employer.owner)
-        response = client.post(
-            reverse("opportunity-action", args=[opp.pk, "publish"]), follow=True
-        )
+        response = client.post(reverse("opportunity-action", args=[opp.pk, "publish"]), follow=True)
         opp.refresh_from_db()
         assert opp.status == Opportunity.Status.DRAFT
         assert b"Cannot publish yet" in response.content
@@ -184,9 +185,7 @@ class TestPublicOpportunityBrowsing:
         employer = EmployerFactory()
         published = make_publishable_opportunity(employer, title="Published Role")
         transition_opportunity_status(published, Opportunity.Status.PUBLISHED, actor=employer.owner)
-        Opportunity.objects.create(
-            employer=employer, title="Draft Role", opportunity_type="job"
-        )
+        Opportunity.objects.create(employer=employer, title="Draft Role", opportunity_type="job")
 
         response = client.get(reverse("opportunity-browse"))
         assert b"Published Role" in response.content
@@ -243,11 +242,18 @@ class TestPublicOpportunityBrowsing:
         assert b"Page 2 of 2" in second_page.content
 
     def test_expired_deadline_displayed_on_detail_page(self, client):
+        # Publish while the deadline is still valid (a past deadline is
+        # correctly rejected at publish time — see NotPublishableError),
+        # then simulate the deadline lapsing after publication, which is a
+        # real scenario the system deliberately still allows to display.
         employer = EmployerFactory()
         opp = make_publishable_opportunity(
-            employer, application_deadline=date.today() - timedelta(days=2)
+            employer, application_deadline=date.today() + timedelta(days=2)
         )
         transition_opportunity_status(opp, Opportunity.Status.PUBLISHED, actor=employer.owner)
+        opp.application_deadline = date.today() - timedelta(days=2)
+        opp.save(update_fields=["application_deadline"])
+
         response = client.get(reverse("opportunity-detail", args=[opp.pk]))
         assert b"deadline has passed" in response.content
 
@@ -267,8 +273,8 @@ class TestDashboardShowsRealOpportunityData:
         assert b"Published One" in response.content
         # Overview stat tiles reflect real counts, not placeholders.
         content = response.content.decode()
-        assert "<span class=\"stat-value\">2</span>" in content  # total
-        assert "<span class=\"stat-value\">1</span>" in content  # published (and drafts)
+        assert '<span class="stat-value">2</span>' in content  # total
+        assert '<span class="stat-value">1</span>' in content  # published (and drafts)
 
     def test_quick_action_links_go_to_prefilled_create_form(self, client):
         employer = EmployerFactory()

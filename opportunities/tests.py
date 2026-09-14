@@ -139,13 +139,17 @@ class TestOpportunityModel:
 
     def test_location_required_unless_remote(self):
         employer = EmployerFactory()
-        opp = make_publishable_opportunity(employer, work_mode=Employer.WorkMode.ONSITE, location="")
+        opp = make_publishable_opportunity(
+            employer, work_mode=Employer.WorkMode.ONSITE, location=""
+        )
         missing = opp.missing_fields_for_publish()
         assert any("Location" in m for m in missing)
 
     def test_location_not_required_when_remote(self):
         employer = EmployerFactory()
-        opp = make_publishable_opportunity(employer, work_mode=Employer.WorkMode.REMOTE, location="")
+        opp = make_publishable_opportunity(
+            employer, work_mode=Employer.WorkMode.REMOTE, location=""
+        )
         assert opp.can_publish() is True
 
     def test_past_deadline_blocks_publish(self):
@@ -240,7 +244,11 @@ class TestOpportunityStatusTransitions:
 class TestOpportunityForm:
     def test_minimal_valid_draft(self):
         form = OpportunityForm(
-            data={"title": "Role", "opportunity_type": Opportunity.OpportunityType.JOB, "openings": 1}
+            data={
+                "title": "Role",
+                "opportunity_type": Opportunity.OpportunityType.JOB,
+                "openings": 1,
+            }
         )
         assert form.is_valid(), form.errors
 
@@ -329,9 +337,7 @@ class TestPublicOpportunityAPI:
     def test_only_published_appear_in_list(self):
         employer = EmployerFactory()
         published = make_publishable_opportunity(employer, title="Published Role")
-        transition_opportunity_status(
-            published, Opportunity.Status.PUBLISHED, actor=employer.owner
-        )
+        transition_opportunity_status(published, Opportunity.Status.PUBLISHED, actor=employer.owner)
         Opportunity.objects.create(
             employer=employer, title="Draft Role", opportunity_type=Opportunity.OpportunityType.JOB
         )
@@ -487,9 +493,7 @@ class TestEmployerOpportunityAPI:
         employer = EmployerFactory()
         opp = make_publishable_opportunity(employer)
         client = authed_client(employer.owner)
-        response = client.post(
-            reverse("api-my-opportunity-action", args=[opp.pk, "publish"])
-        )
+        response = client.post(reverse("api-my-opportunity-action", args=[opp.pk, "publish"]))
         assert response.status_code == status.HTTP_200_OK
         assert response.data["status"] == "published"
 
@@ -499,9 +503,7 @@ class TestEmployerOpportunityAPI:
             employer=employer, title="Role", opportunity_type=Opportunity.OpportunityType.JOB
         )
         client = authed_client(employer.owner)
-        response = client.post(
-            reverse("api-my-opportunity-action", args=[opp.pk, "publish"])
-        )
+        response = client.post(reverse("api-my-opportunity-action", args=[opp.pk, "publish"]))
         assert response.status_code == status.HTTP_400_BAD_REQUEST
         assert "missing_fields" in response.data
 
@@ -511,9 +513,7 @@ class TestEmployerOpportunityAPI:
         opp_b = make_publishable_opportunity(employer_b)
 
         client = authed_client(employer_a.owner)
-        response = client.post(
-            reverse("api-my-opportunity-action", args=[opp_b.pk, "publish"])
-        )
+        response = client.post(reverse("api-my-opportunity-action", args=[opp_b.pk, "publish"]))
         assert response.status_code == status.HTTP_404_NOT_FOUND
 
     def test_action_student_forbidden(self):
@@ -521,24 +521,18 @@ class TestEmployerOpportunityAPI:
         opp = make_publishable_opportunity(employer)
         student = StudentFactory()
         client = authed_client(student)
-        response = client.post(
-            reverse("api-my-opportunity-action", args=[opp.pk, "publish"])
-        )
+        response = client.post(reverse("api-my-opportunity-action", args=[opp.pk, "publish"]))
         assert response.status_code == status.HTTP_403_FORBIDDEN
 
     def test_action_anonymous_unauthorized(self):
         employer = EmployerFactory()
         opp = make_publishable_opportunity(employer)
-        response = APIClient().post(
-            reverse("api-my-opportunity-action", args=[opp.pk, "publish"])
-        )
+        response = APIClient().post(reverse("api-my-opportunity-action", args=[opp.pk, "publish"]))
         assert response.status_code == status.HTTP_401_UNAUTHORIZED
 
     def test_invalid_transition_via_action_returns_409(self):
         employer = EmployerFactory()
         opp = make_publishable_opportunity(employer, status=Opportunity.Status.ARCHIVED)
         client = authed_client(employer.owner)
-        response = client.post(
-            reverse("api-my-opportunity-action", args=[opp.pk, "publish"])
-        )
+        response = client.post(reverse("api-my-opportunity-action", args=[opp.pk, "publish"]))
         assert response.status_code == status.HTTP_409_CONFLICT

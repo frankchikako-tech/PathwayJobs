@@ -110,13 +110,11 @@ class Opportunity(models.Model):
     compensation_type = models.CharField(
         max_length=20, choices=CompensationType.choices, blank=True
     )
-    compensation_min = models.DecimalField(
-        max_digits=12, decimal_places=2, null=True, blank=True
+    compensation_min = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    compensation_max = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    compensation_currency = models.CharField(
+        max_length=3, blank=True, help_text="ISO 4217 code, e.g. USD, NGN, EUR"
     )
-    compensation_max = models.DecimalField(
-        max_digits=12, decimal_places=2, null=True, blank=True
-    )
-    compensation_currency = models.CharField(max_length=3, blank=True, help_text="ISO 4217 code, e.g. USD, NGN, EUR")
     pay_period = models.CharField(max_length=10, choices=PayPeriod.choices, blank=True)
 
     application_deadline = models.DateField(null=True, blank=True)
@@ -180,7 +178,11 @@ class Opportunity(models.Model):
             missing.append("Description is required.")
         if not self.work_mode:
             missing.append("Work arrangement (remote/hybrid/on-site) is required.")
-        if self.work_mode and self.work_mode != Employer.WorkMode.REMOTE and not self.location.strip():
+        if (
+            self.work_mode
+            and self.work_mode != Employer.WorkMode.REMOTE
+            and not self.location.strip()
+        ):
             missing.append("Location is required unless the opportunity is fully remote.")
         if not self.employment_type:
             missing.append("Employment type is required.")
