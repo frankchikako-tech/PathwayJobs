@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}{% if opportunity %}Edit Opportunity{% else %}Create Opportunity{% endif %} — PathwayJobs{% endblock %}
+{% block content %}
+<div class="card" style="max-width: 720px;">
+    <h1 class="section-title">{% if opportunity %}Edit Opportunity{% else %}Create Opportunity{% endif %}</h1>
+
+    {% if opportunity and opportunity.status == "draft" %}
+        {% with missing=opportunity.missing_fields_for_publish %}
+            {% if missing %}
+                <div class="message message-error" style="margin-bottom:1rem;">
+                    <strong>Not ready to publish yet:</strong>
+                    <ul style="margin:0.4rem 0 0; padding-left:1.2rem;">
+                        {% for reason in missing %}<li>{{ reason }}</li>{% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+        {% endwith %}
+    {% endif %}
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+
+        <h2 class="section-title">Basic information</h2>
+        {% for field in form %}
+            {% if field.name in "opportunity_type,title,description" %}
+                <div class="form-field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+                </div>
+            {% endif %}
+        {% endfor %}
+
+        <h2 class="section-title">Work arrangement</h2>
+        {% for field in form %}
+            {% if field.name in "work_mode,location,employment_type" %}
+                <div class="form-field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+                    {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+                </div>
+            {% endif %}
+        {% endfor %}
+
+        <h2 class="section-title">Requirements</h2>
+        {% for field in form %}
+            {% if field.name in "required_skills_input,preferred_skills_input,education_requirement,education_notes,experience_requirement" %}
+                <div class="form-field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+                    {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+                </div>
+            {% endif %}
+        {% endfor %}
+
+        <h2 class="section-title">Compensation</h2>
+        {% for field in form %}
+            {% if field.name in "compensation_type,compensation_min,compensation_max,compensation_currency,pay_period" %}
+                <div class="form-field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+                    {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+                </div>
+            {% endif %}
+        {% endfor %}
+
+        <h2 class="section-title">Availability</h2>
+        {% for field in form %}
+            {% if field.name in "application_deadline,openings" %}
+                <div class="form-field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+                </div>
+            {% endif %}
+        {% endfor %}
+
+        {% if form.non_field_errors %}
+            <ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>
+        {% endif %}
+
+        <button type="submit" class="btn">Save draft</button>
+        <a class="btn btn-disabled" style="text-decoration:none;" href="{% url 'opportunity-list' %}">Cancel</a>
+    </form>
+</div>
+{% endblock %}

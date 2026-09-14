@@ -49,7 +49,7 @@
     <div class="quick-actions">
         {% for action in quick_actions %}
             {% if action.enabled %}
-                <a class="btn" href="{% url action.url_name %}">{{ action.label }}</a>
+                <a class="btn" href="{{ action.url }}">{{ action.label }}</a>
             {% else %}
                 <button class="btn btn-disabled" type="button" disabled aria-disabled="true">
                     {{ action.label }}<span class="badge-soon">Coming soon</span>
@@ -61,18 +61,56 @@
 
 <section class="card" aria-labelledby="overview-heading">
     <h2 id="overview-heading" class="section-title">Overview</h2>
-    <p class="empty-state" style="text-align:left; padding: 0;">
-        Opportunity and application statistics will appear here once job postings and applications are available on
-        the platform. Nothing is fabricated in the meantime — this section is intentionally empty rather than showing
-        placeholder numbers.
+    <div class="stat-grid">
+        <div class="stat-tile">
+            <span class="stat-value">{{ opportunity_counts.total }}</span>
+            <span class="stat-label">Total opportunities</span>
+        </div>
+        <div class="stat-tile">
+            <span class="stat-value">{{ opportunity_counts.published }}</span>
+            <span class="stat-label">Published</span>
+        </div>
+        <div class="stat-tile">
+            <span class="stat-value">{{ opportunity_counts.draft }}</span>
+            <span class="stat-label">Drafts</span>
+        </div>
+    </div>
+    <p class="empty-state" style="text-align:left; padding: 0.75rem 0 0;">
+        Application statistics aren't shown yet — the application pipeline is a later phase, so nothing here is
+        fabricated in the meantime.
     </p>
 </section>
 
 <section class="card" aria-labelledby="opportunities-heading">
-    <h2 id="opportunities-heading" class="section-title">Active opportunities</h2>
-    <div class="empty-state">
-        <p>No opportunities yet — job and internship postings are coming in a later phase.</p>
-    </div>
+    <h2 id="opportunities-heading" class="section-title">Your opportunities</h2>
+    {% if recent_opportunities %}
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th scope="col">Title</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Deadline</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for opportunity in recent_opportunities %}
+                    <tr>
+                        <td><a href="{% url 'opportunity-edit' opportunity.pk %}">{{ opportunity.title }}</a></td>
+                        <td>{{ opportunity.get_opportunity_type_display }}</td>
+                        <td><span class="status-badge status-{{ opportunity.status }}">{{ opportunity.get_status_display }}</span></td>
+                        <td>{{ opportunity.application_deadline|date:"M j, Y"|default:"—" }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <p style="margin-top:0.75rem;"><a class="btn" href="{% url 'opportunity-list' %}">Manage all opportunities</a></p>
+    {% else %}
+        <div class="empty-state">
+            <p>No opportunities yet.</p>
+            <p><a class="btn" href="{% url 'opportunity-create' %}">Create your first opportunity</a></p>
+        </div>
+    {% endif %}
 </section>
 
 <section class="card" aria-labelledby="applications-heading">

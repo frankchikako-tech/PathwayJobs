@@ -15,6 +15,17 @@ ALLOWED_TRANSITIONS = {
     Status.CLOSED: {Status.ARCHIVED},
 }
 
+# One action->target-status mapping shared by both the web views and the
+# API views, so "publish"/"pause"/"reopen"/"close"/"archive" mean exactly
+# the same thing in both places.
+ACTION_TARGET_STATUS = {
+    "publish": Status.PUBLISHED,
+    "pause": Status.PAUSED,
+    "reopen": Status.PUBLISHED,
+    "close": Status.CLOSED,
+    "archive": Status.ARCHIVED,
+}
+
 
 class InvalidTransitionError(Exception):
     pass

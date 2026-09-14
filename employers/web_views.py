@@ -7,6 +7,7 @@ no second employer model or second verification workflow here.
 
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.views import View
 
 from accounts.models import User
@@ -49,16 +50,27 @@ class DashboardView(EmployerRoleRequiredMixin, View):
             target_type="Employer", target_id=str(employer.pk)
         ).order_by("-created_at")[:RECENT_ACTIVITY_LIMIT]
 
+        # Real data only, as in Phase 2.2 — opportunities now exist (Phase
+        # 2.3), so this section is no longer a placeholder. Applications
+        # still don't exist (Phase 2.4), so nothing here claims otherwise.
+        opportunities = employer.opportunities.all()
+        recent_opportunities = opportunities[:5]
+        opportunity_counts = {
+            "total": opportunities.count(),
+            "published": opportunities.filter(status="published").count(),
+            "draft": opportunities.filter(status="draft").count(),
+        }
+
         quick_actions = [
+            {"label": "Post a Job", "url": f"{reverse('opportunity-create')}?type=job", "enabled": True},
             {
-                "label": "Edit Company Profile",
-                "url_name": "company-profile-edit",
+                "label": "Create Internship",
+                "url": f"{reverse('opportunity-create')}?type=internship",
                 "enabled": True,
             },
-            {"label": "Post a Job", "url_name": None, "enabled": False},
-            {"label": "Create Internship", "url_name": None, "enabled": False},
-            {"label": "Create Training Program", "url_name": None, "enabled": False},
-            {"label": "View Applicants", "url_name": None, "enabled": False},
+            {"label": "Create Training Program", "url": None, "enabled": False},
+            {"label": "View Applicants", "url": None, "enabled": False},
+            {"label": "Edit Company Profile", "url": reverse("company-profile-edit"), "enabled": True},
         ]
 
         context = {
@@ -66,6 +78,8 @@ class DashboardView(EmployerRoleRequiredMixin, View):
             "completeness": employer.profile_completeness(),
             "activity": activity,
             "quick_actions": quick_actions,
+            "recent_opportunities": recent_opportunities,
+            "opportunity_counts": opportunity_counts,
         }
         return render(request, "employers/dashboard.html", context)
 

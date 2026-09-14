@@ -208,6 +208,68 @@ textarea:focus {
     border-color: #f0aca4;
 }
 
+.status-draft,
+.status-archived {
+    background: #eef1f5;
+    color: #555;
+    border-color: #c9ced6;
+}
+
+.status-published {
+    background: #eaf6ec;
+    color: var(--color-success);
+    border-color: #a7d7ae;
+}
+
+.status-paused {
+    background: #fff8e6;
+    color: var(--color-warning);
+    border-color: #f0d68a;
+}
+
+.status-closed {
+    background: #fdecea;
+    color: var(--color-danger);
+    border-color: #f0aca4;
+}
+
+.opportunity-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1rem;
+}
+
+.opportunity-card h3 {
+    margin: 0 0 0.35rem;
+    font-size: 1.05rem;
+}
+
+.opportunity-card p {
+    margin: 0.2rem 0;
+    color: #555;
+    font-size: 0.9rem;
+}
+
+.filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: end;
+    margin-bottom: 1.25rem;
+}
+
+.filter-bar .form-field {
+    margin-bottom: 0;
+    min-width: 160px;
+}
+
+.pagination {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    margin-top: 1rem;
+}
+
 .progress-track {
     background: var(--color-bg-subtle);
     border-radius: 999px;

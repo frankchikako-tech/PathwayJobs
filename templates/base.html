@@ -12,9 +12,13 @@
         <nav class="site-nav" aria-label="Primary">
             <a class="brand" href="{% url 'home' %}">PathwayJobs</a>
             <ul class="nav-links">
+                <li><a href="{% url 'opportunity-browse' %}?type=job">Find Jobs</a></li>
+                <li><a href="{% url 'opportunity-browse' %}?type=internship">Find Internships</a></li>
                 {% if user.is_authenticated %}
                     {% if user.role == "employer" %}
                         <li><a href="{% url 'dashboard' %}">Dashboard</a></li>
+                        <li><a href="{% url 'opportunity-list' %}">Opportunities</a></li>
+                        <li><a href="{% url 'opportunity-create' %}">Create Opportunity</a></li>
                         <li><a href="{% url 'company-profile-edit' %}">Company Profile</a></li>
                     {% endif %}
                     <li class="nav-user">Signed in as {{ user.username }} ({{ user.get_role_display }})</li>

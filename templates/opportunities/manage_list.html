@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}My Opportunities — PathwayJobs{% endblock %}
+{% block content %}
+<h1>My Opportunities</h1>
+<p><a class="btn" href="{% url 'opportunity-create' %}">Create Opportunity</a></p>
+
+{% if opportunities %}
+<div class="card" style="overflow-x:auto;">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th scope="col">Title</th>
+                <th scope="col">Type</th>
+                <th scope="col">Status</th>
+                <th scope="col">Created</th>
+                <th scope="col">Published</th>
+                <th scope="col">Deadline</th>
+                <th scope="col">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for opportunity in opportunities %}
+            <tr>
+                <td>{{ opportunity.title }}</td>
+                <td>{{ opportunity.get_opportunity_type_display }}</td>
+                <td>
+                    <span class="status-badge status-{{ opportunity.status }}">{{ opportunity.get_status_display }}</span>
+                </td>
+                <td>{{ opportunity.created_at|date:"M j, Y" }}</td>
+                <td>{{ opportunity.published_at|date:"M j, Y"|default:"—" }}</td>
+                <td>
+                    {{ opportunity.application_deadline|date:"M j, Y"|default:"—" }}
+                    {% if opportunity.is_expired %}<br><small>Deadline passed</small>{% endif %}
+                </td>
+                <td>
+                    <div class="quick-actions">
+                        {% if opportunity.status != "archived" %}
+                            <a class="btn" style="text-decoration:none;" href="{% url 'opportunity-edit' opportunity.pk %}">Edit</a>
+                        {% endif %}
+                        <a class="btn" style="text-decoration:none;" href="{% url 'opportunity-preview' opportunity.pk %}">Preview</a>
+
+                        {% if opportunity.status == "draft" %}
+                            <form method="post" action="{% url 'opportunity-action' opportunity.pk 'publish' %}" class="inline-form">
+                                {% csrf_token %}<button class="btn" type="submit">Publish</button>
+                            </form>
+                        {% elif opportunity.status == "published" %}
+                            <form method="post" action="{% url 'opportunity-action' opportunity.pk 'pause' %}" class="inline-form">
+                                {% csrf_token %}<button class="btn" type="submit">Pause</button>
+                            </form>
+                            <form method="post" action="{% url 'opportunity-action' opportunity.pk 'close' %}" class="inline-form">
+                                {% csrf_token %}<button class="btn" type="submit">Close</button>
+                            </form>
+                        {% elif opportunity.status == "paused" %}
+                            <form method="post" action="{% url 'opportunity-action' opportunity.pk 'reopen' %}" class="inline-form">
+                                {% csrf_token %}<button class="btn" type="submit">Reopen</button>
+                            </form>
+                            <form method="post" action="{% url 'opportunity-action' opportunity.pk 'close' %}" class="inline-form">
+                                {% csrf_token %}<button class="btn" type="submit">Close</button>
+                            </form>
+                        {% elif opportunity.status == "closed" %}
+                            <form method="post" action="{% url 'opportunity-action' opportunity.pk 'archive' %}" class="inline-form">
+                                {% csrf_token %}<button class="btn" type="submit">Archive</button>
+                            </form>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="card empty-state">
+    <p>No opportunities yet.</p>
+    <p><a class="btn" href="{% url 'opportunity-create' %}">Create your first opportunity</a></p>
+</div>
+{% endif %}
+{% endblock %}

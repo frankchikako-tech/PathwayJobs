@@ -1,6 +1,7 @@
 import factory
 
 from accounts.models import User
+from employers.models import Employer
 
 
 class UserFactory(factory.django.DjangoModelFactory):
@@ -30,3 +31,12 @@ class EmployerUserFactory(UserFactory):
 class AdminFactory(UserFactory):
     role = User.Role.ADMIN
     is_staff = True
+
+
+class EmployerFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = Employer
+
+    owner = factory.SubFactory(EmployerUserFactory)
+    name = factory.Sequence(lambda n: f"Employer {n}")
+    verification_status = Employer.VerificationStatus.VERIFIED

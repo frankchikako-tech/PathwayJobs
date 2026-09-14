@@ -12,6 +12,7 @@ urlpatterns = [
     path("django-admin/", admin.site.urls),
     path("api/auth/", include("accounts.urls")),
     path("api/", include("employers.urls")),
+    path("api/", include("opportunities.api_urls")),
     # Server-rendered web UI (session auth) — separate from the token-
     # authenticated JSON API above, same User/Employer models underneath.
     path("", home, name="home"),
@@ -24,6 +25,7 @@ urlpatterns = [
     path("register/", RegisterPageView.as_view(), name="register-page"),
     path("dashboard/", DashboardView.as_view(), name="dashboard"),
     path("company/edit/", CompanyProfileEditView.as_view(), name="company-profile-edit"),
+    path("", include("opportunities.urls")),
 ]
 
 if settings.DEBUG:

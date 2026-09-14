@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Find Opportunities — PathwayJobs{% endblock %}
+{% block content %}
+<h1>Find Opportunities</h1>
+
+<form method="get" class="card filter-bar" role="search" aria-label="Opportunity search and filters">
+    <div class="form-field">
+        <label for="id_q">Search</label>
+        <input type="text" id="id_q" name="q" value="{{ query }}" placeholder="Title, description, company, skill">
+    </div>
+    <div class="form-field">
+        <label for="id_type">Type</label>
+        <select id="id_type" name="type">
+            <option value="">All</option>
+            {% for value, label in opportunity_types %}
+                <option value="{{ value }}" {% if selected_type == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="form-field">
+        <label for="id_work_mode">Work mode</label>
+        <select id="id_work_mode" name="work_mode">
+            <option value="">All</option>
+            {% for value, label in work_modes %}
+                <option value="{{ value }}" {% if selected_work_mode == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="form-field">
+        <label for="id_location">Location</label>
+        <select id="id_location" name="location">
+            <option value="">All</option>
+            {% for loc in locations %}
+                <option value="{{ loc }}" {% if selected_location == loc %}selected{% endif %}>{{ loc }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="form-field">
+        <label for="id_sort">Sort by</label>
+        <select id="id_sort" name="sort">
+            <option value="recent" {% if selected_sort == "recent" %}selected{% endif %}>Most recent</option>
+            <option value="deadline" {% if selected_sort == "deadline" %}selected{% endif %}>Deadline soonest</option>
+        </select>
+    </div>
+    <div class="form-field">
+        <button class="btn" type="submit">Apply</button>
+    </div>
+</form>
+
+{% if page_obj.object_list %}
+<div class="opportunity-grid">
+    {% for opportunity in page_obj %}
+    <div class="card opportunity-card">
+        <h3><a href="{% url 'opportunity-detail' opportunity.pk %}">{{ opportunity.title }}</a></h3>
+        <p>
+            {{ opportunity.employer.name }}
+            {% if opportunity.employer.is_verified %}<span class="badge-soon" style="color:var(--color-success);">&#10003; Verified</span>{% endif %}
+        </p>
+        <p>{{ opportunity.get_opportunity_type_display }} &middot; {{ opportunity.get_work_mode_display }}{% if opportunity.location %} &middot; {{ opportunity.location }}{% endif %}</p>
+        {% if opportunity.application_deadline %}
+            <p>Deadline: {{ opportunity.application_deadline|date:"M j, Y" }}{% if opportunity.is_expired %} (passed){% endif %}</p>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+
+<nav class="pagination" aria-label="Pagination">
+    {% if page_obj.has_previous %}
+        <a class="btn" href="?q={{ query }}&type={{ selected_type }}&work_mode={{ selected_work_mode }}&location={{ selected_location }}&sort={{ selected_sort }}&page={{ page_obj.previous_page_number }}">Previous</a>
+    {% endif %}
+    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+        <a class="btn" href="?q={{ query }}&type={{ selected_type }}&work_mode={{ selected_work_mode }}&location={{ selected_location }}&sort={{ selected_sort }}&page={{ page_obj.next_page_number }}">Next</a>
+    {% endif %}
+</nav>
+{% else %}
+<div class="card empty-state">
+    <p>No opportunities match your search.</p>
+</div>
+{% endif %}
+{% endblock %}

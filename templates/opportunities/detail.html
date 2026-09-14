@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}{{ opportunity.title }} — PathwayJobs{% endblock %}
+{% block content %}
+
+{% if is_preview %}
+<div class="message message-success" style="margin-bottom:1rem;">
+    Preview mode — this is how students will see this opportunity once published. Status: {{ opportunity.get_status_display }}.
+</div>
+{% endif %}
+
+<article class="card">
+    <p style="margin:0 0 0.25rem; color:#555;">
+        {{ opportunity.employer.name }}
+        {% if opportunity.employer.is_verified %}
+            <span class="status-badge status-verified">&#10003; Verified Employer</span>
+        {% endif %}
+    </p>
+    <h1 style="margin:0 0 0.5rem;">{{ opportunity.title }}</h1>
+    <p>
+        <span class="status-badge" style="background:#eef1f5;color:#333;border-color:#c9ced6;">
+            {{ opportunity.get_opportunity_type_display }}
+        </span>
+        {% if opportunity.get_employment_type_display %}&middot; {{ opportunity.get_employment_type_display }}{% endif %}
+        {% if opportunity.work_mode %}&middot; {{ opportunity.get_work_mode_display }}{% endif %}
+        {% if opportunity.location %}&middot; {{ opportunity.location }}{% endif %}
+    </p>
+
+    {% if opportunity.compensation_type %}
+        <p>
+            <strong>Compensation:</strong>
+            {% if opportunity.compensation_type == "unpaid" %}Unpaid
+            {% elif opportunity.compensation_type == "competitive" %}Competitive
+            {% elif opportunity.compensation_min and opportunity.compensation_max %}
+                {{ opportunity.compensation_currency }} {{ opportunity.compensation_min }}–{{ opportunity.compensation_max }} / {{ opportunity.get_pay_period_display }}
+            {% elif opportunity.compensation_min %}
+                {{ opportunity.compensation_currency }} {{ opportunity.compensation_min }}+ / {{ opportunity.get_pay_period_display }}
+            {% endif %}
+        </p>
+    {% endif %}
+
+    <h2 class="section-title">Description</h2>
+    <p style="white-space: pre-wrap;">{{ opportunity.description|default:"—" }}</p>
+
+    {% if opportunity.required_skills.all %}
+        <h2 class="section-title">Required skills</h2>
+        <p>{% for skill in opportunity.required_skills.all %}{{ skill.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+    {% endif %}
+
+    {% if opportunity.preferred_skills.all %}
+        <h2 class="section-title">Preferred skills</h2>
+        <p>{% for skill in opportunity.preferred_skills.all %}{{ skill.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+    {% endif %}
+
+    {% if opportunity.education_requirement %}
+        <h2 class="section-title">Education</h2>
+        <p>{{ opportunity.get_education_requirement_display }}{% if opportunity.education_notes %} — {{ opportunity.education_notes }}{% endif %}</p>
+    {% endif %}
+
+    {% if opportunity.experience_requirement %}
+        <h2 class="section-title">Experience</h2>
+        <p>{{ opportunity.get_experience_requirement_display }}</p>
+    {% endif %}
+
+    <h2 class="section-title">Details</h2>
+    <p>
+        Openings: {{ opportunity.openings }}<br>
+        {% if opportunity.application_deadline %}
+            Application deadline: {{ opportunity.application_deadline|date:"M j, Y" }}
+            {% if opportunity.is_expired %}<strong> — this deadline has passed</strong>{% endif %}
+            <br>
+        {% endif %}
+        Posted: {{ opportunity.published_at|date:"M j, Y"|default:"Not yet published" }}
+    </p>
+
+    <div class="card" style="background:#f5f6f8;">
+        {% if opportunity.is_expired %}
+            <button class="btn btn-disabled" type="button" disabled aria-disabled="true">Application deadline has passed</button>
+        {% else %}
+            <button class="btn btn-disabled" type="button" disabled aria-disabled="true">Applications coming next<span class="badge-soon">Coming soon</span></button>
+        {% endif %}
+    </div>
+</article>
+{% endblock %}
