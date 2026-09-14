@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{% if instance %}Edit {{ section_label }}{% else %}Add {{ section_label }}{% endif %} — PathwayJobs{% endblock %}
+{% block content %}
+<div class="card" style="max-width: 640px;">
+    <h1 class="section-title">{% if instance %}Edit {{ section_label }}{% else %}Add {{ section_label }}{% endif %}</h1>
+    <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        {% for field in form %}
+            <div class="form-field">
+                {% if field.field.widget.input_type == "checkbox" %}
+                    <label>{{ field }} {{ field.label }}</label>
+                {% else %}
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                {% endif %}
+                {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+                {% if field.errors %}
+                    <ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+                {% endif %}
+            </div>
+        {% endfor %}
+        {% if form.non_field_errors %}
+            <ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>
+        {% endif %}
+        <button type="submit" class="btn">Save</button>
+    </form>
+</div>
+{% endblock %}

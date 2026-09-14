@@ -1,6 +1,6 @@
 # API Reference
 
-Documents only endpoints that actually exist as of Milestone 2.1. Base path for everything below is the app's root URL (e.g. `http://127.0.0.1:8000`).
+Documents only endpoints that actually exist as of Milestone 2.5. Base path for everything below is the app's root URL (e.g. `http://127.0.0.1:8000`). This is the JSON API only — a separate, session-authenticated server-rendered web UI exists at the equivalent non-`/api/` paths (e.g. `/opportunities/`, `/find-opportunities/`, `/applications/`, `/profile/`, `/students/<username>/`); see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 Authentication: `Authorization: Token <token>` header, obtained from register/login. All endpoints below except register/login require authentication.
 
@@ -59,6 +59,119 @@ Admin-role only. `action` is one of `verify`, `reject`, `suspend`, `restore`.
 
 Valid transitions (see [ARCHITECTURE.md](ARCHITECTURE.md) for the full state diagram): `pending → verified|rejected`, `verified → suspended`, `suspended → verified`, `rejected → pending`.
 
+## Opportunities (`/api/opportunities/`, `/api/employers/me/opportunities/`)
+
+### `GET /api/opportunities/`
+
+Public. Only ever returns `status=published` opportunities — drafts/paused/closed/archived are structurally excluded, not filtered client-side. Query params: `q` (searches title/description/employer name/skills), `type` (`job`/`internship`), `work_mode` (`remote`/`hybrid`/`onsite`), `location` (exact match), `sort` (`recent` default, or `deadline`). Paginated (`count`/`next`/`previous`/`results`, page size from `REST_FRAMEWORK.PAGE_SIZE`).
+
+### `GET /api/opportunities/<id>/`
+
+Public. `404 Not Found` for anything not `status=published` — a draft ID returns 404 regardless of caller, same as a nonexistent ID (this is deliberate: it never confirms a draft exists).
+
+### `GET` / `POST /api/employers/me/opportunities/`
+
+Employer-role only. `GET` lists the caller's own opportunities, every status. `POST` creates one (always starts `status=draft`, ignoring any `status` in the request body). `400 Bad Request` if the caller has no company profile yet, or on validation errors (e.g. `employment_type` invalid for the given `opportunity_type`, `compensation_max` below `compensation_min`).
+
+Accepts `required_skill_names`/`preferred_skill_names` as lists of strings (write-only; auto-creates `Skill` rows case-insensitively). Returns `required_skills`/`preferred_skills` as lists of names, plus `missing_fields_for_publish` (list of human-readable reasons this opportunity can't be published yet — empty list means it can) and `is_expired`.
+
+### `GET` / `PATCH /api/employers/me/opportunities/<id>/`
+
+Employer-role only, scoped to the caller's own opportunities — `<id>` belonging to a different employer returns `404 Not Found`, never `403` (ownership is the queryset, not a check bolted on after fetching). `status`, `created_at`, `updated_at`, `published_at`, `closed_at` are read-only here regardless of what's submitted — status only ever changes via the action endpoint below.
+
+### `POST /api/employers/me/opportunities/<id>/action/<action>/`
+
+Employer-role only, same ownership scoping (`404` for another employer's `<id>`). `action` is one of `publish`, `pause`, `reopen`, `close`, `archive`.
+
+- `200 OK` with the updated opportunity on a valid transition.
+- `400 Bad Request` with `{"detail": "Cannot publish yet.", "missing_fields": [...]}` if `publish` is attempted while required fields are missing.
+- `409 Conflict` if the transition isn't allowed from the current status (e.g. `archive` from `draft` is fine, but `publish` from `archived` is not).
+- `400 Bad Request` if `action` isn't one of the five above.
+- `403 Forbidden` for a non-employer caller; `401 Unauthorized` if unauthenticated.
+
+Valid transitions (see [ARCHITECTURE.md](ARCHITECTURE.md)): `draft → published|archived`, `published → paused|closed`, `paused → published|closed`, `closed → archived`.
+
+Note: the path includes a literal `action/` segment specifically to avoid colliding with `applications`' `.../opportunities/<id>/applicants/...` routes — an earlier version of this endpoint without it briefly shadowed those routes during development (caught by the applicant-list tests, fixed before release).
+
+## Applications (`/api/opportunities/<id>/apply/`, `/api/my/applications/`, `/api/employers/me/opportunities/<id>/applicants/`, `/api/applications/<id>/resume/`)
+
+### `POST /api/opportunities/<id>/apply/`
+
+Student-role only. Body: `{"cover_letter": "...", "resume": <file, optional>}`. `resume` accepts `.pdf`/`.doc`/`.docx` up to 5MB (rejected otherwise). If `resume` is omitted and the student has one on their `StudentProfile` (Milestone 2.5), it's copied into a new, independent file for this application — a later change to the profile resume never alters an already-submitted application's resume.
+
+- `201 Created` with the new application.
+- `404 Not Found` if `<id>` isn't a published opportunity (same "never confirm a draft exists" rule as the opportunity endpoints).
+- `400 Bad Request` — `{"detail": [...]}` — if the opportunity's deadline has passed, or the student already applied (the second case is the database `UniqueConstraint` surfacing as a friendly error, not a race-prone pre-check).
+- `403 Forbidden` for a non-student caller; `401 Unauthorized` if unauthenticated.
+
+### `GET /api/my/applications/`
+
+Student-role only. Paginated list of the caller's own applications, every status.
+
+### `GET /api/my/applications/<id>/`
+
+Student-role only, scoped to the caller's own applications — another student's application ID returns `404 Not Found`.
+
+### `POST /api/my/applications/<id>/withdraw/`
+
+Student-role only, same ownership scoping. `200 OK` on success; `409 Conflict` if the application isn't in `applied`/`under_review` (withdrawal isn't reachable from later stages — see ARCHITECTURE.md).
+
+### `GET /api/employers/me/opportunities/<id>/applicants/`
+
+Employer-role only, scoped to the caller's own opportunity (`404` for another employer's `<id>`). Optional `?status=` filter. Paginated. Each result includes the applicant's minimal `student` info (`id`/`username`/`email`), the full `candidate_profile` (headline/about/skills/education/projects/experience/certifications/links — Milestone 2.5, `null` if the student never created a profile; ignores that student's general profile visibility, since this is a recruitment relationship, not the public profile page — see ARCHITECTURE.md), `resume_url`, and private `notes`.
+
+### `GET /api/employers/me/opportunities/<id>/applicants/<app_id>/`
+
+Employer-role only, same ownership scoping (`404` for an application that isn't the caller's own, via either a wrong opportunity or a wrong employer).
+
+### `POST /api/employers/me/opportunities/<id>/applicants/<app_id>/action/<action>/`
+
+Employer-role only, same ownership scoping. `action` is one of `review`, `shortlist`, `interview`, `offer`, `hire`, `reject`.
+
+- `200 OK` with the updated application on a valid transition.
+- `409 Conflict` if the transition isn't allowed from the current status.
+- `400 Bad Request` if `action` isn't one of the six above.
+
+Valid transitions (see [ARCHITECTURE.md](ARCHITECTURE.md)): `applied → under_review|rejected|withdrawn`, `under_review → shortlisted|rejected|withdrawn`, `shortlisted → interview|rejected`, `interview → offer|rejected`, `offer → hired`. Only `withdrawn` is student-only (via the endpoint above, not this one).
+
+### `POST /api/employers/me/opportunities/<id>/applicants/<app_id>/notes/`
+
+Employer-role only, same ownership scoping. Body: `{"text": "..."}`. `201 Created` with the updated application (including the new note). These notes are never exposed on any student-facing endpoint.
+
+### `GET /api/applications/<id>/resume/`
+
+Authenticated. Streams the resume file for download. Accessible only to the applying student or the employer who owns the opportunity — anyone else gets `404 Not Found` (not `403`), so the endpoint never confirms whether an application with that ID exists to an unauthorized caller. `404` also if no resume was uploaded.
+
+## Students (`/api/students/me/...`, `/api/students/<username>/`)
+
+### `GET` / `PATCH /api/students/me/`
+
+Student-role only. Own profile — auto-created on first `GET`, unlike `Employer` (see ARCHITECTURE.md). Fields: `headline`, `about`, `avatar`, `country`, `city`, `linkedin_url`, `github_url`, `portfolio_url`, `resume`, `visibility` (`public`/`private`), `work_mode_preference`, `employment_interest` (list of choice values), `availability`, `preferred_locations`, plus read-only `profile_completeness` (0-100).
+
+### `GET`/`POST /api/students/me/education/`, `GET`/`PATCH`/`DELETE /api/students/me/education/<id>/`
+
+Student-role only, scoped to the caller's own profile — another student's education ID 404s. `400 Bad Request` if `currently_studying` is set alongside an `end_date`, or `end_date` precedes `start_date`.
+
+### `GET`/`POST /api/students/me/projects/`, `GET`/`PATCH`/`DELETE /api/students/me/projects/<id>/`
+
+Same ownership scoping. Accepts `skill_names` (write-only list of strings, auto-creates `Skill` rows via the same `get_or_create_skill` opportunities uses); returns `skills_used` as a list of names. Same date-range validation as Education (`is_current` in place of `currently_studying`).
+
+### `GET`/`POST /api/students/me/experience/`, `GET`/`PATCH`/`DELETE /api/students/me/experience/<id>/`
+
+Same pattern as Projects, plus `employment_type` (full-time/part-time/internship/contract/volunteer/freelance/apprenticeship).
+
+### `GET`/`POST /api/students/me/certifications/`, `GET`/`PATCH`/`DELETE /api/students/me/certifications/<id>/`
+
+Same ownership scoping. `400 Bad Request` if `expiration_date` precedes `issue_date`. `is_verified` is always read-only and always `False` in this phase.
+
+### `GET`/`POST /api/students/me/skills/`, `GET`/`PATCH`/`DELETE /api/students/me/skills/<id>/`
+
+Same ownership scoping. `POST` body: `{"skill_name": "...", "proficiency": "beginner|intermediate|advanced|expert"}` — resolves to a `Skill` row case-insensitively. `400 Bad Request` (not `500`) if the skill is already on the student's profile — the `UniqueConstraint` violation is caught and converted. `is_verified` is always read-only and always `False`.
+
+### `GET /api/students/<username>/`
+
+Public. Returns the same shape as `candidate_profile` above. `200 OK` if `visibility=public`, or if the caller is authenticated as that profile's own owner (a preview). `404 Not Found` otherwise — including for a nonexistent username or a student with no profile — so a private profile's existence is never confirmed to an unauthorized caller.
+
 ## Not Yet Implemented
 
-Opportunities, applications, training programs, assessments, evaluations, talent discovery, messaging/notifications, and the broader admin/analytics endpoints described in the Phase 2 roadmap do not exist yet — do not write client code against them until they appear here.
+Training programs, assessments, evaluations, talent discovery, messaging/notifications, and the broader admin/analytics endpoints described in the Phase 2 roadmap do not exist yet — do not write client code against them until they appear here.

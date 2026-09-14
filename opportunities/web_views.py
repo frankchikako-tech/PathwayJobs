@@ -8,9 +8,11 @@ employer 404s rather than 403s (it never confirms the ID exists at all).
 
 from django.contrib import messages
 from django.core.paginator import Paginator
+from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
 
+from applications.models import Application
 from employers.models import Employer
 from employers.web_views import EmployerRoleRequiredMixin
 
@@ -43,7 +45,9 @@ class OpportunityListView(EmployerRoleRequiredMixin, View):
         employer = _require_employer(request)
         if employer is None:
             return redirect("company-profile-edit")
-        opportunities = employer.opportunities.all()
+        opportunities = employer.opportunities.all().annotate(
+            application_count=Count("applications", distinct=True)
+        )
         return render(
             request,
             "opportunities/manage_list.html",
@@ -200,6 +204,17 @@ class PublicOpportunityDetailView(View):
             pk=pk,
             status=Opportunity.Status.PUBLISHED,
         )
+        existing_application = None
+        if request.user.is_authenticated and request.user.role == "student":
+            existing_application = Application.objects.filter(
+                opportunity=opportunity, student=request.user
+            ).first()
         return render(
-            request, "opportunities/detail.html", {"opportunity": opportunity, "is_preview": False}
+            request,
+            "opportunities/detail.html",
+            {
+                "opportunity": opportunity,
+                "is_preview": False,
+                "existing_application": existing_application,
+            },
         )

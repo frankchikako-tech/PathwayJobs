@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — PathwayJobs{% endblock %}
+{% block content %}
+
+<section class="card company-header">
+    {% if profile.avatar %}
+        <img class="company-logo" src="{{ profile.avatar.url }}" alt="{{ request.user.username }} avatar">
+    {% else %}
+        <div class="company-logo-fallback" aria-hidden="true">{{ request.user.username|slice:":1"|upper }}</div>
+    {% endif %}
+    <div class="company-meta">
+        <h1>{{ request.user.first_name|default:request.user.username }} {{ request.user.last_name }}</h1>
+        <p>{{ profile.headline|default:"No headline yet" }}</p>
+        <p>
+            <a href="{% url 'student-public-profile' request.user.username %}">View profile</a>
+            &middot; <a href="{% url 'profile-edit' %}">Edit profile</a>
+        </p>
+    </div>
+</section>
+
+<section class="card" aria-labelledby="completeness-heading">
+    <h2 id="completeness-heading" class="section-title">Profile completeness: {{ completeness }}%</h2>
+    <div class="progress-track" role="progressbar" aria-valuenow="{{ completeness }}" aria-valuemin="0" aria-valuemax="100" aria-label="Profile completeness">
+        <div class="progress-fill" style="width: {{ completeness }}%;"></div>
+    </div>
+    {% if suggested_actions %}
+        <div class="quick-actions" style="margin-top:0.75rem;">
+            {% for label, url_name in suggested_actions %}
+                <a class="btn" style="text-decoration:none;" href="{% url url_name %}">{{ label }}</a>
+            {% endfor %}
+        </div>
+    {% endif %}
+</section>
+
+<section class="card" aria-labelledby="discovery-heading">
+    <h2 id="discovery-heading" class="section-title">Employer discovery</h2>
+    {% if is_discoverable_now %}
+        <p><span class="status-badge status-verified">&#10003; Discoverable</span> Employers can find your profile in talent search.</p>
+    {% else %}
+        <p><span class="status-badge status-draft">Not discoverable</span> Employers cannot find your profile in talent search.</p>
+    {% endif %}
+    <p><a href="{% url 'profile-edit' %}">Change discovery settings</a></p>
+</section>
+
+<section class="card" aria-labelledby="summary-heading">
+    <h2 id="summary-heading" class="section-title">Professional summary</h2>
+    <div class="stat-grid">
+        <div class="stat-tile"><span class="stat-value">{{ skill_count }}</span><span class="stat-label">Skills</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ education_count }}</span><span class="stat-label">Education</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ project_count }}</span><span class="stat-label">Projects</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ experience_count }}</span><span class="stat-label">Experience</span></div>
+    </div>
+    <div class="quick-actions" style="margin-top:0.75rem;">
+        <a class="btn" style="text-decoration:none;" href="{% url 'skills-list' %}">Skills</a>
+        <a class="btn" style="text-decoration:none;" href="{% url 'education-list' %}">Education</a>
+        <a class="btn" style="text-decoration:none;" href="{% url 'project-list' %}">Projects</a>
+        <a class="btn" style="text-decoration:none;" href="{% url 'experience-list' %}">Experience</a>
+        <a class="btn" style="text-decoration:none;" href="{% url 'certification-list' %}">Certifications</a>
+    </div>
+</section>
+
+<section class="card" aria-labelledby="applications-heading">
+    <h2 id="applications-heading" class="section-title">Applications</h2>
+    <div class="stat-grid">
+        <div class="stat-tile"><span class="stat-value">{{ application_counts.total }}</span><span class="stat-label">Total</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ application_counts.under_review }}</span><span class="stat-label">Under review</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ application_counts.shortlisted }}</span><span class="stat-label">Shortlisted</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ application_counts.interview }}</span><span class="stat-label">Interviews</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ application_counts.offer }}</span><span class="stat-label">Offers</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ application_counts.hired }}</span><span class="stat-label">Hired</span></div>
+    </div>
+
+    {% if recent_applications %}
+        <table class="data-table" style="margin-top:0.75rem;">
+            <thead>
+                <tr><th scope="col">Opportunity</th><th scope="col">Employer</th><th scope="col">Applied</th><th scope="col">Status</th></tr>
+            </thead>
+            <tbody>
+                {% for application in recent_applications %}
+                    <tr>
+                        <td><a href="{% url 'application-detail' application.pk %}">{{ application.opportunity.title }}</a></td>
+                        <td>{{ application.opportunity.employer.name }}</td>
+                        <td>{{ application.submitted_at|date:"M j, Y" }}</td>
+                        <td><span class="status-badge status-{{ application.status }}">{{ application.get_status_display }}</span></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <p style="margin-top:0.75rem;"><a class="btn" style="text-decoration:none;" href="{% url 'my-applications' %}">View all applications</a></p>
+    {% else %}
+        <div class="empty-state">
+            <p>No applications yet.</p>
+            <p><a class="btn" href="{% url 'opportunity-browse' %}">Find opportunities</a></p>
+        </div>
+    {% endif %}
+</section>
+
+{% endblock %}

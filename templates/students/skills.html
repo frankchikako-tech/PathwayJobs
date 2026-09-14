@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Skills — PathwayJobs{% endblock %}
+{% block content %}
+<h1>Skills</h1>
+
+<div class="card" style="max-width:480px;">
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-field">
+            <label for="{{ form.skill_name.id_for_label }}">{{ form.skill_name.label }}</label>
+            {{ form.skill_name }}
+        </div>
+        <div class="form-field">
+            <label for="{{ form.proficiency.id_for_label }}">{{ form.proficiency.label }}</label>
+            {{ form.proficiency }}
+        </div>
+        <button type="submit" class="btn">Add Skill</button>
+    </form>
+</div>
+
+{% if items %}
+<div class="card" style="overflow-x:auto;">
+    <table class="data-table">
+        <thead><tr><th scope="col">Skill</th><th scope="col">Proficiency</th><th scope="col"></th></tr></thead>
+        <tbody>
+            {% for item in items %}
+            <tr>
+                <td>
+                    {{ item.skill.name }}
+                    {% if item.is_verified %}<span class="status-badge status-verified">&#10003; Verified</span>{% endif %}
+                </td>
+                <td>{{ item.get_proficiency_display }}</td>
+                <td>
+                    <form method="post" action="{% url 'skill-delete' item.pk %}" onsubmit="return confirm('Remove this skill?');">
+                        {% csrf_token %}<button class="btn" type="submit">Remove</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="card empty-state">
+    <p>Add skills you are confident using.</p>
+</div>
+{% endif %}
+{% endblock %}

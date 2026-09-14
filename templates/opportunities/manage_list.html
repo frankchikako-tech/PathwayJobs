@@ -15,6 +15,7 @@
                 <th scope="col">Created</th>
                 <th scope="col">Published</th>
                 <th scope="col">Deadline</th>
+                <th scope="col">Applicants</th>
                 <th scope="col">Actions</th>
             </tr>
         </thead>
@@ -33,11 +34,15 @@
                     {% if opportunity.is_expired %}<br><small>Deadline passed</small>{% endif %}
                 </td>
                 <td>
+                    <a href="{% url 'opportunity-applicants' opportunity.pk %}">{{ opportunity.application_count }}</a>
+                </td>
+                <td>
                     <div class="quick-actions">
                         {% if opportunity.status != "archived" %}
                             <a class="btn" style="text-decoration:none;" href="{% url 'opportunity-edit' opportunity.pk %}">Edit</a>
                         {% endif %}
                         <a class="btn" style="text-decoration:none;" href="{% url 'opportunity-preview' opportunity.pk %}">Preview</a>
+                        <a class="btn" style="text-decoration:none;" href="{% url 'opportunity-applicants' opportunity.pk %}">View Applicants</a>
 
                         {% if opportunity.status == "draft" %}
                             <form method="post" action="{% url 'opportunity-action' opportunity.pk 'publish' %}" class="inline-form">

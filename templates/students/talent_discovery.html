@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Discover Talent — PathwayJobs{% endblock %}
+{% block content %}
+<h1>Discover Talent</h1>
+<p style="color:#555;">Search PathwayJobs students by skills, experience, education, and work preferences.</p>
+<p><a href="{% url 'talent-saved-list' %}">Saved candidates</a></p>
+
+<form method="get" class="card filter-bar" role="search" aria-label="Talent search and filters">
+    <div class="form-field">
+        <label for="id_q">Search</label>
+        <input type="text" id="id_q" name="q" value="{{ query }}" placeholder="Headline, bio, education, projects, experience">
+    </div>
+    <div class="form-field">
+        <label for="id_skills">Skills</label>
+        <input type="text" id="id_skills" name="skills" value="{{ skills }}" placeholder="Python, Django">
+    </div>
+    <div class="form-field">
+        <label for="id_skill_match">Match</label>
+        <select id="id_skill_match" name="skill_match">
+            <option value="any" {% if skill_match == "any" %}selected{% endif %}>Any selected skill</option>
+            <option value="all" {% if skill_match == "all" %}selected{% endif %}>All selected skills</option>
+        </select>
+    </div>
+    <div class="form-field">
+        <label for="id_work_mode">Work mode</label>
+        <select id="id_work_mode" name="work_mode">
+            <option value="">Any</option>
+            {% for value, label in work_modes %}
+                <option value="{{ value }}" {% if work_mode == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="form-field">
+        <label for="id_employment_interest">Employment interest</label>
+        <select id="id_employment_interest" name="employment_interest">
+            <option value="">Any</option>
+            {% for value, label in employment_interests %}
+                <option value="{{ value }}" {% if employment_interest == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="form-field">
+        <label for="id_availability">Availability</label>
+        <select id="id_availability" name="availability">
+            <option value="">Any</option>
+            {% for value, label in availabilities %}
+                <option value="{{ value }}" {% if availability == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="form-field">
+        <label for="id_education_field">Field of study</label>
+        <input type="text" id="id_education_field" name="education_field" value="{{ education_field }}">
+    </div>
+    <div class="form-field">
+        <label for="id_country">Country</label>
+        <input type="text" id="id_country" name="country" value="{{ country }}">
+    </div>
+    <div class="form-field">
+        <label for="id_city">City</label>
+        <input type="text" id="id_city" name="city" value="{{ city }}">
+    </div>
+    <div class="form-field">
+        <label for="id_min_completeness">Minimum profile completeness</label>
+        <select id="id_min_completeness" name="min_completeness">
+            <option value="">Any</option>
+            <option value="50" {% if min_completeness == "50" %}selected{% endif %}>50%+</option>
+            <option value="70" {% if min_completeness == "70" %}selected{% endif %}>70%+</option>
+            <option value="90" {% if min_completeness == "90" %}selected{% endif %}>90%+</option>
+        </select>
+        <small>How much of a profile is filled out — not a talent or quality score.</small>
+    </div>
+    <div class="form-field">
+        <label for="id_sort">Sort by</label>
+        <select id="id_sort" name="sort">
+            <option value="recent" {% if sort == "recent" %}selected{% endif %}>Recently updated</option>
+            <option value="completeness" {% if sort == "completeness" %}selected{% endif %}>Profile completeness</option>
+        </select>
+    </div>
+    <div class="form-field">
+        <button class="btn" type="submit">Apply Filters</button>
+        {% if has_any_filter %}<a class="btn" style="text-decoration:none;" href="{% url 'talent-discover' %}">Clear filters</a>{% endif %}
+    </div>
+</form>
+
+{% if page_obj.object_list %}
+<p style="color:#555;">{{ page_obj.paginator.count }} student{{ page_obj.paginator.count|pluralize }} found</p>
+<div class="opportunity-grid">
+    {% for profile in page_obj %}
+        {% include "students/_talent_card.html" %}
+    {% endfor %}
+</div>
+
+<nav class="pagination" aria-label="Pagination">
+    {% if page_obj.has_previous %}
+        <a class="btn" href="?{{ request.GET.urlencode }}&page={{ page_obj.previous_page_number }}">Previous</a>
+    {% endif %}
+    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+        <a class="btn" href="?{{ request.GET.urlencode }}&page={{ page_obj.next_page_number }}">Next</a>
+    {% endif %}
+</nav>
+{% else %}
+<div class="card empty-state">
+    {% if has_any_filter %}
+        <p>No students matched your current filters.</p>
+        <p><a class="btn" href="{% url 'talent-discover' %}">Clear filters</a></p>
+    {% else %}
+        <p>Discover students with the skills your company needs.</p>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

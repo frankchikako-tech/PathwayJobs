@@ -2,6 +2,8 @@
 Django settings for pathwayjobs project.
 """
 
+import sys
+import tempfile
 from pathlib import Path
 
 import environ
@@ -35,6 +37,8 @@ INSTALLED_APPS = [
     "accounts",
     "employers",
     "opportunities",
+    "applications",
+    "students",
 ]
 
 MIDDLEWARE = [
@@ -106,6 +110,40 @@ STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+# Deliberately NOT under MEDIA_ROOT and never wired to any public URL — the
+# root urlconf's `static(settings.MEDIA_URL, ...)` helper serves everything
+# under MEDIA_ROOT to anyone, which would defeat access control on uploaded
+# resumes. Resumes are stored here instead and served only through
+# applications/web_views.py::ApplicationResumeDownloadView, which checks
+# the caller is the applying student or the owning employer before
+# streaming the file. See ARCHITECTURE.md.
+PROTECTED_MEDIA_ROOT = BASE_DIR / "protected_media"
+
+# Test-only speedups. `"pytest" in sys.modules` is a reliable test-mode
+# check because pytest is already imported by the time Django settings load
+# under pytest-django, but nothing in a normal runserver/deploy process
+# ever imports it.
+if "pytest" in sys.modules:
+    # File uploads (resumes, logos) in tests should not write real files
+    # inside this OneDrive-synced project folder — kept as a precaution,
+    # though profiling (below) found the actual bottleneck was elsewhere.
+    _test_media_root = Path(tempfile.mkdtemp(prefix="pathwayjobs_test_media_"))
+    MEDIA_ROOT = _test_media_root / "media"
+    PROTECTED_MEDIA_ROOT = _test_media_root / "protected_media"
+
+    # The real cost: Django's default PBKDF2 hasher runs ~870k iterations
+    # by design (it's supposed to be slow — that's the whole point for real
+    # passwords). core/factories.py hashes a real password for every
+    # User it creates, and tests with several employers/students each
+    # (e.g. the two-company isolation tests) create many users — profiling
+    # (`pytest --durations`) showed every test's duration scaling almost
+    # exactly with its factory-created-user count (~2s per hash on this
+    # machine), which is what took the full suite from ~90s to ~9 minutes
+    # once Phase 2.4 added multi-actor tests. MD5 is Django's own
+    # documented recommendation for speeding up test password hashing —
+    # never used outside this test-only branch.
+    PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

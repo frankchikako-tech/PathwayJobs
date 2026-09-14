@@ -74,11 +74,35 @@
             <span class="stat-value">{{ opportunity_counts.draft }}</span>
             <span class="stat-label">Drafts</span>
         </div>
+        <div class="stat-tile">
+            <span class="stat-value">{{ application_counts.total }}</span>
+            <span class="stat-label">Total applications</span>
+        </div>
+        <div class="stat-tile">
+            <span class="stat-value">{{ application_counts.needs_review }}</span>
+            <span class="stat-label">Needing review</span>
+        </div>
+        <div class="stat-tile">
+            <span class="stat-value">{{ application_counts.shortlisted }}</span>
+            <span class="stat-label">Shortlisted</span>
+        </div>
+        <div class="stat-tile">
+            <span class="stat-value">{{ application_counts.interview }}</span>
+            <span class="stat-label">Interviews</span>
+        </div>
+        <div class="stat-tile">
+            <span class="stat-value">{{ application_counts.offer }}</span>
+            <span class="stat-label">Offers</span>
+        </div>
+        <div class="stat-tile">
+            <span class="stat-value">{{ application_counts.hired }}</span>
+            <span class="stat-label">Hires</span>
+        </div>
+        <div class="stat-tile">
+            <span class="stat-value">{{ saved_candidate_count }}</span>
+            <span class="stat-label"><a href="{% url 'talent-saved-list' %}">Saved candidates</a></span>
+        </div>
     </div>
-    <p class="empty-state" style="text-align:left; padding: 0.75rem 0 0;">
-        Application statistics aren't shown yet — the application pipeline is a later phase, so nothing here is
-        fabricated in the meantime.
-    </p>
 </section>
 
 <section class="card" aria-labelledby="opportunities-heading">
@@ -115,16 +139,54 @@
 
 <section class="card" aria-labelledby="applications-heading">
     <h2 id="applications-heading" class="section-title">Recent applications</h2>
-    <div class="empty-state">
-        <p>No applications yet — the application pipeline is coming in a later phase.</p>
-    </div>
+    {% if recent_applications %}
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th scope="col">Candidate</th>
+                    <th scope="col">Opportunity</th>
+                    <th scope="col">Applied</th>
+                    <th scope="col">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for application in recent_applications %}
+                    <tr>
+                        <td>{{ application.student.username }}</td>
+                        <td>
+                            <a href="{% url 'application-candidate-detail' application.opportunity.pk application.pk %}">
+                                {{ application.opportunity.title }}
+                            </a>
+                        </td>
+                        <td>{{ application.submitted_at|date:"M j, Y" }}</td>
+                        <td><span class="status-badge status-{{ application.status }}">{{ application.get_status_display }}</span></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <div class="empty-state">
+            <p>No applications yet.</p>
+        </div>
+    {% endif %}
 </section>
 
 <section class="card" aria-labelledby="pipeline-heading">
     <h2 id="pipeline-heading" class="section-title">Hiring pipeline</h2>
-    <div class="empty-state">
-        <p>Pipeline stages will appear here once applications exist.</p>
-    </div>
+    {% if application_counts.total %}
+        <div class="stat-grid">
+            <div class="stat-tile"><span class="stat-value">{{ application_counts.applied }}</span><span class="stat-label">Applied</span></div>
+            <div class="stat-tile"><span class="stat-value">{{ application_counts.under_review }}</span><span class="stat-label">Reviewing</span></div>
+            <div class="stat-tile"><span class="stat-value">{{ application_counts.shortlisted }}</span><span class="stat-label">Shortlisted</span></div>
+            <div class="stat-tile"><span class="stat-value">{{ application_counts.interview }}</span><span class="stat-label">Interview</span></div>
+            <div class="stat-tile"><span class="stat-value">{{ application_counts.offer }}</span><span class="stat-label">Offer</span></div>
+            <div class="stat-tile"><span class="stat-value">{{ application_counts.hired }}</span><span class="stat-label">Hired</span></div>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <p>Pipeline stages will appear here once you receive applications.</p>
+        </div>
+    {% endif %}
 </section>
 
 <section class="card" aria-labelledby="activity-heading">

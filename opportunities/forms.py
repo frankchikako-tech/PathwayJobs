@@ -1,28 +1,8 @@
 from django import forms
 
-from .models import Opportunity, Skill
+from .models import Opportunity, get_or_create_skill, parse_skill_names
 
-
-def get_or_create_skill(name):
-    name = name.strip()
-    existing = Skill.objects.filter(name__iexact=name).first()
-    if existing:
-        return existing
-    return Skill.objects.create(name=name)
-
-
-def parse_skill_names(raw_text):
-    if not raw_text:
-        return []
-    seen = set()
-    names = []
-    for chunk in raw_text.split(","):
-        name = chunk.strip()
-        key = name.lower()
-        if name and key not in seen:
-            seen.add(key)
-            names.append(name)
-    return names
+__all__ = ["OpportunityForm", "get_or_create_skill", "parse_skill_names"]
 
 
 class OpportunityForm(forms.ModelForm):

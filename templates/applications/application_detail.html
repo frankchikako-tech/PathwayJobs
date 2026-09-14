@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Application — {{ application.opportunity.title }} — PathwayJobs{% endblock %}
+{% block content %}
+
+<article class="card">
+    <p style="margin:0 0 0.25rem; color:#555;">{{ application.opportunity.employer.name }}</p>
+    <h1 style="margin:0 0 0.5rem;">{{ application.opportunity.title }}</h1>
+    <p>
+        <span class="status-badge status-{{ application.status }}">{{ application.get_status_display }}</span>
+        &middot; Submitted {{ application.submitted_at|date:"M j, Y" }}
+    </p>
+
+    {% if is_employer_view %}
+        <h2 class="section-title">Candidate</h2>
+        {% if candidate_profile %}
+            <p>
+                <strong>{{ candidate_profile.headline|default:application.student.username }}</strong><br>
+                {{ application.student.email }}
+                {% if candidate_profile.city or candidate_profile.country %}
+                    &middot; {{ candidate_profile.city }}{% if candidate_profile.city and candidate_profile.country %}, {% endif %}{{ candidate_profile.country }}
+                {% endif %}
+            </p>
+
+            {% if candidate_profile.about %}
+                <p style="white-space: pre-wrap;">{{ candidate_profile.about }}</p>
+            {% endif %}
+
+            {% if candidate_profile.linkedin_url or candidate_profile.github_url or candidate_profile.portfolio_url %}
+                <p>
+                    {% if candidate_profile.github_url %}<a href="{{ candidate_profile.github_url }}">GitHub</a>{% endif %}
+                    {% if candidate_profile.linkedin_url %} &middot; <a href="{{ candidate_profile.linkedin_url }}">LinkedIn</a>{% endif %}
+                    {% if candidate_profile.portfolio_url %} &middot; <a href="{{ candidate_profile.portfolio_url }}">Portfolio</a>{% endif %}
+                </p>
+            {% endif %}
+
+            {% if candidate_profile.skills.all %}
+                <h3 class="section-title">Skills</h3>
+                <p>
+                    {% for s in candidate_profile.skills.all %}{{ s.skill.name }} ({{ s.get_proficiency_display }}){% if not forloop.last %} &middot; {% endif %}{% endfor %}
+                </p>
+            {% endif %}
+
+            {% if candidate_profile.education.all %}
+                <h3 class="section-title">Education</h3>
+                {% for edu in candidate_profile.education.all %}
+                    <p style="margin:0 0 0.5rem;">
+                        <strong>{{ edu.program|default:"Education" }}</strong> — {{ edu.institution }}<br>
+                        <span style="color:#777; font-size:0.85rem;">
+                            {{ edu.start_date|date:"Y"|default:"" }}{% if edu.start_date %} – {% endif %}{% if edu.currently_studying %}Present{% else %}{{ edu.end_date|date:"Y"|default:"" }}{% endif %}
+                        </span>
+                    </p>
+                {% endfor %}
+            {% endif %}
+
+            {% if candidate_profile.projects.all %}
+                <h3 class="section-title">Projects</h3>
+                {% for project in candidate_profile.projects.all %}
+                    <p style="margin:0 0 0.5rem;">
+                        <strong>{{ project.title }}</strong>{% if project.role %} — {{ project.role }}{% endif %}<br>
+                        {% if project.description %}<span>{{ project.description }}</span><br>{% endif %}
+                        {% if project.skills_used.all %}<span style="color:#777; font-size:0.85rem;">{% for s in project.skills_used.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>{% endif %}
+                    </p>
+                {% endfor %}
+            {% endif %}
+
+            {% if candidate_profile.experiences.all %}
+                <h3 class="section-title">Experience</h3>
+                {% for exp in candidate_profile.experiences.all %}
+                    <p style="margin:0 0 0.5rem;">
+                        <strong>{{ exp.job_title }}</strong> — {{ exp.organization }}<br>
+                        <span style="color:#777; font-size:0.85rem;">
+                            {{ exp.get_employment_type_display }}
+                            {% if exp.start_date %} &middot; {{ exp.start_date|date:"M Y" }} – {% if exp.is_current %}Present{% else %}{{ exp.end_date|date:"M Y"|default:"" }}{% endif %}{% endif %}
+                        </span>
+                    </p>
+                {% endfor %}
+            {% endif %}
+
+            {% if candidate_profile.certifications.all %}
+                <h3 class="section-title">Certifications</h3>
+                {% for cert in candidate_profile.certifications.all %}
+                    <p style="margin:0 0 0.35rem;">{{ cert.name }}{% if cert.issuing_organization %} — {{ cert.issuing_organization }}{% endif %}</p>
+                {% endfor %}
+            {% endif %}
+        {% else %}
+            <p>
+                <strong>{{ application.student.username }}</strong><br>
+                {{ application.student.email }}
+            </p>
+            <p style="color:#777; font-size:0.85rem;">This student hasn't built out a profile yet.</p>
+        {% endif %}
+    {% endif %}
+
+    <h2 class="section-title">Application message</h2>
+    <p style="white-space: pre-wrap;">{{ application.cover_letter }}</p>
+
+    {% if application.resume %}
+        <p><a class="btn" href="{% url 'application-resume' application.pk %}">Download resume</a></p>
+    {% endif %}
+
+    {% if not is_employer_view and can_withdraw %}
+        <form method="post" action="{% url 'application-withdraw' application.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn">Withdraw Application</button>
+        </form>
+    {% endif %}
+
+    {% if is_employer_view %}
+        <h2 class="section-title">Actions</h2>
+        <div class="quick-actions">
+            {% for action_slug, label in available_actions %}
+                <form method="post" action="{% url 'application-employer-action' opportunity.pk application.pk action_slug %}" class="inline-form">
+                    {% csrf_token %}
+                    <button type="submit" class="btn">Move to {{ label }}</button>
+                </form>
+            {% endfor %}
+            {% if not available_actions %}
+                <p style="color:#777;">No further actions available — this application has reached a final status.</p>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    <h2 class="section-title">Timeline</h2>
+    {% if timeline %}
+        <table class="data-table">
+            <thead><tr><th scope="col">Date</th><th scope="col">Event</th></tr></thead>
+            <tbody>
+                {% for entry in timeline %}
+                    <tr><td>{{ entry.created_at|date:"M j, Y g:i A" }}</td><td>{{ entry.label }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>No history yet.</p>
+    {% endif %}
+
+    {% if is_employer_view %}
+        <h2 class="section-title">Private notes</h2>
+        <p style="color:#777; font-size:0.85rem;">Visible only to your organization — never shown to the candidate.</p>
+        {% for note in notes %}
+            <div class="card" style="background:#f5f6f8;">
+                <p style="margin:0; white-space: pre-wrap;">{{ note.text }}</p>
+                <p style="margin:0.35rem 0 0; color:#777; font-size:0.8rem;">{{ note.author.username }} &middot; {{ note.created_at|date:"M j, Y g:i A" }}</p>
+            </div>
+        {% empty %}
+            <p>No notes yet.</p>
+        {% endfor %}
+        <form method="post" action="{% url 'application-note-create' opportunity.pk application.pk %}">
+            {% csrf_token %}
+            <div class="form-field">
+                <label for="{{ note_form.text.id_for_label }}">{{ note_form.text.label }}</label>
+                {{ note_form.text }}
+            </div>
+            <button type="submit" class="btn">Add Note</button>
+        </form>
+    {% endif %}
+</article>
+{% endblock %}

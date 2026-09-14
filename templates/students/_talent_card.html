@@ -1,0 +1,34 @@
+<div class="card opportunity-card">
+    <h3><a href="{% url 'student-public-profile' profile.user.username %}">{{ profile.headline|default:profile.user.username }}</a></h3>
+    <p>{% if profile.city or profile.country %}{{ profile.city }}{% if profile.city and profile.country %}, {% endif %}{{ profile.country }}{% endif %}</p>
+
+    {% if profile.skills.all %}
+        <p>{% for s in profile.skills.all %}{{ s.skill.name }}{% if not forloop.last %} &middot; {% endif %}{% endfor %}</p>
+    {% endif %}
+
+    <p style="color:#777; font-size:0.85rem;">
+        {{ profile.education.all|length }} education &middot;
+        {{ profile.projects.all|length }} project{{ profile.projects.all|length|pluralize }} &middot;
+        {{ profile.experiences.all|length }} experience{{ profile.experiences.all|length|pluralize }}
+    </p>
+
+    <p style="color:#777; font-size:0.85rem;">
+        {% if profile.availability %}{{ profile.get_availability_display }}{% endif %}
+        {% if profile.work_mode_preference %} &middot; {{ profile.get_work_mode_preference_display }}{% endif %}
+    </p>
+
+    <p style="font-size:0.85rem;">Profile: {{ profile.profile_completeness }}% complete</p>
+
+    <div class="quick-actions">
+        <a class="btn" style="text-decoration:none;" href="{% url 'student-public-profile' profile.user.username %}">View Profile</a>
+        {% if profile.user.username in saved_usernames %}
+            <form method="post" action="{% url 'talent-unsave' profile.user.username %}" class="inline-form">
+                {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn" type="submit">Unsave</button>
+            </form>
+        {% else %}
+            <form method="post" action="{% url 'talent-save' profile.user.username %}" class="inline-form">
+                {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn" type="submit">Save</button>
+            </form>
+        {% endif %}
+    </div>
+</div>

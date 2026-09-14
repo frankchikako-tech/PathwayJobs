@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}{{ profile.user.username }} — PathwayJobs{% endblock %}
+{% block content %}
+
+{% if is_owner and profile.visibility != "public" %}
+<div class="message message-success" style="margin-bottom:1rem;">
+    This is a preview — your profile is currently private, so only you can see this page.
+    <a href="{% url 'profile-edit' %}">Change visibility</a>
+</div>
+{% endif %}
+
+{% if viewer_employer and employer_applications %}
+<div class="message message-success" style="margin-bottom:1rem;">
+    This student has applied to your opportunities:
+    <ul style="margin:0.4rem 0 0; padding-left:1.2rem;">
+        {% for application in employer_applications %}
+            <li><a href="{% url 'application-candidate-detail' application.opportunity.pk application.pk %}">{{ application.opportunity.title }}</a> — {{ application.get_status_display }}</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+{% if viewer_employer %}
+<div class="card" style="max-width:320px;">
+    {% if is_saved %}
+        <form method="post" action="{% url 'talent-unsave' profile.user.username %}">
+            {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn" type="submit">Unsave Candidate</button>
+        </form>
+    {% else %}
+        <form method="post" action="{% url 'talent-save' profile.user.username %}">
+            {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn" type="submit">Save Candidate</button>
+        </form>
+    {% endif %}
+</div>
+{% endif %}
+
+<article class="card company-header">
+    {% if profile.avatar %}
+        <img class="company-logo" src="{{ profile.avatar.url }}" alt="{{ profile.user.username }} avatar">
+    {% else %}
+        <div class="company-logo-fallback" aria-hidden="true">{{ profile.user.username|slice:":1"|upper }}</div>
+    {% endif %}
+    <div class="company-meta">
+        <h1>{{ profile.user.first_name|default:profile.user.username }} {{ profile.user.last_name }}</h1>
+        <p>{{ profile.headline }}</p>
+        <p>
+            {% if profile.city or profile.country %}{{ profile.city }}{% if profile.city and profile.country %}, {% endif %}{{ profile.country }}{% endif %}
+        </p>
+    </div>
+</article>
+
+{% if profile.about %}
+<section class="card">
+    <h2 class="section-title">About</h2>
+    <p style="white-space: pre-wrap;">{{ profile.about }}</p>
+</section>
+{% endif %}
+
+{% if profile.linkedin_url or profile.github_url or profile.portfolio_url %}
+<section class="card">
+    <h2 class="section-title">Links</h2>
+    <p>
+        {% if profile.github_url %}<a href="{{ profile.github_url }}">GitHub</a>{% endif %}
+        {% if profile.linkedin_url %} &middot; <a href="{{ profile.linkedin_url }}">LinkedIn</a>{% endif %}
+        {% if profile.portfolio_url %} &middot; <a href="{{ profile.portfolio_url }}">Portfolio</a>{% endif %}
+    </p>
+</section>
+{% endif %}
+
+{% if profile.skills.all %}
+<section class="card">
+    <h2 class="section-title">Skills</h2>
+    <p>{% for s in profile.skills.all %}{{ s.skill.name }} ({{ s.get_proficiency_display }}){% if not forloop.last %} &middot; {% endif %}{% endfor %}</p>
+</section>
+{% endif %}
+
+{% if profile.education.all %}
+<section class="card">
+    <h2 class="section-title">Education</h2>
+    {% for edu in profile.education.all %}
+        <p style="margin:0 0 0.5rem;">
+            <strong>{{ edu.program|default:"Education" }}</strong> — {{ edu.institution }}<br>
+            <span style="color:#777; font-size:0.85rem;">
+                {{ edu.start_date|date:"Y"|default:"" }} – {% if edu.currently_studying %}Present{% else %}{{ edu.end_date|date:"Y"|default:"" }}{% endif %}
+            </span>
+        </p>
+    {% endfor %}
+</section>
+{% endif %}
+
+{% if profile.projects.all %}
+<section class="card">
+    <h2 class="section-title">Projects</h2>
+    {% for project in profile.projects.all %}
+        <p style="margin:0 0 0.5rem;">
+            <strong>{{ project.title }}</strong>{% if project.role %} — {{ project.role }}{% endif %}<br>
+            {% if project.description %}{{ project.description }}<br>{% endif %}
+            {% if project.skills_used.all %}<span style="color:#777; font-size:0.85rem;">{% for s in project.skills_used.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>{% endif %}
+        </p>
+    {% endfor %}
+</section>
+{% endif %}
+
+{% if profile.experiences.all %}
+<section class="card">
+    <h2 class="section-title">Experience</h2>
+    {% for exp in profile.experiences.all %}
+        <p style="margin:0 0 0.5rem;">
+            <strong>{{ exp.job_title }}</strong> — {{ exp.organization }}<br>
+            <span style="color:#777; font-size:0.85rem;">{{ exp.get_employment_type_display }}</span>
+        </p>
+    {% endfor %}
+</section>
+{% endif %}
+
+{% if profile.certifications.all %}
+<section class="card">
+    <h2 class="section-title">Certifications</h2>
+    {% for cert in profile.certifications.all %}
+        <p style="margin:0 0 0.35rem;">
+            {{ cert.name }}{% if cert.issuing_organization %} — {{ cert.issuing_organization }}{% endif %}
+            {% if cert.is_verified %}<span class="status-badge status-verified">&#10003; Verified</span>{% endif %}
+        </p>
+    {% endfor %}
+</section>
+{% endif %}
+
+{% endblock %}

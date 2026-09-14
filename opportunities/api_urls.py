@@ -22,7 +22,7 @@ urlpatterns = [
         name="api-my-opportunity-detail",
     ),
     path(
-        "employers/me/opportunities/<int:pk>/<str:action>/",
+        "employers/me/opportunities/<int:pk>/action/<str:action>/",
         views.OpportunityActionAPIView.as_view(),
         name="api-my-opportunity-action",
     ),

@@ -233,6 +233,38 @@ textarea:focus {
     border-color: #f0aca4;
 }
 
+.status-applied {
+    background: #eef1f5;
+    color: #555;
+    border-color: #c9ced6;
+}
+
+.status-under_review,
+.status-interview {
+    background: #fff8e6;
+    color: var(--color-warning);
+    border-color: #f0d68a;
+}
+
+.status-shortlisted,
+.status-offer {
+    background: #e8f0fe;
+    color: var(--color-accent);
+    border-color: #b6d0f5;
+}
+
+.status-hired {
+    background: #eaf6ec;
+    color: var(--color-success);
+    border-color: #a7d7ae;
+}
+
+.status-withdrawn {
+    background: #eef1f5;
+    color: #555;
+    border-color: #c9ced6;
+}
+
 .opportunity-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));

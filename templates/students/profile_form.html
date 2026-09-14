@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Edit Profile — PathwayJobs{% endblock %}
+{% block content %}
+<div class="card" style="max-width: 680px;">
+    <h1 class="section-title">Edit Profile</h1>
+    <p><a href="{% url 'student-public-profile' request.user.username %}">Preview your profile</a></p>
+
+    <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+
+        <h2 class="section-title">Basic information</h2>
+        {% for field in form %}
+            {% if field.name in "headline,about,avatar" %}
+                <div class="form-field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+                </div>
+            {% endif %}
+        {% endfor %}
+
+        <h2 class="section-title">Location & links</h2>
+        {% for field in form %}
+            {% if field.name in "country,city,linkedin_url,github_url,portfolio_url" %}
+                <div class="form-field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+                </div>
+            {% endif %}
+        {% endfor %}
+
+        <h2 class="section-title">Resume</h2>
+        {% for field in form %}
+            {% if field.name == "resume" %}
+                <div class="form-field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    <small>Used automatically when applying, unless you upload a different resume for that application.</small>
+                    {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+                </div>
+            {% endif %}
+        {% endfor %}
+
+        <h2 class="section-title">Preferences</h2>
+        {% for field in form %}
+            {% if field.name in "work_mode_preference,employment_interest,availability,preferred_locations" %}
+                <div class="form-field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+                </div>
+            {% endif %}
+        {% endfor %}
+
+        <h2 class="section-title">Visibility</h2>
+        {% for field in form %}
+            {% if field.name == "visibility" %}
+                <div class="form-field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+                </div>
+            {% elif field.name == "is_discoverable" %}
+                <div class="form-field">
+                    <label>{{ field }} {{ field.label }}</label>
+                    {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+                </div>
+            {% endif %}
+        {% endfor %}
+
+        <button type="submit" class="btn">Save</button>
+        <a class="btn" style="text-decoration:none;" href="{% url 'student-dashboard' %}">Back to dashboard</a>
+    </form>
+</div>
+{% endblock %}

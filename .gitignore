@@ -4,6 +4,7 @@ __pycache__/
 db.sqlite3
 .env
 media/
+protected_media/
 .pytest_cache/
 .ruff_cache/
 .coverage

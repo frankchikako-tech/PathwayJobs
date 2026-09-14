@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Saved Candidates — PathwayJobs{% endblock %}
+{% block content %}
+<h1>Saved Candidates</h1>
+<p><a href="{% url 'talent-discover' %}">&larr; Back to Discover Talent</a></p>
+
+{% if page_obj.object_list %}
+<div class="opportunity-grid">
+    {% for profile in page_obj %}
+        {% include "students/_talent_card.html" %}
+    {% endfor %}
+</div>
+
+<nav class="pagination" aria-label="Pagination">
+    {% if page_obj.has_previous %}
+        <a class="btn" href="?page={{ page_obj.previous_page_number }}">Previous</a>
+    {% endif %}
+    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+        <a class="btn" href="?page={{ page_obj.next_page_number }}">Next</a>
+    {% endif %}
+</nav>
+{% else %}
+<div class="card empty-state">
+    <p>No saved candidates yet.</p>
+    <p><a class="btn" href="{% url 'talent-discover' %}">Discover Talent</a></p>
+</div>
+{% endif %}
+{% endblock %}

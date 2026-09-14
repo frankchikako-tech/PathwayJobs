@@ -2,7 +2,7 @@
 
 ## Status
 
-Milestone 2.1 schema implemented and migrated: `User`, `Employer`, `AuditLog`. Everything else below is planned for later milestones.
+Milestones 2.1-2.5 schema implemented and migrated: `User`, `Employer`, `AuditLog`, `Opportunity`, `Skill`, `Application`, `ApplicationNote`, `StudentProfile`, `Education`, `StudentSkill`, `Project`, `Experience`, `Certification`. Everything else below is planned for later milestones.
 
 ## Engine
 
@@ -28,10 +28,46 @@ Verification fields: `verification_status` (`pending`/`verified`/`rejected`/`sus
 
 Append-only record of security/business-sensitive actions: `actor` (FK to `User`, nullable so a deleted user doesn't destroy the log), `action` (e.g. `employer.verified`), `target_type`, `target_id`, `metadata` (JSON — e.g. `{"from": "pending", "to": "verified"}`), `created_at`. Indexed on `(target_type, target_id)` and `action`. Written exclusively by service-layer code, never directly from request data — the log reflects what the server actually did, not what a client claimed.
 
+### Opportunity (`opportunities.Opportunity`)
+
+Belongs to an `Employer` (`employer`, FK, `related_name="opportunities"`). Core fields: `title`, `opportunity_type` (`job`/`internship`), `employment_type` (full-time/part-time/contract/temporary for jobs; internship/internship-to-full-time/internship-to-part-time for internships — validated against `opportunity_type` in `clean()`), `description`, `location`, `work_mode` (reuses `Employer.WorkMode` rather than redefining the same three choices twice).
+
+Requirements metadata (informational only in Phase 2.3 — no matching/filtering logic acts on it yet): `education_requirement`, `education_notes`, `experience_requirement`, `required_skills`/`preferred_skills` (M2M to `Skill`).
+
+Compensation: `compensation_type` (`range`/`unpaid`/`competitive`), `compensation_min`/`compensation_max` (`Decimal`), `compensation_currency` (3-letter code, no hard-coded USD), `pay_period`. `compensation_max < compensation_min` is rejected in `clean()`.
+
+Lifecycle: `application_deadline` (nullable date), `openings` (positive integer, default 1), `status` (`draft`/`published`/`paused`/`closed`/`archived`, default `draft`), `created_at`/`updated_at` (auto), `published_at`/`closed_at` (set only by `services.transition_opportunity_status`, never directly). Indexed on `status`, `opportunity_type`, `work_mode`, `published_at`, `application_deadline` — the fields the public listing actually filters/sorts on.
+
+### Skill (`opportunities.Skill`)
+
+A flat lookup table: `name` (unique). Populated via `get_or_create_skill()` (case-insensitive lookup) from comma-separated employer input — deliberately not a taxonomy/category system, just enough structure for Phase 2.4+ matching to join on later.
+
+### Application (`applications.Application`)
+
+Belongs to an `Opportunity` (`opportunity`, FK, `related_name="applications"`) and a `User` (`student`, FK, `related_name="applications"` — deliberately the bare `User`, not a separate student-profile model, since none exists yet). Fields: `cover_letter` (required text), `resume` (optional file, protected storage — see Application System in [ARCHITECTURE.md](ARCHITECTURE.md)), `status` (`applied`/`under_review`/`shortlisted`/`interview`/`offer`/`hired`/`rejected`/`withdrawn`, default `applied`), `submitted_at`/`updated_at` (auto), `withdrawn_at` (set only on the withdraw transition).
+
+**`UniqueConstraint(fields=["opportunity", "student"], name="unique_application_per_student_opportunity")`** — the actual duplicate-application guard; `applications/services.py::create_application` relies on the resulting `IntegrityError` under `transaction.atomic()` rather than a pre-check alone. One application per student per opportunity for its lifetime — a withdrawn application currently blocks re-applying (see ARCHITECTURE.md's Open Decisions).
+
+Indexed on `status` and `submitted_at` — the fields the employer applicant list and student dashboard filter/sort on.
+
+### ApplicationNote (`applications.ApplicationNote`)
+
+Belongs to an `Application` (`related_name="notes"`) and an `author` (FK to `User`, always an employer in practice). Free-text `text` + `created_at`. Never serialized or rendered on any student-facing path — see ARCHITECTURE.md.
+
+### StudentProfile (`students.StudentProfile`)
+
+One-to-one with `User` (`user`) — the same pattern as `Employer`, except auto-created via `get_or_create` rather than requiring an explicit create step (see ARCHITECTURE.md). Fields: `headline`, `about`, `avatar` (image, public `MEDIA_ROOT`), `country`, `city`, `linkedin_url`, `github_url`, `portfolio_url`, `resume` (optional file, the *same* `protected_storage`/`validate_resume_file` as `Application.resume` — not a second file-security system), `visibility` (`public`/`private`, default `private`), `work_mode_preference`, `employment_interest` (`JSONField`, a list of choice values validated in `clean()`), `availability`, `preferred_locations`.
+
+### Education / Project / Experience / Certification (`students.*`)
+
+All FK to `StudentProfile` (`related_name="education"`/`"projects"`/`"experiences"`/`"certifications"`), `on_delete=CASCADE` — deleting a profile removes these, but nothing about `Application` cascades from them (see ARCHITECTURE.md's "deleting a profile section never touches application history"). `Education`/`Project`/`Experience` each carry a `currently_studying`/`is_current` boolean plus `start_date`/`end_date`, validated by a shared `_validate_date_range()` helper (`students/models.py`) enforcing: no end date while "currently active," and end date can't precede start date. `Project`/`Experience` have a `skills_used` M2M to `opportunities.Skill`. `Certification` has `is_verified` (default `False`, never set anywhere in this phase — see ARCHITECTURE.md).
+
+### StudentSkill (`students.StudentSkill`)
+
+Through-model: `student_profile` FK, `skill` FK to `opportunities.Skill`, `proficiency` (beginner/intermediate/advanced/expert), `is_verified` (default `False`, same reservation as `Certification.is_verified`). **`UniqueConstraint(fields=["student_profile", "skill"], name="unique_student_skill")`** — the database-level guard against adding the same skill twice, mirroring `Application`'s duplicate-prevention pattern.
+
 ## Planned Entities (not yet implemented)
 
-- **Opportunities** — job/internship/training-to-hire/project postings, owned by an `Employer`, with a status lifecycle (draft/pending review/published/paused/closed/archived).
-- **Applications** — a `Student` applying to an `Opportunity`, with a staged status (applied/under review/shortlisted/assessment/interview/offer/hired/rejected/withdrawn) and a unique constraint preventing duplicate active applications for the same student/opportunity pair.
 - **Training Programs / Modules** — structured training-to-hire content, enrollment, and per-module completion tracking.
 - **Assessments** — employer-defined tasks/challenges and student submissions.
 - **Evaluations** — the structured, rubric-based, employer-attributed performance record described in [PRODUCT.md](PRODUCT.md) Section 11 — the platform's core differentiator.

@@ -9,9 +9,10 @@ from employers.models import Employer
 class Skill(models.Model):
     """Deliberately minimal: a flat, deduplicated lookup table, not a
     taxonomy system. Names are looked up case-insensitively (see
-    opportunities/forms.py) so "Python" and "python" don't become two
-    rows. Exists so Phase 2.4 matching has a normalized field to join on,
-    without building more than Phase 2.3 actually needs."""
+    get_or_create_skill below) so "Python" and "python" don't become two
+    rows. One vocabulary shared by opportunity requirements (Phase 2.3)
+    and student-reported skills/projects/experience (Phase 2.5) — not
+    duplicated per app."""
 
     name = models.CharField(max_length=100, unique=True)
 
@@ -20,6 +21,31 @@ class Skill(models.Model):
 
     def __str__(self):
         return self.name
+
+
+def get_or_create_skill(name):
+    name = name.strip()
+    existing = Skill.objects.filter(name__iexact=name).first()
+    if existing:
+        return existing
+    return Skill.objects.create(name=name)
+
+
+def parse_skill_names(raw_text):
+    """Comma-separated free text -> a deduplicated (case-insensitive) list
+    of skill names, preserving the first-seen casing. Used everywhere a
+    form collects skills as a single text input rather than a picker."""
+    if not raw_text:
+        return []
+    seen = set()
+    names = []
+    for chunk in raw_text.split(","):
+        name = chunk.strip()
+        key = name.lower()
+        if name and key not in seen:
+            seen.add(key)
+            names.append(name)
+    return names
 
 
 class Opportunity(models.Model):

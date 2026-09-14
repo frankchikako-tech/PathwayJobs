@@ -5,34 +5,43 @@ Employer model and the same transition_employer_status service — there is
 no second employer model or second verification workflow here.
 """
 
-from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.db.models import Count
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views import View
 
 from accounts.models import User
+from applications.models import Application
+from core.mixins import RoleRequiredMixin
 from core.models import AuditLog
+from students.models import SavedCandidate
 
 from .forms import EmployerProfileForm
 
 RECENT_ACTIVITY_LIMIT = 10
 
 
-class EmployerRoleRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
-    """Unauthenticated -> redirect to login (LoginRequiredMixin's default).
-    Authenticated but wrong role (student/admin) -> 403 page, not a login
-    redirect, since redirecting an already-authenticated user to log in
-    again would be confusing and wrong."""
+def _employer_application_counts(employer):
+    """One grouped-count query across every one of this employer's
+    opportunities, not one query per opportunity — avoids N+1 as the
+    number of opportunities grows."""
+    rows = (
+        Application.objects.filter(opportunity__employer=employer)
+        .values("status")
+        .annotate(count=Count("id"))
+    )
+    counts = {status: 0 for status, _ in Application.Status.choices}
+    for row in rows:
+        counts[row["status"]] = row["count"]
+    counts["total"] = sum(counts.values())
+    counts["needs_review"] = (
+        counts[Application.Status.APPLIED] + counts[Application.Status.UNDER_REVIEW]
+    )
+    return counts
 
-    login_url = "login"
 
-    def test_func(self):
-        return self.request.user.role == User.Role.EMPLOYER
-
-    def handle_no_permission(self):
-        if not self.request.user.is_authenticated:
-            return super().handle_no_permission()
-        return render(self.request, "errors/403.html", status=403)
+class EmployerRoleRequiredMixin(RoleRequiredMixin):
+    required_role = User.Role.EMPLOYER
 
 
 class DashboardView(EmployerRoleRequiredMixin, View):
@@ -41,18 +50,13 @@ class DashboardView(EmployerRoleRequiredMixin, View):
         if employer is None:
             return redirect("company-profile-edit")
 
-        # Real data only: opportunities/applications/pipeline stages don't
-        # exist yet (later milestones), so those sections are intentionally
-        # left as "coming soon" rather than showing fabricated zeros dressed
-        # up as if the underlying features already existed. Recent activity
-        # IS real, drawn from this employer's own audit trail.
+        # Real data only, always — every dashboard section here is backed
+        # by an actual query against this employer's own rows, never a
+        # fabricated placeholder number.
         activity = AuditLog.objects.filter(
             target_type="Employer", target_id=str(employer.pk)
         ).order_by("-created_at")[:RECENT_ACTIVITY_LIMIT]
 
-        # Real data only, as in Phase 2.2 — opportunities now exist (Phase
-        # 2.3), so this section is no longer a placeholder. Applications
-        # still don't exist (Phase 2.4), so nothing here claims otherwise.
         opportunities = employer.opportunities.all()
         recent_opportunities = opportunities[:5]
         opportunity_counts = {
@@ -60,6 +64,12 @@ class DashboardView(EmployerRoleRequiredMixin, View):
             "published": opportunities.filter(status="published").count(),
             "draft": opportunities.filter(status="draft").count(),
         }
+        application_counts = _employer_application_counts(employer)
+        recent_applications = (
+            Application.objects.filter(opportunity__employer=employer)
+            .select_related("student", "opportunity")
+            .order_by("-submitted_at")[:5]
+        )
 
         quick_actions = [
             {
@@ -73,7 +83,16 @@ class DashboardView(EmployerRoleRequiredMixin, View):
                 "enabled": True,
             },
             {"label": "Create Training Program", "url": None, "enabled": False},
-            {"label": "View Applicants", "url": None, "enabled": False},
+            {
+                "label": "View Applicants",
+                "url": reverse("opportunity-list"),
+                "enabled": True,
+            },
+            {
+                "label": "Discover Talent",
+                "url": reverse("talent-discover"),
+                "enabled": True,
+            },
             {
                 "label": "Edit Company Profile",
                 "url": reverse("company-profile-edit"),
@@ -88,6 +107,9 @@ class DashboardView(EmployerRoleRequiredMixin, View):
             "quick_actions": quick_actions,
             "recent_opportunities": recent_opportunities,
             "opportunity_counts": opportunity_counts,
+            "application_counts": application_counts,
+            "recent_applications": recent_applications,
+            "saved_candidate_count": SavedCandidate.objects.filter(employer=employer).count(),
         }
         return render(request, "employers/dashboard.html", context)
 

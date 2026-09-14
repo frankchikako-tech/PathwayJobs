@@ -13,6 +13,8 @@ urlpatterns = [
     path("api/auth/", include("accounts.urls")),
     path("api/", include("employers.urls")),
     path("api/", include("opportunities.api_urls")),
+    path("api/", include("applications.api_urls")),
+    path("api/", include("students.api_urls")),
     # Server-rendered web UI (session auth) — separate from the token-
     # authenticated JSON API above, same User/Employer models underneath.
     path("", home, name="home"),
@@ -26,6 +28,8 @@ urlpatterns = [
     path("dashboard/", DashboardView.as_view(), name="dashboard"),
     path("company/edit/", CompanyProfileEditView.as_view(), name="company-profile-edit"),
     path("", include("opportunities.urls")),
+    path("", include("applications.urls")),
+    path("", include("students.urls")),
 ]
 
 if settings.DEBUG:

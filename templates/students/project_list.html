@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Projects — PathwayJobs{% endblock %}
+{% block content %}
+<h1>Projects</h1>
+<p><a class="btn" href="{% url 'project-add' %}">Add Project</a></p>
+
+{% if items %}
+    {% for item in items %}
+    <div class="card">
+        <h3 style="margin:0 0 0.25rem;">{{ item.title }}{% if item.role %} — {{ item.role }}{% endif %}</h3>
+        <p style="color:#555; margin:0 0 0.5rem;">
+            {% if item.start_date or item.end_date or item.is_current %}
+                {{ item.start_date|date:"M Y"|default:"" }} – {% if item.is_current %}Present{% else %}{{ item.end_date|date:"M Y"|default:"" }}{% endif %}
+            {% endif %}
+        </p>
+        {% if item.description %}<p>{{ item.description }}</p>{% endif %}
+        {% if item.skills_used.all %}
+            <p style="color:#555; font-size:0.9rem;">{% for s in item.skills_used.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+        {% endif %}
+        {% if item.project_url or item.github_url %}
+            <p>{% if item.project_url %}<a href="{{ item.project_url }}">Project link</a>{% endif %}{% if item.project_url and item.github_url %} &middot; {% endif %}{% if item.github_url %}<a href="{{ item.github_url }}">GitHub</a>{% endif %}</p>
+        {% endif %}
+        <div class="quick-actions">
+            <a class="btn" style="text-decoration:none;" href="{% url 'project-edit' item.pk %}">Edit</a>
+            <form method="post" action="{% url 'project-delete' item.pk %}" class="inline-form" onsubmit="return confirm('Delete this project?');">
+                {% csrf_token %}<button class="btn" type="submit">Delete</button>
+            </form>
+        </div>
+    </div>
+    {% endfor %}
+{% else %}
+<div class="card empty-state">
+    <p>Add your first project to show employers what you've built.</p>
+</div>
+{% endif %}
+{% endblock %}

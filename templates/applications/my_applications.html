@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}My Applications — PathwayJobs{% endblock %}
+{% block content %}
+<h1>My Applications</h1>
+
+{% if page_obj.object_list %}
+<div class="card" style="overflow-x:auto;">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th scope="col">Opportunity</th>
+                <th scope="col">Employer</th>
+                <th scope="col">Type</th>
+                <th scope="col">Applied</th>
+                <th scope="col">Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for application in page_obj %}
+            <tr>
+                <td><a href="{% url 'application-detail' application.pk %}">{{ application.opportunity.title }}</a></td>
+                <td>{{ application.opportunity.employer.name }}</td>
+                <td>{{ application.opportunity.get_opportunity_type_display }}</td>
+                <td>{{ application.submitted_at|date:"M j, Y" }}</td>
+                <td><span class="status-badge status-{{ application.status }}">{{ application.get_status_display }}</span></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<nav class="pagination" aria-label="Pagination">
+    {% if page_obj.has_previous %}
+        <a class="btn" href="?page={{ page_obj.previous_page_number }}">Previous</a>
+    {% endif %}
+    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+        <a class="btn" href="?page={{ page_obj.next_page_number }}">Next</a>
+    {% endif %}
+</nav>
+{% else %}
+<div class="card empty-state">
+    <p>No applications yet.</p>
+    <p><a class="btn" href="{% url 'opportunity-browse' %}">Find opportunities</a></p>
+</div>
+{% endif %}
+{% endblock %}
