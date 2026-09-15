@@ -46,6 +46,7 @@
         <p>
             {% if profile.city or profile.country %}{{ profile.city }}{% if profile.city and profile.country %}, {% endif %}{{ profile.country }}{% endif %}
         </p>
+        <p><a href="{% url 'student-evidence-profile' profile.user.username %}">View Evidence Profile</a></p>
     </div>
 </article>
 
@@ -119,7 +120,7 @@
     {% for cert in profile.certifications.all %}
         <p style="margin:0 0 0.35rem;">
             {{ cert.name }}{% if cert.issuing_organization %} — {{ cert.issuing_organization }}{% endif %}
-            {% if cert.is_verified %}<span class="status-badge status-verified">&#10003; Verified</span>{% endif %}
+            {% if cert.is_verified %}<span class="status-badge status-verified">&#10003; Independently Verified</span>{% endif %}
         </p>
     {% endfor %}
 </section>

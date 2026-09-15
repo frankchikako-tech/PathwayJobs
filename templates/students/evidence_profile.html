@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}{{ student.username }} — Evidence Profile — PathwayJobs{% endblock %}
+{% block content %}
+
+<p><a href="{% url 'student-public-profile' student.username %}">&larr; Back to profile</a></p>
+
+{% if is_owner %}
+<div class="message message-success" style="margin-bottom:1rem;">
+    This is your evidence profile — a factual record of what you've demonstrated on PathwayJobs, organized by source. Only you see this exact page; employers and the public see it scoped to what they're authorized to see.
+</div>
+{% endif %}
+
+<article class="card company-header">
+    <div class="company-meta">
+        <h1>{{ student.username }}'s Evidence Profile</h1>
+        <p style="color:#777;">Evidence, not a score — this page presents what's recorded, not a synthetic rating.</p>
+    </div>
+</article>
+
+<section class="card" aria-labelledby="summary-heading">
+    <h2 id="summary-heading" class="section-title">Evidence Summary</h2>
+    <div class="stat-grid">
+        <div class="stat-tile"><span class="stat-value">{{ summary.completed_experience_count }}</span><span class="stat-label">Completed Experiences</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ summary.submitted_task_count }}</span><span class="stat-label">Submitted Work Samples</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ summary.completed_assessment_count }}</span><span class="stat-label">Completed Assessments</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ summary.employer_evaluation_count }}</span><span class="stat-label">Employer Evaluations</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ summary.evidence_skill_count }}</span><span class="stat-label">Skills with Evidence</span></div>
+        {% if summary.total_experience_duration_weeks %}
+        <div class="stat-tile"><span class="stat-value">{{ summary.total_experience_duration_weeks }}</span><span class="stat-label">Weeks of Recorded Experience</span></div>
+        {% endif %}
+    </div>
+    <p style="color:#777; font-size:0.8rem; margin-top:0.5rem;">Counts reflect only what's shown below to you specifically — nothing here is a talent score, trust score, or ranking.</p>
+</section>
+
+<section class="card" aria-labelledby="profile-heading">
+    <h2 id="profile-heading" class="section-title">Profile Summary <span class="status-badge">{{ profile.source_label }}</span></h2>
+    <p>{{ profile.headline|default:"No headline yet." }}</p>
+    {% if profile.about %}<p style="white-space: pre-wrap;">{{ profile.about }}</p>{% endif %}
+    <p>{% if profile.city or profile.country %}{{ profile.city }}{% if profile.city and profile.country %}, {% endif %}{{ profile.country }}{% endif %}</p>
+    <p style="color:#777; font-size:0.8rem;">Self-declared — entered by the student, not independently checked.</p>
+</section>
+
+{% if profile.skills %}
+<section class="card" aria-labelledby="skills-heading">
+    <h2 id="skills-heading" class="section-title">Skills <span class="status-badge">{{ profile.source_label }}</span></h2>
+    <p>{% for s in profile.skills %}{{ s.name }} ({{ s.proficiency }}){% if not forloop.last %} &middot; {% endif %}{% endfor %}</p>
+</section>
+{% endif %}
+
+{% if profile.education %}
+<section class="card" aria-labelledby="education-heading">
+    <h2 id="education-heading" class="section-title">Education <span class="status-badge">{{ profile.source_label }}</span></h2>
+    {% for edu in profile.education %}
+        <p style="margin:0 0 0.5rem;"><strong>{{ edu.program|default:"Education" }}</strong> — {{ edu.institution }}</p>
+    {% endfor %}
+</section>
+{% endif %}
+
+{% if profile.projects %}
+<section class="card" aria-labelledby="projects-heading">
+    <h2 id="projects-heading" class="section-title">Projects <span class="status-badge">{{ profile.source_label }}</span></h2>
+    {% for project in profile.projects %}
+        <p style="margin:0 0 0.5rem;">
+            <strong>{{ project.title }}</strong>{% if project.role %} — {{ project.role }}{% endif %}<br>
+            {% if project.skills_used.all %}<span style="color:#777; font-size:0.85rem;">{% for s in project.skills_used.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>{% endif %}
+        </p>
+    {% endfor %}
+</section>
+{% endif %}
+
+{% if profile.experiences %}
+<section class="card" aria-labelledby="prior-experience-heading">
+    <h2 id="prior-experience-heading" class="section-title">Previous Experience <span class="status-badge">{{ profile.source_label }}</span></h2>
+    {% for exp in profile.experiences %}
+        <p style="margin:0 0 0.5rem;"><strong>{{ exp.job_title }}</strong> — {{ exp.organization }}</p>
+    {% endfor %}
+</section>
+{% endif %}
+
+{% if profile.certifications %}
+<section class="card" aria-labelledby="certifications-heading">
+    <h2 id="certifications-heading" class="section-title">Certifications <span class="status-badge">{{ profile.source_label }}</span></h2>
+    {% for cert in profile.certifications %}
+        <p style="margin:0 0 0.35rem;">
+            {{ cert.name }}{% if cert.issuing_organization %} — {{ cert.issuing_organization }}{% endif %}
+            {% if cert.verification %}<span class="status-badge status-verified">{{ cert.verification.level_label }}</span>{% endif %}
+        </p>
+        {% if cert.verification %}<p style="margin:0 0 0.5rem; color:#777; font-size:0.8rem;">{{ cert.verification.explanation }}</p>{% endif %}
+    {% endfor %}
+</section>
+{% endif %}
+
+<section class="card" aria-labelledby="assessments-heading">
+    <h2 id="assessments-heading" class="section-title">Assessments</h2>
+    {% if assessments %}
+        {% for card in assessments %}
+        <div class="card" style="background:#f5f6f8;">
+            <p style="margin:0 0 0.35rem;">
+                <strong>{{ card.title }}</strong> &middot; {{ card.opportunity_title }} ({{ card.employer_name }})
+                <span class="status-badge">{{ card.source_label }}</span>
+            </p>
+            <p style="margin:0;">
+                {{ card.status_label }}
+                {% if card.percentage is not None %} &middot; {{ card.score }} / {{ card.max_score }} ({{ card.percentage }}%){% endif %}
+                &middot; {{ card.completed_at|date:"M j, Y" }}
+            </p>
+            {% if card.skills %}<p style="margin:0.35rem 0 0; color:#777; font-size:0.85rem;">{% for s in card.skills %}{{ s }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+            <p style="margin:0.35rem 0 0;"><span class="status-badge{% if card.verified %} status-verified{% endif %}">{{ card.verification.level_label }}</span></p>
+            <p style="margin:0.15rem 0 0; color:#777; font-size:0.8rem;">{{ card.verification.explanation }}</p>
+        </div>
+        {% endfor %}
+    {% else %}
+        <p style="color:#777;">No completed assessments visible here yet.</p>
+    {% endif %}
+</section>
+
+<section class="card" aria-labelledby="experience-heading">
+    <h2 id="experience-heading" class="section-title">Real-World Experience</h2>
+    {% if experiences %}
+        {% for card in experiences %}
+        <div class="card" style="background:#f5f6f8;">
+            <p style="margin:0 0 0.35rem;">
+                <strong>{{ card.title }}</strong> &middot; {{ card.employer_name }}
+                <span class="status-badge">{{ card.source_label }}</span>
+            </p>
+            <p style="margin:0;">
+                {{ card.submitted_task_count }} of {{ card.task_count }} task{{ card.task_count|pluralize }} submitted
+                {% if card.duration_weeks %} &middot; {{ card.duration_weeks }} week{{ card.duration_weeks|pluralize }}{% endif %}
+                &middot; Completed {{ card.completed_at|date:"M j, Y" }}
+            </p>
+            {% if card.skills %}<p style="margin:0.35rem 0 0; color:#777; font-size:0.85rem;">{% for s in card.skills %}{{ s }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+            <p style="margin:0.35rem 0 0;"><span class="status-badge{% if card.verified %} status-verified{% endif %}">{{ card.verification.level_label }}</span></p>
+            <p style="margin:0.15rem 0 0; color:#777; font-size:0.8rem;">{{ card.verification.explanation }}</p>
+        </div>
+        {% endfor %}
+    {% else %}
+        <p style="color:#777;">No completed real-world experience visible here yet.</p>
+    {% endif %}
+</section>
+
+<section class="card" aria-labelledby="work-samples-heading">
+    <h2 id="work-samples-heading" class="section-title">Work Samples</h2>
+    {% if work_samples %}
+        {% for card in work_samples %}
+        <div class="card" style="background:#f5f6f8;">
+            <p style="margin:0 0 0.35rem;">
+                <strong>{{ card.task_title }}</strong> &middot; {{ card.experience_title }}
+                <span class="status-badge">{{ card.source_label }}</span>
+                {% if card.reviewed %}<span class="status-badge">Reviewed</span>{% endif %}
+            </p>
+            {% if card.text_response %}<p style="margin:0; white-space: pre-wrap;">{{ card.text_response }}</p>{% endif %}
+            {% if card.link_url %}<p style="margin:0.35rem 0 0;"><a href="{{ card.link_url }}">{{ card.link_url }}</a></p>{% endif %}
+            <p style="margin:0.35rem 0 0;"><span class="status-badge{% if card.verified %} status-verified{% endif %}">{{ card.verification.level_label }}</span></p>
+            <p style="margin:0.15rem 0 0; color:#777; font-size:0.8rem;">Submitted {{ card.submitted_at|date:"M j, Y" }} — {{ card.verification.explanation }} External links are shown as submitted and are not independently checked.</p>
+        </div>
+        {% endfor %}
+    {% else %}
+        <p style="color:#777;">No submitted work samples visible here yet.</p>
+    {% endif %}
+</section>
+
+<section class="card" aria-labelledby="evaluations-heading">
+    <h2 id="evaluations-heading" class="section-title">Employer Evaluations</h2>
+    {% if evaluations %}
+        {% for card in evaluations %}
+        <div class="card" style="background:#f5f6f8;">
+            <p style="margin:0 0 0.35rem;">
+                <strong>{{ card.experience_title }}</strong> &middot; {{ card.employer_name }}
+                <span class="status-badge">{{ card.source_label }}</span>
+            </p>
+            <p style="margin:0;">Overall Performance: {{ card.overall_performance }}/5 &middot; Submitted {{ card.submitted_at|date:"M j, Y" }}</p>
+            {% if card.strengths %}<p style="margin:0.35rem 0 0;"><strong>Strengths:</strong> {{ card.strengths }}</p>{% endif %}
+            {% if card.areas_for_improvement %}<p style="margin:0.35rem 0 0;"><strong>Areas for Improvement:</strong> {{ card.areas_for_improvement }}</p>{% endif %}
+            {% if card.overall_comments %}<p style="margin:0.35rem 0 0;"><strong>Comments:</strong> {{ card.overall_comments }}</p>{% endif %}
+            {% if card.skill_feedback %}
+                <p style="margin:0.35rem 0 0; color:#777; font-size:0.85rem;">
+                    {% for sf in card.skill_feedback %}{{ sf.skill }}: {{ sf.rating }}/5{% if not forloop.last %} &middot; {% endif %}{% endfor %}
+                </p>
+            {% endif %}
+            <p style="margin:0.35rem 0 0;"><span class="status-badge{% if card.verified %} status-verified{% endif %}">{{ card.verification.level_label }}</span></p>
+            <p style="margin:0.15rem 0 0; color:#777; font-size:0.8rem;">{{ card.verification.explanation }} Employer-provided feedback, not a guarantee of future performance.</p>
+        </div>
+        {% endfor %}
+    {% else %}
+        <p style="color:#777;">No employer evaluations visible here yet.</p>
+    {% endif %}
+</section>
+
+{% endblock %}

@@ -1,16 +1,46 @@
 from django.urls import path
 
-from . import talent_web_views, web_views
+from . import evidence_web_views, intelligence_web_views, talent_web_views, web_views
 from .forms import CertificationForm, EducationForm, ExperienceForm, ProjectForm
 from .models import Certification, Education, Experience, Project
 
 urlpatterns = [
+    # Employer Talent Intelligence (Phase 3.2) — nested under the
+    # employer's own opportunity, same convention as
+    # opportunities/<pk>/experience/... and opportunities/<pk>/assessment/....
+    path(
+        "opportunities/<int:pk>/candidates/<int:student_pk>/intelligence/",
+        intelligence_web_views.CandidateIntelligenceView.as_view(),
+        name="candidate-intelligence",
+    ),
+    path(
+        "opportunities/<int:pk>/compare/",
+        intelligence_web_views.ComparisonSelectView.as_view(),
+        name="comparison-select",
+    ),
+    path(
+        "opportunities/<int:pk>/compare/results/",
+        intelligence_web_views.CandidateComparisonView.as_view(),
+        name="candidate-comparison",
+    ),
     path("student/dashboard/", web_views.StudentDashboardView.as_view(), name="student-dashboard"),
     path("profile/", web_views.StudentProfileEditView.as_view(), name="profile-edit"),
     path(
         "students/<str:username>/",
         web_views.PublicStudentProfileView.as_view(),
         name="student-public-profile",
+    ),
+    # Evidence Profile (Phase 3.0) — one URL for every viewer, mirroring
+    # the public profile route above. See students/evidence.py.
+    path(
+        "students/<str:username>/evidence/",
+        evidence_web_views.StudentEvidenceProfileView.as_view(),
+        name="student-evidence-profile",
+    ),
+    path(
+        "profile/evidence/",
+        evidence_web_views.MyEvidenceProfileView.as_view(),
+        name="my-evidence-profile",
     ),
     # Employer talent discovery (Phase 2.6) — under /talent/, a separate
     # path/authorization concept from /students/<username>/ above. See

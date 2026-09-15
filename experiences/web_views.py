@@ -15,26 +15,36 @@ from django.views import View
 
 from accounts.models import User
 from applications.models import Application
+from assessments.models import AssessmentAttempt
 from core.mixins import RoleRequiredMixin
 from employers.web_views import EmployerRoleRequiredMixin
 from opportunities.models import Opportunity
+from verification.models import EvidenceVerification
+from verification.queries import active_verifications_by_source_id
+from verification.services import confirm_by_employer
 
-from .forms import ExperienceTaskForm, TaskSubmissionForm
-from .models import ExperienceParticipation, ExperienceTask, TaskSubmission
+from .forms import ExperienceEvaluationForm, ExperienceTaskForm, TaskSubmissionForm
+from .models import ExperienceEvaluation, ExperienceParticipation, ExperienceTask, TaskSubmission
 from .services import (
     CapacityExceededError,
     DuplicateParticipationError,
     EmptySubmissionError,
+    EvaluationLockedError,
+    EvaluationNotEligibleError,
     InvalidParticipationStateError,
+    InvalidSkillForEvaluationError,
     InvalidTransitionError,
     NotEligibleForAcceptanceError,
     TasksFrozenError,
     accept_applicant_into_experience,
     ensure_tasks_editable,
+    get_or_create_draft_evaluation,
     mark_submission_reviewed,
     save_task_draft,
+    submit_evaluation,
     submit_task,
     transition_participation_status,
+    update_evaluation_draft,
 )
 
 
@@ -221,6 +231,28 @@ def _task_submission_pairs(participation):
     ]
 
 
+def _participation_verification_context(participation, task_pairs):
+    """Batched, read-only lookup of active verification badges for a
+    participation page — one query for the participation itself, one for
+    all of its task submissions, never one query per row (see
+    verification/queries.py). Each submission's verification is attached
+    directly onto the submission object as `.verification` (same
+    pre-joined-in-the-view pattern `_task_submission_pairs` already uses)
+    rather than handed to the template as a separate dict — Django
+    templates can't do dynamic dict-key lookup keyed by a loop variable."""
+    participation_verification = active_verifications_by_source_id(
+        EvidenceVerification.SourceType.EXPERIENCE_PARTICIPATION, [participation.pk]
+    ).get(participation.pk)
+    submission_ids = [submission.pk for _, submission in task_pairs if submission is not None]
+    submission_verifications = active_verifications_by_source_id(
+        EvidenceVerification.SourceType.TASK_SUBMISSION, submission_ids
+    )
+    for _, submission in task_pairs:
+        if submission is not None:
+            submission.verification = submission_verifications.get(submission.pk)
+    return participation_verification
+
+
 class ParticipationDetailView(EmployerRoleRequiredMixin, View):
     def get(self, request, pk, participation_pk):
         opportunity = _employer_owned_experience_opportunity(request, pk)
@@ -230,17 +262,22 @@ class ParticipationDetailView(EmployerRoleRequiredMixin, View):
             opportunity=opportunity,
         )
         submitted, total, percent = participation.progress()
+        evaluation = ExperienceEvaluation.objects.filter(participation=participation).first()
+        task_pairs = _task_submission_pairs(participation)
+        participation_verification = _participation_verification_context(participation, task_pairs)
         return render(
             request,
             "experiences/participation_detail.html",
             {
                 "opportunity": opportunity,
                 "participation": participation,
-                "task_pairs": _task_submission_pairs(participation),
+                "task_pairs": task_pairs,
                 "progress_submitted": submitted,
                 "progress_total": total,
                 "progress_percent": percent,
                 "is_employer_view": True,
+                "evaluation": evaluation,
+                "participation_verification": participation_verification,
             },
         )
 
@@ -285,6 +322,174 @@ class SubmissionReviewView(EmployerRoleRequiredMixin, View):
         return redirect("experience-participation-detail", pk=pk, participation_pk=participation_pk)
 
 
+class ParticipationVerifyView(EmployerRoleRequiredMixin, View):
+    """POST .../participants/<participation_pk>/verify/ — the "Confirm
+    evidence" action from the participant detail page. Ownership comes
+    entirely from `_employer_owned_experience_opportunity` +
+    `get_object_or_404(..., opportunity=opportunity)`, never from a
+    client-supplied ID."""
+
+    def post(self, request, pk, participation_pk):
+        opportunity = _employer_owned_experience_opportunity(request, pk)
+        participation = get_object_or_404(
+            ExperienceParticipation, pk=participation_pk, opportunity=opportunity
+        )
+        confirm_by_employer(
+            EvidenceVerification.SourceType.EXPERIENCE_PARTICIPATION,
+            participation,
+            actor=request.user,
+        )
+        messages.success(
+            request,
+            "You've confirmed this experience occurred within your relationship with the "
+            "student. This is employer confirmation, not independent verification by "
+            "PathwayJobs.",
+        )
+        return redirect("experience-participation-detail", pk=pk, participation_pk=participation_pk)
+
+
+class SubmissionVerifyView(EmployerRoleRequiredMixin, View):
+    """POST .../submissions/<submission_pk>/verify/ — same "Confirm
+    evidence" action, scoped to one submitted work sample."""
+
+    def post(self, request, pk, participation_pk, submission_pk):
+        opportunity = _employer_owned_experience_opportunity(request, pk)
+        participation = get_object_or_404(
+            ExperienceParticipation, pk=participation_pk, opportunity=opportunity
+        )
+        submission = get_object_or_404(
+            TaskSubmission, pk=submission_pk, participation=participation
+        )
+        confirm_by_employer(
+            EvidenceVerification.SourceType.TASK_SUBMISSION, submission, actor=request.user
+        )
+        messages.success(request, "You've confirmed this work sample.")
+        return redirect("experience-participation-detail", pk=pk, participation_pk=participation_pk)
+
+
+class EvaluationView(EmployerRoleRequiredMixin, View):
+    """GET/POST /opportunities/<pk>/experience/participants/<participation_pk>/evaluation/
+    — shows evidence (tasks, submissions, assessment result if any)
+    alongside the draft evaluation form, or the locked submitted
+    evaluation once SUBMITTED. GET auto-creates the DRAFT row on first
+    visit — harmless, an empty draft is not evidence of anything — once
+    the participation is eligible (COMPLETED); if not yet eligible,
+    redirects back with the reason rather than a bare 404, matching how
+    other "not ready yet" states surface elsewhere (e.g.
+    assessments/web_views.py::StudentAssessmentStartView)."""
+
+    def get(self, request, pk, participation_pk):
+        opportunity = _employer_owned_experience_opportunity(request, pk)
+        participation = get_object_or_404(
+            ExperienceParticipation.objects.select_related("student", "application"),
+            pk=participation_pk,
+            opportunity=opportunity,
+        )
+        try:
+            evaluation = get_or_create_draft_evaluation(participation)
+        except EvaluationNotEligibleError as exc:
+            for reason in exc.reasons:
+                messages.error(request, reason)
+            return redirect(
+                "experience-participation-detail", pk=pk, participation_pk=participation_pk
+            )
+
+        form = None
+        if evaluation.status == ExperienceEvaluation.Status.DRAFT:
+            form = ExperienceEvaluationForm(instance=evaluation)
+        return render(
+            request,
+            "experiences/evaluation_form.html",
+            self._context(participation, evaluation, form),
+        )
+
+    def post(self, request, pk, participation_pk):
+        opportunity = _employer_owned_experience_opportunity(request, pk)
+        participation = get_object_or_404(
+            ExperienceParticipation, pk=participation_pk, opportunity=opportunity
+        )
+        evaluation = get_object_or_404(ExperienceEvaluation, participation=participation)
+
+        form = ExperienceEvaluationForm(request.POST, instance=evaluation)
+        if not form.is_valid():
+            return render(
+                request,
+                "experiences/evaluation_form.html",
+                self._context(participation, evaluation, form),
+                status=400,
+            )
+
+        try:
+            update_evaluation_draft(evaluation, form.cleaned_data)
+            self._save_skill_ratings(request, evaluation, participation)
+            messages.success(request, "Draft saved.")
+        except EvaluationLockedError as exc:
+            messages.error(request, str(exc))
+        except InvalidSkillForEvaluationError as exc:
+            messages.error(request, str(exc))
+        return redirect("experience-evaluation", pk=pk, participation_pk=participation_pk)
+
+    def _save_skill_ratings(self, request, evaluation, participation):
+        from .services import set_skill_ratings
+
+        demonstrated = participation.demonstrated_skills()
+        if not demonstrated:
+            return
+        ratings = []
+        for skill in demonstrated:
+            raw = request.POST.get(f"skill_{skill.pk}_rating", "")
+            if raw:
+                ratings.append(
+                    {
+                        "skill": skill,
+                        "rating": int(raw),
+                        "comment": request.POST.get(f"skill_{skill.pk}_comment", ""),
+                    }
+                )
+        set_skill_ratings(evaluation, ratings)
+
+    def _context(self, participation, evaluation, form):
+        assessment_attempt = (
+            AssessmentAttempt.objects.filter(application=participation.application)
+            .select_related("assessment")
+            .first()
+        )
+        existing_by_skill_id = {
+            r.skill_id: r for r in evaluation.skill_evaluations.select_related("skill")
+        }
+        skill_rating_pairs = [
+            (skill, existing_by_skill_id.get(skill.pk))
+            for skill in participation.demonstrated_skills()
+        ]
+        return {
+            "opportunity": participation.opportunity,
+            "participation": participation,
+            "evaluation": evaluation,
+            "form": form,
+            "task_pairs": _task_submission_pairs(participation),
+            "assessment_attempt": assessment_attempt,
+            "skill_rating_pairs": skill_rating_pairs,
+        }
+
+
+class EvaluationSubmitView(EmployerRoleRequiredMixin, View):
+    def post(self, request, pk, participation_pk):
+        opportunity = _employer_owned_experience_opportunity(request, pk)
+        participation = get_object_or_404(
+            ExperienceParticipation, pk=participation_pk, opportunity=opportunity
+        )
+        evaluation = get_object_or_404(ExperienceEvaluation, participation=participation)
+        try:
+            submit_evaluation(evaluation, actor=request.user)
+            messages.success(request, "Evaluation submitted.")
+        except EvaluationLockedError as exc:
+            messages.error(request, str(exc))
+        except EvaluationNotEligibleError as exc:
+            for reason in exc.reasons:
+                messages.error(request, reason)
+        return redirect("experience-evaluation", pk=pk, participation_pk=participation_pk)
+
+
 # --- Student ---
 
 
@@ -310,17 +515,26 @@ class MyExperienceDetailView(StudentRoleRequiredMixin, View):
     def get(self, request, participation_pk):
         participation = _own_participation_or_404(request, participation_pk)
         submitted, total, percent = participation.progress()
+        # Only ever a SUBMITTED evaluation, same rule as MyEvaluationView —
+        # a DRAFT is never revealed to the student, not even its existence.
+        evaluation = ExperienceEvaluation.objects.filter(
+            participation=participation, status=ExperienceEvaluation.Status.SUBMITTED
+        ).first()
+        task_pairs = _task_submission_pairs(participation)
+        participation_verification = _participation_verification_context(participation, task_pairs)
         return render(
             request,
             "experiences/participation_detail.html",
             {
                 "opportunity": participation.opportunity,
                 "participation": participation,
-                "task_pairs": _task_submission_pairs(participation),
+                "task_pairs": task_pairs,
                 "progress_submitted": submitted,
                 "progress_total": total,
                 "progress_percent": percent,
                 "is_employer_view": False,
+                "evaluation": evaluation,
+                "participation_verification": participation_verification,
             },
         )
 
@@ -403,3 +617,31 @@ class TaskSubmitView(StudentRoleRequiredMixin, View):
                 status=400,
             )
         return redirect("my-experience-detail", participation_pk=participation_pk)
+
+
+class MyEvaluationView(StudentRoleRequiredMixin, View):
+    """GET /experiences/<participation_pk>/evaluation/ — always 200s for
+    the student's own participation (ownership is
+    _own_participation_or_404's queryset), showing either the submitted
+    evaluation or a "not available yet" empty state. A DRAFT evaluation is
+    never fetched here — the queryset filters on status=SUBMITTED, so its
+    existence is never revealed to the student either."""
+
+    def get(self, request, participation_pk):
+        participation = _own_participation_or_404(request, participation_pk)
+        evaluation = (
+            ExperienceEvaluation.objects.filter(
+                participation=participation, status=ExperienceEvaluation.Status.SUBMITTED
+            )
+            .prefetch_related("skill_evaluations__skill")
+            .first()
+        )
+        return render(
+            request,
+            "experiences/my_evaluation.html",
+            {
+                "opportunity": participation.opportunity,
+                "participation": participation,
+                "evaluation": evaluation,
+            },
+        )

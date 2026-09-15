@@ -19,6 +19,20 @@
         {% if participation.completed_at %} &middot; Completed {{ participation.completed_at|date:"M j, Y" }}{% endif %}
     </p>
 
+    <p>
+        {% if participation_verification %}
+            <span class="status-badge{% if participation_verification.level == "independently_verified" %} status-verified{% endif %}">{{ participation_verification.get_level_display }}</span>
+            <span style="color:#777; font-size:0.85rem;">This experience is not independently verified by PathwayJobs unless noted above.</span>
+        {% else %}
+            <span class="status-badge">Platform recorded</span>
+            {% if is_employer_view %}
+                <form method="post" action="{% url 'experience-participation-verify' opportunity.pk participation.pk %}" class="inline-form">
+                    {% csrf_token %}<button class="btn" type="submit">Confirm Evidence</button>
+                </form>
+            {% endif %}
+        {% endif %}
+    </p>
+
     {% if progress_total %}
         <h2 class="section-title">Progress: {{ progress_submitted }} of {{ progress_total }} required task{{ progress_total|pluralize }} submitted ({{ progress_percent }}%)</h2>
         <div class="progress-track" role="progressbar" aria-valuenow="{{ progress_percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="Task progress">
@@ -54,6 +68,27 @@
         </div>
     {% endif %}
 
+    {% if is_employer_view and participation.status == "completed" %}
+        <h2 class="section-title">Performance Evaluation</h2>
+        {% if evaluation and evaluation.status == "submitted" %}
+            <p><span class="status-badge status-verified">Submitted</span></p>
+            <p><a class="btn" href="{% url 'experience-evaluation' opportunity.pk participation.pk %}">View Evaluation</a></p>
+        {% elif evaluation %}
+            <p><span class="status-badge">Draft</span></p>
+            <p><a class="btn" href="{% url 'experience-evaluation' opportunity.pk participation.pk %}">Continue Evaluation</a></p>
+        {% else %}
+            <p style="color:#777;">Not started.</p>
+            <p><a class="btn" href="{% url 'experience-evaluation' opportunity.pk participation.pk %}">Evaluate Participant</a></p>
+        {% endif %}
+    {% elif not is_employer_view and participation.status == "completed" %}
+        <h2 class="section-title">Performance Evaluation</h2>
+        {% if evaluation %}
+            <p><a class="btn" href="{% url 'my-experience-evaluation' participation.pk %}">View My Evaluation</a></p>
+        {% else %}
+            <p style="color:#777;">Your evaluation isn't available yet.</p>
+        {% endif %}
+    {% endif %}
+
     <h2 class="section-title">Tasks</h2>
     {% if task_pairs %}
         {% for task, submission in task_pairs %}
@@ -71,12 +106,26 @@
                 <p style="margin:0.35rem 0;"><span class="status-badge">{% if submission.is_submitted %}Submitted{% else %}In Progress{% endif %}</span>
                     {% if submission.reviewed %} &middot; Reviewed{% endif %}
                 </p>
+                {% if submission.is_submitted %}
+                    <p style="margin:0.35rem 0;">
+                        {% if submission.verification %}
+                            <span class="status-badge{% if submission.verification.level == "independently_verified" %} status-verified{% endif %}">{{ submission.verification.get_level_display }}</span>
+                        {% else %}
+                            <span class="status-badge">Platform recorded</span>
+                        {% endif %}
+                    </p>
+                {% endif %}
                 {% if is_employer_view %}
                     {% if submission.text_response %}<p style="margin:0; white-space: pre-wrap;">{{ submission.text_response }}</p>{% endif %}
                     {% if submission.link_url %}<p style="margin:0.35rem 0 0;"><a href="{{ submission.link_url }}">{{ submission.link_url }}</a></p>{% endif %}
                     {% if submission.is_submitted and not submission.reviewed %}
                         <form method="post" action="{% url 'experience-submission-review' opportunity.pk participation.pk submission.pk %}" style="margin-top:0.5rem;">
                             {% csrf_token %}<button class="btn" type="submit">Mark Reviewed</button>
+                        </form>
+                    {% endif %}
+                    {% if submission.is_submitted and not submission.verification %}
+                        <form method="post" action="{% url 'experience-submission-verify' opportunity.pk participation.pk submission.pk %}" style="margin-top:0.5rem;">
+                            {% csrf_token %}<button class="btn" type="submit">Confirm Evidence</button>
                         </form>
                     {% endif %}
                 {% else %}

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Compare Candidates — {{ opportunity.title }} — PathwayJobs{% endblock %}
+{% block content %}
+
+<p><a href="{% url 'comparison-select' opportunity.pk %}">&larr; Back to candidate selection</a></p>
+
+<article class="card company-header">
+    <div class="company-meta">
+        <h1>Candidate Comparison</h1>
+        <p style="color:#777;">Evidence side-by-side for <strong>{{ opportunity.title }}</strong>. This is evidence, not a ranking — there is no score, no winner, and no recommended hire on this page.</p>
+    </div>
+</article>
+
+{% if matrices.0.requirements %}
+<section class="card" aria-labelledby="comparison-heading">
+    <h2 id="comparison-heading" class="section-title">Requirement Coverage</h2>
+    <div style="overflow-x:auto;">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th scope="col">Requirement</th>
+                {% for matrix in matrices %}
+                <th scope="col"><a href="{% url 'candidate-intelligence' opportunity.pk matrix.student_id %}">{{ matrix.student_username }}</a></th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in matrices.0.requirements %}
+            <tr>
+                <td>{{ row.skill_name }} <span style="color:#777; font-size:0.8rem;">({{ row.priority }})</span></td>
+                {% for matrix in matrices %}
+                <td>
+                    {% for candidate_row in matrix.requirements %}
+                        {% if candidate_row.skill_name == row.skill_name %}
+                            <span class="status-badge{% if candidate_row.state == "independently_verified" or candidate_row.state == "employer_confirmed" %} status-verified{% endif %}">{{ candidate_row.state_label }}</span>
+                        {% endif %}
+                    {% endfor %}
+                </td>
+                {% endfor %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</section>
+{% else %}
+<div class="card empty-state">
+    <p>This opportunity has no required or preferred skills recorded, so there's nothing to compare yet.</p>
+</div>
+{% endif %}
+
+<section class="card" aria-labelledby="sources-heading">
+    <h2 id="sources-heading" class="section-title">Evidence Sources</h2>
+    <div style="overflow-x:auto;">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th scope="col">Candidate</th>
+                <th scope="col">Assessments</th>
+                <th scope="col">Experiences</th>
+                <th scope="col">Work Samples</th>
+                <th scope="col">Evaluations</th>
+                <th scope="col">Certifications</th>
+                <th scope="col">Independently Verified</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for matrix in matrices %}
+            <tr>
+                <td><a href="{% url 'candidate-intelligence' opportunity.pk matrix.student_id %}">{{ matrix.student_username }}</a></td>
+                <td>{{ matrix.evidence_sources.assessments }}</td>
+                <td>{{ matrix.evidence_sources.experiences }}</td>
+                <td>{{ matrix.evidence_sources.work_samples }}</td>
+                <td>{{ matrix.evidence_sources.evaluations }}</td>
+                <td>{{ matrix.evidence_sources.certifications }}</td>
+                <td>{{ matrix.evidence_sources.independently_verified_certifications }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</section>
+
+{% endblock %}

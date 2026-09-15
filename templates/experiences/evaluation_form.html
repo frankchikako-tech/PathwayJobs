@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Evaluate {{ participation.student.username }} — PathwayJobs{% endblock %}
+{% block content %}
+<p><a href="{% url 'experience-participation-detail' opportunity.pk participation.pk %}">&larr; Back to participant</a></p>
+
+<article class="card">
+    <h1>Evaluate Participant</h1>
+    <p style="color:#777;">You are evaluating {{ participation.student.username }}'s performance during "{{ opportunity.title }}." Base your evaluation on the work completed, submissions, communication, reliability, and other observable evidence below.</p>
+    <p><span class="status-badge {% if evaluation.status == 'submitted' %}status-verified{% endif %}">{{ evaluation.get_status_display }}</span></p>
+
+    <h2 class="section-title">Evidence</h2>
+
+    {% if assessment_attempt %}
+        <div class="card" style="background:#f5f6f8;">
+            <p style="margin:0;"><strong>Assessment:</strong> {{ assessment_attempt.assessment.title }} — {{ assessment_attempt.display_status }}
+                {% if assessment_attempt.graded_at %}
+                    &middot; {{ assessment_attempt.score }} / {{ assessment_attempt.max_score }}
+                    {% if assessment_attempt.percentage is not None %}({{ assessment_attempt.percentage }}%){% endif %}
+                {% endif %}
+            </p>
+        </div>
+    {% endif %}
+
+    {% if task_pairs %}
+        {% for task, submission in task_pairs %}
+        <div class="card" style="background:#f5f6f8;">
+            <p style="margin:0 0 0.35rem;">
+                <strong>{{ task.title }}</strong>
+                {% if not task.required %}<span style="color:#777;">(optional)</span>{% endif %}
+                &middot;
+                {% if submission and submission.is_submitted %}
+                    <span class="status-badge">Submitted{% if submission.reviewed %} &middot; Reviewed{% endif %}</span>
+                {% elif submission %}
+                    <span class="status-badge">In Progress</span>
+                {% else %}
+                    <span class="status-badge">Not Started</span>
+                {% endif %}
+            </p>
+            {% if submission.text_response %}<p style="margin:0; white-space: pre-wrap;">{{ submission.text_response }}</p>{% endif %}
+            {% if submission.link_url %}<p style="margin:0.35rem 0 0;"><a href="{{ submission.link_url }}">{{ submission.link_url }}</a></p>{% endif %}
+        </div>
+        {% endfor %}
+    {% else %}
+        <p style="color:#777;">No tasks were assigned for this experience.</p>
+    {% endif %}
+
+    <h2 class="section-title">Performance Ratings</h2>
+
+    {% if form %}
+    <form method="post">
+        {% csrf_token %}
+        <p style="color:#777; font-size:0.85rem;">1 — Needs Significant Improvement &middot; 2 — Developing &middot; 3 — Meets Expectations &middot; 4 — Strong &middot; 5 — Exceptional</p>
+        {% for field in form %}
+            <div class="form-field">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+            </div>
+        {% endfor %}
+        {% if form.non_field_errors %}
+            <ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>
+        {% endif %}
+
+        {% if skill_rating_pairs %}
+            <h3 class="section-title">Relevant Skills</h3>
+            {% for skill, existing in skill_rating_pairs %}
+                <div class="form-field" style="display:flex; gap:0.75rem; align-items:center;">
+                    <label style="min-width:140px;">{{ skill.name }}</label>
+                    <select name="skill_{{ skill.pk }}_rating">
+                        <option value="">— Not rated —</option>
+                        <option value="1" {% if existing.rating == 1 %}selected{% endif %}>1 — Needs Significant Improvement</option>
+                        <option value="2" {% if existing.rating == 2 %}selected{% endif %}>2 — Developing</option>
+                        <option value="3" {% if existing.rating == 3 %}selected{% endif %}>3 — Meets Expectations</option>
+                        <option value="4" {% if existing.rating == 4 %}selected{% endif %}>4 — Strong</option>
+                        <option value="5" {% if existing.rating == 5 %}selected{% endif %}>5 — Exceptional</option>
+                    </select>
+                    <input type="text" name="skill_{{ skill.pk }}_comment" value="{{ existing.comment|default:'' }}" placeholder="Optional comment" style="flex:1;">
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <button type="submit" class="btn">Save Draft</button>
+    </form>
+    <form method="post" action="{% url 'experience-evaluation-submit' opportunity.pk participation.pk %}" style="margin-top:0.75rem;">
+        {% csrf_token %}
+        <button type="submit" class="btn">Submit Evaluation</button>
+    </form>
+    {% if evaluation.missing_fields_for_submission %}
+        <div class="message message-error" style="margin-top:1rem;">
+            <strong>Not ready to submit yet:</strong>
+            <ul style="margin:0.4rem 0 0; padding-left:1.2rem;">
+                {% for reason in evaluation.missing_fields_for_submission %}<li>{{ reason }}</li>{% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+    {% else %}
+        <p style="color:#777;">This evaluation was submitted on {{ evaluation.submitted_at|date:"M j, Y g:i A" }} and can no longer be changed.</p>
+        <div class="card" style="background:#f5f6f8;">
+            <p><strong>Overall Performance:</strong> {{ evaluation.overall_performance }}/5</p>
+            <p><strong>Quality of Work:</strong> {{ evaluation.quality_of_work }}/5 &middot; <strong>Reliability:</strong> {{ evaluation.reliability }}/5 &middot; <strong>Communication:</strong> {{ evaluation.communication }}/5</p>
+            <p><strong>Problem Solving:</strong> {{ evaluation.problem_solving }}/5 &middot; <strong>Ability to Learn:</strong> {{ evaluation.ability_to_learn }}/5 &middot; <strong>Meeting Deadlines:</strong> {{ evaluation.deadline_management }}/5 &middot; <strong>Professionalism:</strong> {{ evaluation.professionalism }}/5</p>
+            {% if evaluation.strengths %}<p><strong>Strengths:</strong> {{ evaluation.strengths }}</p>{% endif %}
+            {% if evaluation.areas_for_improvement %}<p><strong>Areas for Improvement:</strong> {{ evaluation.areas_for_improvement }}</p>{% endif %}
+            {% if evaluation.overall_comments %}<p><strong>Overall Comments:</strong> {{ evaluation.overall_comments }}</p>{% endif %}
+            <p><strong>Would work with again:</strong> {{ evaluation.get_would_work_again_display }} &middot; <strong>Would consider hiring:</strong> {{ evaluation.get_would_consider_hiring_display }}</p>
+            {% if evaluation.skill_evaluations.all %}
+                <p><strong>Skills:</strong></p>
+                <ul>
+                    {% for sr in evaluation.skill_evaluations.all %}
+                        <li>{{ sr.skill.name }}: {{ sr.rating }}/5{% if sr.comment %} — {{ sr.comment }}{% endif %}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+    {% endif %}
+</article>
+{% endblock %}

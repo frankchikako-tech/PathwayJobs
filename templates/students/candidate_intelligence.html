@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}{{ student.username }} — Talent Intelligence — {{ opportunity.title }} — PathwayJobs{% endblock %}
+{% block content %}
+
+<p><a href="{% url 'application-candidate-detail' opportunity.pk application.pk %}">&larr; Back to candidate</a></p>
+
+<article class="card company-header">
+    <div class="company-meta">
+        <h1>Talent Intelligence — {{ student.username }}</h1>
+        <p style="color:#777;">Evidence for <strong>{{ opportunity.title }}</strong>, organized against this opportunity's required and preferred skills. This is decision support, not a recommendation — PathwayJobs does not rank or score candidates.</p>
+    </div>
+</article>
+
+{% if matrix.requirements %}
+<section class="card" aria-labelledby="requirements-heading">
+    <h2 id="requirements-heading" class="section-title">Requirement Coverage</h2>
+    <p style="color:#777; font-size:0.9rem;">
+        Required: {{ matrix.summary.required_with_evidence }} of {{ matrix.summary.required_total }} with demonstrated-or-better evidence
+        {% if matrix.summary.required_claimed_only %}&middot; {{ matrix.summary.required_claimed_only }} claimed only{% endif %}
+        {% if matrix.summary.required_without_evidence %}&middot; {{ matrix.summary.required_without_evidence }} with no evidence{% endif %}
+    </p>
+    <div style="overflow-x:auto;">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th scope="col">Skill</th>
+                <th scope="col">Priority</th>
+                <th scope="col">Evidence</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in matrix.requirements %}
+            <tr>
+                <td>{{ row.skill_name }}</td>
+                <td>{{ row.priority|title }}</td>
+                <td>
+                    <span class="status-badge{% if row.state == "independently_verified" or row.state == "employer_confirmed" %} status-verified{% endif %}">{{ row.state_label }}</span>
+                    {% if row.items %}
+                    <ul style="margin:0.5rem 0 0; padding-left:1.1rem;">
+                        {% for item in row.items %}
+                        <li style="margin-bottom:0.35rem;">
+                            <strong>{{ item.source_label }}</strong> — {{ item.title }}<br>
+                            <span style="color:#555;">{{ item.detail }}</span>
+                            {% if item.date %} &middot; <span style="color:#777;">{{ item.date|date:"M j, Y" }}</span>{% endif %}
+                            {% if item.verification_level %} &middot; <span style="color:#777;">{{ item.verification_label }}</span>{% endif %}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</section>
+{% else %}
+<div class="card empty-state">
+    <p>This opportunity has no required or preferred skills recorded, so there's nothing to match evidence against yet.</p>
+</div>
+{% endif %}
+
+<section class="card" aria-labelledby="sources-heading">
+    <h2 id="sources-heading" class="section-title">Evidence Sources</h2>
+    <div class="stat-grid">
+        <div class="stat-tile"><span class="stat-value">{{ matrix.evidence_sources.assessments }}</span><span class="stat-label">Assessments</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ matrix.evidence_sources.experiences }}</span><span class="stat-label">Experiences</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ matrix.evidence_sources.work_samples }}</span><span class="stat-label">Work Samples</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ matrix.evidence_sources.evaluations }}</span><span class="stat-label">Employer Evaluations</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ matrix.evidence_sources.certifications }}</span><span class="stat-label">Certifications</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ matrix.evidence_sources.independently_verified_certifications }}</span><span class="stat-label">Independently Verified</span></div>
+    </div>
+    <p style="margin-top:0.5rem;"><a href="{% url 'student-evidence-profile' matrix.student_username %}">View full Evidence Profile</a></p>
+</section>
+
+{% if matrix.investigate %}
+<section class="card" aria-labelledby="investigate-heading">
+    <h2 id="investigate-heading" class="section-title">Areas to Investigate</h2>
+    <ul>
+        {% for note in matrix.investigate %}
+        <li>{{ note }}</li>
+        {% endfor %}
+    </ul>
+    <p style="color:#777; font-size:0.8rem; margin-top:0.5rem;">Decision support only — PathwayJobs does not recommend a hiring decision. Absence of evidence is not proof of absence of skill.</p>
+</section>
+{% endif %}
+
+{% endblock %}

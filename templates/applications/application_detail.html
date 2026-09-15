@@ -55,6 +55,10 @@
 
     {% if is_employer_view %}
         <h2 class="section-title">Candidate</h2>
+        <p>
+            <a href="{% url 'student-evidence-profile' application.student.username %}">View Evidence Profile</a>
+            &middot; <a href="{% url 'candidate-intelligence' opportunity.pk application.student.pk %}">View Talent Intelligence</a>
+        </p>
         {% if candidate_profile %}
             <p>
                 <strong>{{ candidate_profile.headline|default:application.student.username }}</strong><br>

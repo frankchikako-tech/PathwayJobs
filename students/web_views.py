@@ -10,6 +10,7 @@ blank profile is already a perfectly valid starting state.
 """
 
 from django.contrib import messages
+from django.db.models import ProtectedError
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
@@ -242,8 +243,21 @@ class SectionDeleteView(StudentRoleRequiredMixin, View):
     def post(self, request, pk):
         profile = get_or_create_profile(request.user)
         instance = get_object_or_404(self.model, pk=pk, student_profile=profile)
-        instance.delete()
-        messages.success(request, "Deleted.")
+        try:
+            instance.delete()
+            messages.success(request, "Deleted.")
+        except ProtectedError:
+            # Only reachable for a Certification with verification history
+            # (active or revoked) — see verification/models.py's
+            # `certification` field (PROTECT, not CASCADE), which exists
+            # specifically to stop this delete from silently destroying
+            # that audit trail (Phase 3.1's "no silent data deletion"
+            # requirement).
+            messages.error(
+                request,
+                "This certification has independent verification history on record and "
+                "can't be deleted. Contact support if you believe this is a mistake.",
+            )
         return redirect(self.list_url_name)
 
 

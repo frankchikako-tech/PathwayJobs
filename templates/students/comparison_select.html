@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Compare Candidates — {{ opportunity.title }} — PathwayJobs{% endblock %}
+{% block content %}
+
+<p><a href="{% url 'opportunity-applicants' opportunity.pk %}">&larr; Back to applicants</a></p>
+
+<article class="card company-header">
+    <div class="company-meta">
+        <h1>Compare Candidates</h1>
+        <p style="color:#777;">Select up to {{ max_candidates }} applicants for <strong>{{ opportunity.title }}</strong> to see their evidence side-by-side. This shows evidence only — PathwayJobs never ranks or scores candidates.</p>
+    </div>
+</article>
+
+{% if applicants %}
+<form method="post" action="{% url 'comparison-select' opportunity.pk %}" class="card">
+    {% csrf_token %}
+    {% for application in applicants %}
+    <label style="display:block; margin-bottom:0.5rem;">
+        <input type="checkbox" name="student_ids" value="{{ application.student.pk }}">
+        {{ application.student.username }} <span style="color:#777;">&middot; applied {{ application.submitted_at|date:"M j, Y" }} &middot; {{ application.get_status_display }}</span>
+    </label>
+    {% endfor %}
+    <button class="btn" type="submit">Compare Selected</button>
+</form>
+{% else %}
+<div class="card empty-state">
+    <p>No applicants yet for this opportunity.</p>
+</div>
+{% endif %}
+
+{% endblock %}

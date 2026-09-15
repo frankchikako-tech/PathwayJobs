@@ -46,6 +46,30 @@ urlpatterns = [
         views.ReviewSubmissionAPIView.as_view(),
         name="api-experience-submission-review",
     ),
+    path(
+        "employers/me/opportunities/<int:pk>/experience/participants/<int:participation_pk>/"
+        "verify/",
+        views.EmployerVerifyParticipationAPIView.as_view(),
+        name="api-experience-participation-verify",
+    ),
+    path(
+        "employers/me/opportunities/<int:pk>/experience/participants/<int:participation_pk>/"
+        "submissions/<int:submission_pk>/verify/",
+        views.EmployerVerifyTaskSubmissionAPIView.as_view(),
+        name="api-experience-submission-verify",
+    ),
+    path(
+        "employers/me/opportunities/<int:pk>/experience/participants/<int:participation_pk>/"
+        "evaluation/",
+        views.EmployerEvaluationAPIView.as_view(),
+        name="api-experience-evaluation-detail",
+    ),
+    path(
+        "employers/me/opportunities/<int:pk>/experience/participants/<int:participation_pk>/"
+        "evaluation/submit/",
+        views.EmployerEvaluationSubmitAPIView.as_view(),
+        name="api-experience-evaluation-submit",
+    ),
     # Student.
     path("experiences/", views.MyExperienceListAPIView.as_view(), name="api-my-experience-list"),
     path(
@@ -67,5 +91,10 @@ urlpatterns = [
         "experiences/<int:participation_pk>/tasks/<int:task_pk>/submit/",
         views.TaskSubmitAPIView.as_view(),
         name="api-experience-task-submit",
+    ),
+    path(
+        "experiences/<int:participation_pk>/evaluation/",
+        views.MyEvaluationAPIView.as_view(),
+        name="api-my-experience-evaluation",
     ),
 ]

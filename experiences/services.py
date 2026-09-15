@@ -365,4 +365,3 @@ def set_skill_ratings(evaluation, ratings):
         ]
     )
     return evaluation.skill_evaluations.all()
-    return submission

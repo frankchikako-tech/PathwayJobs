@@ -2,7 +2,7 @@
 
 ## Status
 
-Milestones 2.1-2.8 schema implemented and migrated: `User`, `Employer`, `AuditLog`, `Opportunity`, `Skill`, `Application`, `ApplicationNote`, `StudentProfile`, `Education`, `StudentSkill`, `Project`, `Experience`, `Certification`, `SavedCandidate`, `Assessment`, `AssessmentQuestion`, `AssessmentAttempt`, `AssessmentResponse`, `ExperienceTask`, `ExperienceParticipation`, `TaskSubmission`. Everything else below is planned for later milestones.
+Milestones 2.1-2.9 schema implemented and migrated: `User`, `Employer`, `AuditLog`, `Opportunity`, `Skill`, `Application`, `ApplicationNote`, `StudentProfile`, `Education`, `StudentSkill`, `Project`, `Experience`, `Certification`, `SavedCandidate`, `Assessment`, `AssessmentQuestion`, `AssessmentAttempt`, `AssessmentResponse`, `ExperienceTask`, `ExperienceParticipation`, `TaskSubmission`, `ExperienceEvaluation`, `ExperienceEvaluationSkill`. **Milestone 3.0 (Evidence Profile) adds no new tables and no migration** — it is a read-only aggregation over the schema above; see "Evidence Profile" below. **Milestone 3.1 (Evidence Verification) adds exactly one new table, `EvidenceVerification`** — see "Evidence Verification" below. Everything else below is planned for later milestones.
 
 ## Engine
 
@@ -62,11 +62,11 @@ One-to-one with `User` (`user`) — the same pattern as `Employer`, except auto-
 
 ### Education / Project / Experience / Certification (`students.*`)
 
-All FK to `StudentProfile` (`related_name="education"`/`"projects"`/`"experiences"`/`"certifications"`), `on_delete=CASCADE` — deleting a profile removes these, but nothing about `Application` cascades from them (see ARCHITECTURE.md's "deleting a profile section never touches application history"). `Education`/`Project`/`Experience` each carry a `currently_studying`/`is_current` boolean plus `start_date`/`end_date`, validated by a shared `_validate_date_range()` helper (`students/models.py`) enforcing: no end date while "currently active," and end date can't precede start date. `Project`/`Experience` have a `skills_used` M2M to `opportunities.Skill`. `Certification` has `is_verified` (default `False`, never set anywhere in this phase — see ARCHITECTURE.md).
+All FK to `StudentProfile` (`related_name="education"`/`"projects"`/`"experiences"`/`"certifications"`), `on_delete=CASCADE` — deleting a profile removes these, but nothing about `Application` cascades from them (see ARCHITECTURE.md's "deleting a profile section never touches application history"). `Education`/`Project`/`Experience` each carry a `currently_studying`/`is_current` boolean plus `start_date`/`end_date`, validated by a shared `_validate_date_range()` helper (`students/models.py`) enforcing: no end date while "currently active," and end date can't precede start date. `Project`/`Experience` have a `skills_used` M2M to `opportunities.Skill`. `Certification` has `is_verified` (default `False`, unused through Milestone 3.0 — **as of Milestone 3.1, a real, service-layer-maintained mirror of "does an active `EvidenceVerification` at `independently_verified` exist for this certification," never set anywhere else** — see "Evidence Verification" below). Note: `Certification` can no longer always be freely deleted once it has verification history — see `EvidenceVerification.certification`'s `on_delete=PROTECT` below.
 
 ### StudentSkill (`students.StudentSkill`)
 
-Through-model: `student_profile` FK, `skill` FK to `opportunities.Skill`, `proficiency` (beginner/intermediate/advanced/expert), `is_verified` (default `False`, same reservation as `Certification.is_verified`). **`UniqueConstraint(fields=["student_profile", "skill"], name="unique_student_skill")`** — the database-level guard against adding the same skill twice, mirroring `Application`'s duplicate-prevention pattern.
+Through-model: `student_profile` FK, `skill` FK to `opportunities.Skill`, `proficiency` (beginner/intermediate/advanced/expert), `is_verified` (default `False`, same reservation as `Certification.is_verified` was through Milestone 3.0 — **deliberately still unused as of Milestone 3.1**; `StudentSkill` is not one of the five source types `EvidenceVerification` supports, per the brief's own "potentially StudentSkill in future" framing). **`UniqueConstraint(fields=["student_profile", "skill"], name="unique_student_skill")`** — the database-level guard against adding the same skill twice, mirroring `Application`'s duplicate-prevention pattern.
 
 ### SavedCandidate (`students.SavedCandidate`, Milestone 2.6)
 
@@ -102,15 +102,48 @@ Capacity is enforced in `experiences/services.py::accept_applicant_into_experien
 
 Belongs to an `ExperienceParticipation` (`related_name="task_submissions"`) and an `ExperienceTask` (`related_name="submissions"`). Fields: `text_response`/`link_url` (what the student submitted — no file upload), `is_submitted` (boolean — `False` and a saved row means "draft," no row at all means "not started"), `submitted_at`, `reviewed` (boolean, default `False` — a bare "an employer looked at this," never a rating/score), `reviewed_at`, `reviewed_by` (FK to `User`, `SET_NULL`). **No score/points/rating field exists here at all** — Phase 2.8 records what was submitted, not how good it was; see ARCHITECTURE.md's "no ratings yet" boundary. **`UniqueConstraint(fields=["participation", "task"], name="one_submission_per_participation_task")`** — one submission row per task per participation, upserted on save/submit.
 
+### ExperienceEvaluation (`experiences.ExperienceEvaluation`, Milestone 2.9)
+
+One-to-one with `ExperienceParticipation` (`related_name="evaluation"`) — a participation has at most one evaluation, ever; this `OneToOneField` is the real database-level guard, not an application-level check. Deliberately holds no other foreign key: `student`/`employer`/`opportunity` are exposed as read-only `@property` methods delegating through `participation` (`participation.student`, `participation.opportunity.employer`, `participation.opportunity`) rather than duplicated columns — see ARCHITECTURE.md's "Employer Evaluation" for why that's safe (none of those relationships can change after a participation exists).
+
+Eight rating fields, each `PositiveSmallIntegerField(null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(5)])` — nullable because a `draft` may be incomplete, range-validated (both at the model level and, via DRF's automatic validator introspection, at the API level) once a value is set: `quality_of_work`, `reliability`, `communication`, `problem_solving`, `ability_to_learn`, `deadline_management`, `professionalism`, `overall_performance`. Qualitative fields (all optional, length-capped to keep payloads reasonable): `strengths` (max 2000 chars), `areas_for_improvement` (max 2000), `overall_comments` (max 3000). Two recommendation fields, `would_work_again`/`would_consider_hiring` (`yes`/`maybe`/`no`, blank until answered) — the "hiring signals" the Phase 2.9 brief calls for, stored and displayed exactly as answered, never converted into a score.
+
+Lifecycle: `status` (`draft`/`submitted`, default `draft` — no separate "locked" status, since nothing ever transitions out of `submitted`), `created_at`/`updated_at` (auto), `submitted_at` (set only by `services.submit_evaluation`, never directly). `missing_fields_for_submission()` lists the eight ratings plus the two recommendation fields as required for submission — comments are encouraged, not required, matching the Phase 2.9 brief's own explicit "Required" list.
+
+### ExperienceEvaluationSkill (`experiences.ExperienceEvaluationSkill`)
+
+Belongs to an `ExperienceEvaluation` (`related_name="skill_evaluations"`) and a `Skill` (`opportunities.Skill` — the one platform vocabulary, never a second taxonomy). Fields: `rating` (`PositiveSmallIntegerField`, 1-5, same validators as the evaluation's own rating fields), `comment` (optional, max 1000 chars). **`UniqueConstraint(fields=["evaluation", "skill"], name="unique_evaluation_skill")`** — one rating per skill per evaluation. Only a skill already tagged on one of the opportunity's own `ExperienceTask` rows may be rated — enforced in `experiences/services.py::set_skill_ratings`, not just the UI — matching the same "relevant skills" set `ExperienceParticipation.demonstrated_skills()` (Phase 2.8) already defines.
+
+### Evidence Profile (Milestone 3.0) — no new table
+
+Deliberately **not** a new model. `students/evidence.py::build_evidence_profile` reads directly from `AssessmentAttempt`, `ExperienceParticipation`, `TaskSubmission`, and `ExperienceEvaluation` (all above) plus the self-declared profile models (`StudentProfile`/`Education`/`Project`/`Experience`/`Certification`/`StudentSkill`) on every request — nothing is copied into a new table, and there is no write path at all. `EvidenceSource` (`self_declared`/`platform_recorded`/`employer_provided`, plus a reserved-but-unused `verified`) is a plain Python class of string constants used only to label the response, not a database column anywhere. As of Milestone 3.1, this same aggregation layer also reads `EvidenceVerification` (below) to attach a real trust badge to each card — see ARCHITECTURE.md's "Evidence Profile" and "Evidence Verification".
+
+### EvidenceVerification (`verification.EvidenceVerification`, Milestone 3.1)
+
+The one new table this milestone adds — a real, auditable record that an employer or PathwayJobs staff took a discrete action to raise a specific piece of evidence's trust level. See ARCHITECTURE.md's "Evidence Verification" for the full architectural reasoning (why explicit FKs over a `GenericForeignKey`, why `PLATFORM_RECORDED` is a defined choice that's never actually written, why revocation is staff-only).
+
+Fields:
+- `source_type` — `assessment_attempt` / `experience_participation` / `task_submission` / `experience_evaluation` / `certification`.
+- Five nullable FKs, exactly one populated per row, matching `source_type`: `assessment_attempt` (FK to `assessments.AssessmentAttempt`, `CASCADE`), `experience_participation` (FK to `experiences.ExperienceParticipation`, `CASCADE`), `task_submission` (FK to `experiences.TaskSubmission`, `CASCADE`), `experience_evaluation` (FK to `experiences.ExperienceEvaluation`, `CASCADE`), `certification` (FK to `students.Certification`, **`PROTECT`** — see below). All five `related_name="verifications"`.
+- `level` — `platform_recorded` (defined, never written by the service layer — see ARCHITECTURE.md) / `employer_confirmed` / `independently_verified`.
+- `method` — `employer_confirmation` (used automatically for every `employer_confirmed` record) / `manual_document_review` (the only implemented `independently_verified` method) / `issuer_confirmation` / `external_source` (both defined, both rejected by the service layer — no real integration exists for either).
+- `status` — `active` / `revoked`, default `active`.
+- `verified_by` (FK to `User`, `SET_NULL`, nullable), `verified_at` (auto-set on creation), `notes` (free text, max 2000 chars, staff-only — never serialized to any student/employer/public-facing endpoint).
+- `revoked_at` (nullable), `revoked_by` (FK to `User`, `SET_NULL`, nullable), `revocation_reason` (free text, max 2000 chars, required by the service layer whenever a revocation actually happens, staff-only same as `notes`).
+- `created_at`/`updated_at` (auto).
+
+**Five partial `UniqueConstraint`s** — one per source FK, each `fields=[<fk>, "level"], condition=Q(status="active")` — the database-level guard against two simultaneously-active verifications at the same level for the same evidence item. SQL's NULL-is-never-equal-to-NULL semantics mean only genuinely matching rows (same populated FK, same level, both active) ever collide; this is portable across SQLite and Postgres with no backend-specific SQL. Indexed on `(source_type, status)` for staff listing/filtering.
+
+**`certification`'s `on_delete=PROTECT`, not `CASCADE`, is the one deliberately different choice among the five source FKs.** `Certification` is the only one of the five source models ever explicitly deleted anywhere in this codebase (`students/web_views.py::SectionDeleteView`); the other four are never deleted by any existing code path, so plain `CASCADE` is the honest, simplest choice for them. `PROTECT` means a certification with *any* verification history — active or revoked — can no longer be deleted at all; `SectionDeleteView` catches the resulting `ProtectedError` and shows a friendly message instead of a 500.
+
 ## Planned Entities (not yet implemented)
 
-- **Employer Evaluation of Experience Work** (Phase 2.9) — ratings/scoring of submitted task work, distinct from the bare `TaskSubmission.reviewed` boolean that exists today.
-- **Evaluations** — the structured, rubric-based, employer-attributed performance record described in [PRODUCT.md](PRODUCT.md) Section 11 — the platform's core differentiator, distinct from the employer-authored `Assessment`/`ExperienceParticipation` systems above.
+- **Employer Talent Intelligence** (Phase 3.2, renumbered from 3.1) — described in [PRODUCT.md](PRODUCT.md), building on both the Evidence Profile (3.0) and Evidence Verification (3.1) as its foundation; no schema decided yet.
 - **Notifications** — application/status/message notifications.
 
 ## Integrity Rules (already applied where relevant, and to carry forward)
 
-- Stable primary keys, explicit foreign keys with `on_delete` chosen deliberately (`CASCADE` for `Employer.owner` since a profile has no meaning without its user; `SET_NULL` for `AuditLog.actor`/`Employer.verified_by` so a deleted admin doesn't corrupt history).
+- Stable primary keys, explicit foreign keys with `on_delete` chosen deliberately (`CASCADE` for `Employer.owner` since a profile has no meaning without its user; `SET_NULL` for `AuditLog.actor`/`Employer.verified_by` so a deleted admin doesn't corrupt history; `PROTECT` for `EvidenceVerification.certification`, Milestone 3.1, so a verification's audit trail can never be silently destroyed by a later delete of its source).
 - Controlled status values via `TextChoices`, validated transitions in the service layer — not left to the database or the client.
 - UTC timestamps throughout (`USE_TZ = True`).
 - Indexes on fields used in admin filtering (`verification_status`) and audit lookups (`target_type`/`target_id`, `action`).

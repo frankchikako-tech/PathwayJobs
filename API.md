@@ -1,6 +1,6 @@
 # API Reference
 
-Documents only endpoints that actually exist as of Milestone 2.8. Base path for everything below is the app's root URL (e.g. `http://127.0.0.1:8000`). This is the JSON API only — a separate, session-authenticated server-rendered web UI exists at the equivalent non-`/api/` paths (e.g. `/opportunities/`, `/find-opportunities/`, `/applications/`, `/profile/`, `/students/<username>/`, `/talent/`, `/talent/saved/`, `/opportunities/<id>/assessment/`, `/opportunities/<id>/experience/`, `/experiences/`); see [ARCHITECTURE.md](ARCHITECTURE.md).
+Documents only endpoints that actually exist as of Milestone 3.1. Base path for everything below is the app's root URL (e.g. `http://127.0.0.1:8000`). This is the JSON API only — a separate, session-authenticated server-rendered web UI exists at the equivalent non-`/api/` paths (e.g. `/opportunities/`, `/find-opportunities/`, `/applications/`, `/profile/`, `/students/<username>/`, `/students/<username>/evidence/`, `/profile/evidence/`, `/talent/`, `/talent/saved/`, `/opportunities/<id>/assessment/`, `/opportunities/<id>/experience/`, `/experiences/`, `/experiences/<id>/evaluation/`); see [ARCHITECTURE.md](ARCHITECTURE.md). There is no separate web UI for the staff-only Evidence Verification endpoints — same as employer verification (`/api/admin/employers/...`), those are API-only.
 
 Authentication: `Authorization: Token <token>` header, obtained from register/login. All endpoints below except register/login require authentication.
 
@@ -281,6 +281,14 @@ Employer-role only, ownership-scoped. `action` is `start`, `complete`, or `cance
 
 Employer-role only, same scoping. Marks a submission `reviewed` (with `reviewed_by`/`reviewed_at`) — **no score/rating field exists to set**; that's Phase 2.9.
 
+### `POST /api/employers/me/opportunities/<id>/experience/participants/<participation_id>/verify/` (Milestone 3.1)
+
+Employer-role only, same ownership scoping (`404` for another employer's participation). Creates (or, on a repeat call, idempotently returns) an `EMPLOYER_CONFIRMED`-level `EvidenceVerification` for this participation — see ARCHITECTURE.md's "Evidence Verification". Response is the viewer-safe badge shape (`level`/`level_label`/`explanation`/`verified_at`) — never the full staff record. `verified_by`/`status`/any other identity field in the request body is ignored; the confirming employer and timestamp are always server-derived.
+
+### `POST /api/employers/me/opportunities/<id>/experience/participants/<participation_id>/submissions/<submission_id>/verify/` (Milestone 3.1)
+
+Same as above, scoped to one submitted task instead of the whole participation.
+
 ### `GET /api/experiences/`
 
 Student-role only. The caller's own participations only (ownership is the queryset), every status.
@@ -301,6 +309,71 @@ Student-role only, scoped to the caller's own participation and a task actually 
 
 Student-role only, same scoping. Marks the submission final (`is_submitted=True`, `submitted_at` set). `400 Bad Request` if both `text_response` and `link_url` are blank. `409 Conflict` if the participation isn't `in_progress`. **Any other field in the body (`reviewed`, `points_awarded`, a status field, etc.) is silently ignored** — verified by a dedicated test and live testing.
 
+## Employer Evaluation (`/api/employers/me/opportunities/<id>/experience/participants/<id>/evaluation/...`, `/api/experiences/<id>/evaluation/`, Milestone 2.9)
+
+Structured performance evaluation of a *completed* experience participation — see ARCHITECTURE.md's "Employer Evaluation". A fifth authorization path over related data, following the same shape as the assessment/experience endpoints above: employer endpoints ownership-scoped through the opportunity, the student endpoint scoped to the caller's own participation and, uniquely here, additionally filtered to `status=submitted` — a `draft` is never returned to the student under any circumstance.
+
+### `GET` / `POST` / `PATCH .../experience/participants/<participation_id>/evaluation/`
+
+Employer-role only, ownership-scoped (`404` for another employer's participation). `GET` retrieves the evaluation (`404` if none started yet). **`POST` is idempotent** — unlike most create endpoints in this API, calling it again simply returns the existing draft rather than erroring, since "start an evaluation" is meant to be a normal, repeatable way back into "resume my draft." `400 Bad Request` with `{"detail": [...]}` if the participation isn't yet `completed`. `PATCH` updates a draft's ratings/comments/recommendations and, via a `skill_ratings` list (`[{"skill": <id>, "rating": 1-5, "comment": "..."}]`), its skill evaluations — replace-all semantics, same as the M2M-shaped inputs elsewhere in this API. `status`, `submitted_at`, and `participation` are always read-only here regardless of what's submitted. `400 Bad Request` for a rating outside 1-5, a non-numeric rating, or a `skill_ratings` entry referencing a skill not tagged on one of the opportunity's own tasks. **`409 Conflict` on `PATCH` once the evaluation is `submitted`** — every field is frozen, verified by a dedicated test and live testing (a `PATCH` attempt against a submitted evaluation left every field unchanged). **No `DELETE` exists on this endpoint at all**, draft or submitted (`405 Method Not Allowed`).
+
+### `POST .../experience/participants/<participation_id>/evaluation/submit/`
+
+Employer-role only, same scoping. `200 OK` with the now-`submitted` evaluation. `400 Bad Request` with `{"detail": [...]}` listing every still-missing required field (the eight ratings plus both recommendation fields) if the draft is incomplete. `409 Conflict` if already submitted.
+
+### `GET /api/experiences/<participation_id>/evaluation/`
+
+Student-role only, scoped to the caller's own participation. **`404 Not Found` for a `draft` evaluation exactly as if none existed at all** — the queryset filters on `status=submitted` before fetching, so a draft's existence (and its content, however complete) is never revealed to the student under any circumstance. Once `submitted`, returns every rating, comment, recommendation, and skill evaluation exactly as the employer wrote them — nothing summarized, nothing withheld beyond what's inherently employer-only (there is no such field in this phase). No `PATCH`/`DELETE` exists on this endpoint (`405 Method Not Allowed`).
+
+## Evidence Profile (`/api/students/<username>/evidence/`, Milestone 3.0)
+
+One endpoint, for every viewer — mirroring `GET /api/students/<username>/` exactly (same URL shape, same "student self / authorized employer / public" resolution), rather than a separate `/me/`-style route. Read-only by construction: there is no `POST`/`PATCH`/`DELETE` anywhere in this module, and none of the source data it reads (assessment results, experience/task records, employer evaluations) can be modified through it.
+
+### `GET /api/students/<username>/evidence/`
+
+`AllowAny` at the permission-class level — access is enforced entirely by what the response contains, not by blocking the request. Returns `404 Not Found` if the viewer isn't permitted to see this student's evidence profile *at all* (a union of three existing rules: the owner; `visibility=public`; or an employer with a live `Application` relationship to this student — see ARCHITECTURE.md's "Evidence Profile"), same "never confirm a private profile's existence" convention as `GET /api/students/<username>/`.
+
+Once visible, the response has five parts:
+
+- **`profile`** — the self-declared section (headline, about, links, skills, education, projects, self-reported experience, certifications, profile completeness), `source: "self_declared"`. Each certification carries `is_verified` (bool) and `verification` (the same badge shape described below, or `null` if never independently verified) — see Milestone 3.1 below.
+- **`assessments`** — one card per fully graded `AssessmentAttempt` (`graded_at` not null) — an in-progress or awaiting-review attempt never appears. Each card: title, opportunity, employer, completion date, score/max/percentage/pass-fail, relevant skills, `source: "platform_recorded"`.
+- **`experiences`** — one card per `COMPLETED` `ExperienceParticipation` — `accepted`/`in_progress`/`withdrawn`/`cancelled` never appear. Task count and submitted-task count, duration in weeks where recorded, relevant skills.
+- **`work_samples`** — one card per submitted `TaskSubmission` belonging to a completed experience — a draft (`is_submitted=false`) or a submission tied to a still-in-progress experience never appears.
+- **`evaluations`** — one card per `SUBMITTED` `ExperienceEvaluation` — a `draft` evaluation **never appears in this response under any circumstance**, for any viewer, including the evaluating employer themselves (it simply doesn't exist as evidence yet).
+- **`summary`** — plain counts/sums computed from the exact same lists returned above (never a wider query): `completed_experience_count`, `submitted_task_count`, `completed_assessment_count`, `employer_evaluation_count`, `evidence_skill_count`, `total_experience_duration_weeks` (`null` if no completed experience has a recorded duration). No score of any kind.
+
+**Per-section scoping for `assessments`/`experiences`/`work_samples`/`evaluations` (not `profile`, which follows the page-level gate alone):**
+
+- The **owner** sees every item, across every employer they've ever worked with.
+- An **authenticated employer** sees only items tied to opportunities *they* own — never another employer's, even if both have some relationship with this student.
+- **Anonymous, another student, or an employer with no relationship to this student** sees none of these four sections at all (`[]`), even when the `profile` section above is visible because the student opted into public visibility.
+
+**As of Milestone 3.1, every `assessments`/`experiences`/`work_samples`/`evaluations` card also carries:**
+
+- **`verified`** (bool) — `true` only when the item has an *active*, *independently verified* `EvidenceVerification` record. `false` for platform-recorded or employer-confirmed items — matches this field's meaning since Milestone 3.0 (it has always specifically meant "independently verified," never "has any verification record at all").
+- **`verification_label`** — `"Independently verified"` or `"Not independently verified"`, matching `verified`.
+- **`verification`** — `{level, level_label, explanation, verified_at}`. `level` is one of `platform_recorded` / `employer_confirmed` / `independently_verified`. Assessments/experiences/work-samples default to `platform_recorded` (automatic, no stored record); evaluations default to `employer_confirmed` (an evaluation *is* the employer's confirmed judgment by construction); any of the four can be raised by a real employer-confirmation or staff independent-verification action. **Never includes staff notes, the verifier's identity, or revocation details** — those are staff-only, see "Evidence Verification" below.
+
+## Evidence Verification (`/api/admin/verifications/...`, Milestone 3.1)
+
+Staff-only (`IsAdminRole`) — no student/employer-facing endpoint exists here at all; the employer-facing "Confirm Evidence" action lives under `/api/employers/me/opportunities/.../verify/` (see "Real-World Experience" above). Mirrors `/api/admin/employers/...`'s shape exactly: list/detail/action, gated the same way, no separate web UI.
+
+### `GET /api/admin/verifications/`
+
+Staff-role only. Lists every `EvidenceVerification`, optionally filtered by `?source_type=`, `?status=`, `?level=`. Full staff-facing fields, including `notes`/`revocation_reason`/`verified_by_username`/`revoked_by_username` — never exposed on any non-staff endpoint.
+
+### `GET /api/admin/verifications/<id>/`
+
+Staff-role only. Full detail for one record, same fields as above.
+
+### `POST /api/admin/verifications/verify/`
+
+Staff-role only. Body: `{"source_type": "assessment_attempt"|"experience_participation"|"task_submission"|"experience_evaluation"|"certification", "source_id": <int>, "method": "manual_document_review", "notes": "..."}` (`notes` optional). Creates an `INDEPENDENTLY_VERIFIED` record — one endpoint for all five source types, not five separate ones, since the operation and its authorization rule are identical regardless of which evidence it targets. `404 Not Found` if `source_id` doesn't resolve to a real row of that type. `400 Bad Request` if `method` is anything other than `manual_document_review` — `issuer_confirmation`/`external_source` are defined values but rejected, since no real integration for either exists (never pretend one does). **Idempotent**: a second call for the same source returns the existing active record rather than duplicating. **`verified_by`/`status`/`verified_at`/any other identity or state field submitted in the body is silently ignored** — the verifying staff account and timestamp are always server-derived, verified by a dedicated test and live testing.
+
+### `POST /api/admin/verifications/<id>/revoke/`
+
+Staff-role only — universally, even for a record an employer originally created via the confirm-evidence action above; no actor other than staff is ever granted a revoke action in this phase. Body: `{"reason": "..."}`, required (`400 Bad Request` if blank/missing). Sets `status=revoked`, `revoked_by`/`revoked_at`/`revocation_reason`; the original record (and its original `notes`/`verified_by`/`verified_at`) is never deleted or overwritten. Revoking an already-revoked record is a no-op (the first revocation's reason/timestamp win). Re-verifying the same source afterward (a fresh call to `POST /api/admin/verifications/verify/`) creates a **new** record rather than reactivating the old one — both remain permanently queryable by staff.
+
 ## Not Yet Implemented
 
-Employer evaluation/ratings of experience work, structured training programs/modules, evaluations, AI/ML-assisted grading/matching or candidate ranking, timed or multi-attempt assessments, file-upload task submissions, messaging/notifications, and the broader admin/analytics endpoints described in the Phase 2 roadmap do not exist yet — do not write client code against them until they appear here.
+Employer Talent Intelligence (renumbered to Phase 3.2), Intelligent Matching (renumbered to Phase 3.3), evaluation amendment/versioning, structured training programs/modules, AI/ML-assisted grading/matching/verification, candidate ranking, "talent score"/"trust score"/leaderboards, a global "verified student" flag, real external credential-issuer integrations (`issuer_confirmation`/`external_source` verification methods are defined but rejected — see "Evidence Verification" above), timed or multi-attempt assessments, file-upload task submissions, messaging/notifications, and the broader admin/analytics endpoints described in the Phase 2 roadmap do not exist yet — do not write client code against them until they appear here.

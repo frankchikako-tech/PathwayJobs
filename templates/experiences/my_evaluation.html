@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Performance Evaluation — {{ opportunity.title }} — PathwayJobs{% endblock %}
+{% block content %}
+<p><a href="{% url 'my-experience-detail' participation.pk %}">&larr; Back to experience</a></p>
+
+<article class="card">
+    <h1>Performance Evaluation</h1>
+    <p style="margin:0 0 0.25rem; color:#555;">{{ opportunity.employer.name }} — {{ opportunity.title }}</p>
+
+    {% if evaluation %}
+        <p style="color:#777; font-size:0.85rem;">Submitted {{ evaluation.submitted_at|date:"M j, Y" }}</p>
+
+        <h2 class="section-title">Overall Performance: {{ evaluation.overall_performance }}/5</h2>
+
+        <div class="stat-grid">
+            <div class="stat-tile"><span class="stat-value">{{ evaluation.quality_of_work }}</span><span class="stat-label">Quality of Work</span></div>
+            <div class="stat-tile"><span class="stat-value">{{ evaluation.reliability }}</span><span class="stat-label">Reliability</span></div>
+            <div class="stat-tile"><span class="stat-value">{{ evaluation.communication }}</span><span class="stat-label">Communication</span></div>
+            <div class="stat-tile"><span class="stat-value">{{ evaluation.problem_solving }}</span><span class="stat-label">Problem Solving</span></div>
+            <div class="stat-tile"><span class="stat-value">{{ evaluation.ability_to_learn }}</span><span class="stat-label">Ability to Learn</span></div>
+            <div class="stat-tile"><span class="stat-value">{{ evaluation.deadline_management }}</span><span class="stat-label">Meeting Deadlines</span></div>
+            <div class="stat-tile"><span class="stat-value">{{ evaluation.professionalism }}</span><span class="stat-label">Professionalism</span></div>
+        </div>
+        <p style="color:#777; font-size:0.8rem;">Ratings are 1 (Needs Significant Improvement) to 5 (Exceptional).</p>
+
+        {% if evaluation.strengths %}
+            <h2 class="section-title">Strengths</h2>
+            <p style="white-space: pre-wrap;">{{ evaluation.strengths }}</p>
+        {% endif %}
+
+        {% if evaluation.areas_for_improvement %}
+            <h2 class="section-title">Areas for Improvement</h2>
+            <p style="white-space: pre-wrap;">{{ evaluation.areas_for_improvement }}</p>
+        {% endif %}
+
+        {% if evaluation.overall_comments %}
+            <h2 class="section-title">Overall Comments</h2>
+            <p style="white-space: pre-wrap;">{{ evaluation.overall_comments }}</p>
+        {% endif %}
+
+        {% if evaluation.skill_evaluations.all %}
+            <h2 class="section-title">Skill Feedback</h2>
+            {% for sr in evaluation.skill_evaluations.all %}
+                <p style="margin:0 0 0.35rem;"><strong>{{ sr.skill.name }}:</strong> {{ sr.rating }}/5{% if sr.comment %} — {{ sr.comment }}{% endif %}</p>
+            {% endfor %}
+        {% endif %}
+
+        <h2 class="section-title">Employer Feedback</h2>
+        <p>Would work with you again: <strong>{{ evaluation.get_would_work_again_display }}</strong></p>
+        <p>Would consider hiring you: <strong>{{ evaluation.get_would_consider_hiring_display }}</strong></p>
+        <p style="color:#777; font-size:0.8rem; margin-top:0.75rem;">This is employer feedback based on your work during this specific experience — not a guarantee of future employment.</p>
+    {% else %}
+        <div class="card empty-state">
+            <p>Your evaluation isn't available yet.</p>
+            <p style="color:#777;">Once the employer submits their performance evaluation for this experience, it will appear here.</p>
+        </div>
+    {% endif %}
+</article>
+{% endblock %}

@@ -1,8 +1,21 @@
 from django.urls import path
 
-from . import talent_views, views
+from . import evidence_views, intelligence_views, talent_views, views
 
 urlpatterns = [
+    # Employer Talent Intelligence (Phase 3.2) — nested under the
+    # employer's own opportunity, same URL-ownership convention as
+    # assessments/experiences contributing paths under this same prefix.
+    path(
+        "employers/me/opportunities/<int:pk>/candidates/<int:student_pk>/intelligence/",
+        intelligence_views.CandidateIntelligenceAPIView.as_view(),
+        name="api-candidate-intelligence",
+    ),
+    path(
+        "employers/me/opportunities/<int:pk>/compare/",
+        intelligence_views.CandidateComparisonAPIView.as_view(),
+        name="api-candidate-comparison",
+    ),
     # Talent discovery (Phase 2.6) — under /talent/, deliberately separate
     # from /students/<username>/ (the public-profile path, Phase 2.5) and
     # from /employers/me/opportunities/.../applicants/ (the
@@ -69,6 +82,11 @@ urlpatterns = [
         "students/me/skills/<int:pk>/",
         views.StudentSkillDetailView.as_view(),
         name="api-my-skill-detail",
+    ),
+    path(
+        "students/<str:username>/evidence/",
+        evidence_views.StudentEvidenceAPIView.as_view(),
+        name="api-student-evidence-profile",
     ),
     path(
         "students/<str:username>/",

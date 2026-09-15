@@ -7,12 +7,14 @@ from rest_framework.views import APIView
 from applications.models import Application
 from core.permissions import IsEmployerRole, IsStudentRole
 from opportunities.models import Opportunity
+from verification.models import EvidenceVerification
+from verification.queries import verification_badge
+from verification.services import confirm_by_employer
 
 from .models import ExperienceEvaluation, ExperienceParticipation, ExperienceTask, TaskSubmission
 from .serializers import (
     EmployerEvaluationSerializer,
     EmployerTaskSerializer,
-    EvaluationSkillInputSerializer,
     ExperienceParticipationSerializer,
     StudentEvaluationSerializer,
 )
@@ -32,11 +34,9 @@ from .services import (
     get_or_create_draft_evaluation,
     mark_submission_reviewed,
     save_task_draft,
-    set_skill_ratings,
     submit_evaluation,
     submit_task,
     transition_participation_status,
-    update_evaluation_draft,
 )
 
 # --- Employer ---
@@ -212,21 +212,46 @@ class ReviewSubmissionAPIView(APIView):
         return Response(ExperienceParticipationSerializer(participation).data)
 
 
-def _resolve_skill_ratings(raw_items):
-    """Validates each item's shape via EvaluationSkillInputSerializer and
-    resolves `skill` from an ID to a Skill instance — `set_skill_ratings`
-    itself then checks that instance against the opportunity's own tagged
-    skills, so an ID for a real-but-unrelated Skill row is still rejected,
-    not just an invalid ID."""
-    from opportunities.models import Skill
+class EmployerVerifyParticipationAPIView(APIView):
+    """POST .../participants/<participation_pk>/verify/ — the employer
+    confirms this participation happened within their own recruitment
+    relationship. Ownership comes entirely from
+    `_employer_owned_participation`'s queryset, never from any ID in the
+    request body (see verification/services.py::confirm_by_employer's
+    docstring on source integrity)."""
 
-    input_serializer = EvaluationSkillInputSerializer(data=raw_items, many=True)
-    input_serializer.is_valid(raise_exception=True)
-    resolved = []
-    for item in input_serializer.validated_data:
-        skill = get_object_or_404(Skill, pk=item["skill"])
-        resolved.append({"skill": skill, "rating": item["rating"], "comment": item.get("comment", "")})
-    return resolved
+    permission_classes = [IsEmployerRole]
+
+    def post(self, request, pk, participation_pk):
+        participation = _employer_owned_participation(request, pk, participation_pk)
+        verification = confirm_by_employer(
+            EvidenceVerification.SourceType.EXPERIENCE_PARTICIPATION,
+            participation,
+            actor=request.user,
+            notes=request.data.get("notes", ""),
+        )
+        return Response(verification_badge(verification.level, verification.verified_at))
+
+
+class EmployerVerifyTaskSubmissionAPIView(APIView):
+    """POST .../participants/<participation_pk>/submissions/<submission_pk>/verify/
+    — same shape as EmployerVerifyParticipationAPIView, for one submitted
+    work sample instead of the whole participation."""
+
+    permission_classes = [IsEmployerRole]
+
+    def post(self, request, pk, participation_pk, submission_pk):
+        participation = _employer_owned_participation(request, pk, participation_pk)
+        submission = get_object_or_404(
+            TaskSubmission, pk=submission_pk, participation=participation
+        )
+        verification = confirm_by_employer(
+            EvidenceVerification.SourceType.TASK_SUBMISSION,
+            submission,
+            actor=request.user,
+            notes=request.data.get("notes", ""),
+        )
+        return Response(verification_badge(verification.level, verification.verified_at))
 
 
 class EmployerEvaluationAPIView(APIView):
@@ -262,15 +287,10 @@ class EmployerEvaluationAPIView(APIView):
         participation = _employer_owned_participation(request, pk, participation_pk)
         evaluation = get_object_or_404(ExperienceEvaluation, participation=participation)
 
-        data = dict(request.data)
-        skill_ratings_raw = data.pop("skill_ratings", None)
-
-        serializer = EmployerEvaluationSerializer(evaluation, data=data, partial=True)
+        serializer = EmployerEvaluationSerializer(evaluation, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         try:
-            update_evaluation_draft(evaluation, serializer.validated_data)
-            if skill_ratings_raw is not None:
-                set_skill_ratings(evaluation, _resolve_skill_ratings(skill_ratings_raw))
+            serializer.save()
         except EvaluationLockedError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_409_CONFLICT)
         except InvalidSkillForEvaluationError as exc:
@@ -377,3 +397,27 @@ class TaskSubmitAPIView(APIView):
         except EmptySubmissionError as exc:
             raise ValidationError({"detail": [str(exc)]}) from exc
         return Response(ExperienceParticipationSerializer(participation).data)
+
+
+class MyEvaluationAPIView(APIView):
+    """GET /api/experiences/<participation_pk>/evaluation/ — the caller's
+    own participation only (ownership is `_own_participation`'s queryset,
+    same as every other student-facing endpoint here), and only ever a
+    `submitted` evaluation — a `draft` is never fetchable by the student
+    at all, regardless of how far along the employer got. This is a
+    queryset filter, not a status check after fetching, so an in-progress
+    draft's existence is never confirmed to the student either."""
+
+    permission_classes = [IsStudentRole]
+
+    def get(self, request, participation_pk):
+        participation = _own_participation(request, participation_pk)
+        evaluation = ExperienceEvaluation.objects.filter(
+            participation=participation, status=ExperienceEvaluation.Status.SUBMITTED
+        ).first()
+        if evaluation is None:
+            return Response(
+                {"detail": "No evaluation is available for this experience yet."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        return Response(StudentEvaluationSerializer(evaluation).data)

@@ -53,6 +53,27 @@ urlpatterns = [
         web_views.SubmissionReviewView.as_view(),
         name="experience-submission-review",
     ),
+    path(
+        "opportunities/<int:pk>/experience/participants/<int:participation_pk>/verify/",
+        web_views.ParticipationVerifyView.as_view(),
+        name="experience-participation-verify",
+    ),
+    path(
+        "opportunities/<int:pk>/experience/participants/<int:participation_pk>/submissions/"
+        "<int:submission_pk>/verify/",
+        web_views.SubmissionVerifyView.as_view(),
+        name="experience-submission-verify",
+    ),
+    path(
+        "opportunities/<int:pk>/experience/participants/<int:participation_pk>/evaluation/",
+        web_views.EvaluationView.as_view(),
+        name="experience-evaluation",
+    ),
+    path(
+        "opportunities/<int:pk>/experience/participants/<int:participation_pk>/evaluation/submit/",
+        web_views.EvaluationSubmitView.as_view(),
+        name="experience-evaluation-submit",
+    ),
     # Student-facing.
     path("experiences/", web_views.MyExperienceListView.as_view(), name="my-experiences"),
     path(
@@ -69,5 +90,10 @@ urlpatterns = [
         "experiences/<int:participation_pk>/tasks/<int:task_pk>/",
         web_views.TaskSubmitView.as_view(),
         name="experience-task-submit",
+    ),
+    path(
+        "experiences/<int:participation_pk>/evaluation/",
+        web_views.MyEvaluationView.as_view(),
+        name="my-experience-evaluation",
     ),
 ]

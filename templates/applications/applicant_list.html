@@ -2,7 +2,10 @@
 {% block title %}Applicants — {{ opportunity.title }} — PathwayJobs{% endblock %}
 {% block content %}
 <h1>Applicants for {{ opportunity.title }}</h1>
-<p><a href="{% url 'opportunity-list' %}">&larr; Back to my opportunities</a></p>
+<p>
+    <a href="{% url 'opportunity-list' %}">&larr; Back to my opportunities</a>
+    &middot; <a href="{% url 'comparison-select' opportunity.pk %}">Compare Candidates</a>
+</p>
 
 <div class="card filter-bar" role="search" aria-label="Filter applicants by status">
     <a class="btn {% if selected_status %}btn-disabled{% endif %}" style="text-decoration:none;" href="?">

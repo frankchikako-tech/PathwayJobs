@@ -199,6 +199,7 @@ class EmployerEvaluationSerializer(serializers.ModelSerializer):
     never being settable through their main update endpoint."""
 
     skill_evaluations = EvaluationSkillSerializer(many=True, read_only=True)
+    skill_ratings = EvaluationSkillInputSerializer(many=True, required=False, write_only=True)
     missing_fields_for_submission = serializers.SerializerMethodField()
 
     class Meta:
@@ -221,6 +222,7 @@ class EmployerEvaluationSerializer(serializers.ModelSerializer):
             "would_work_again",
             "would_consider_hiring",
             "skill_evaluations",
+            "skill_ratings",
             "missing_fields_for_submission",
             "created_at",
             "updated_at",
@@ -239,6 +241,35 @@ class EmployerEvaluationSerializer(serializers.ModelSerializer):
 
     def get_missing_fields_for_submission(self, obj):
         return obj.missing_fields_for_submission()
+
+    def validate_skill_ratings(self, value):
+        """Resolves each `skill` ID to a real Skill instance here (400 if
+        it doesn't exist at all) — whether that skill is actually relevant
+        to *this* opportunity is a business rule, not a shape rule, so
+        that check stays in services.set_skill_ratings, called from
+        update() below with these already-resolved instances."""
+        from opportunities.models import Skill
+
+        resolved = []
+        skill_ids = [item["skill"] for item in value]
+        skills_by_id = {s.pk: s for s in Skill.objects.filter(pk__in=skill_ids)}
+        for item in value:
+            skill = skills_by_id.get(item["skill"])
+            if skill is None:
+                raise serializers.ValidationError(f"Skill {item['skill']} does not exist.")
+            resolved.append(
+                {"skill": skill, "rating": item["rating"], "comment": item.get("comment", "")}
+            )
+        return resolved
+
+    def update(self, instance, validated_data):
+        from .services import set_skill_ratings, update_evaluation_draft
+
+        skill_ratings = validated_data.pop("skill_ratings", None)
+        update_evaluation_draft(instance, validated_data)
+        if skill_ratings is not None:
+            set_skill_ratings(instance, skill_ratings)
+        return instance
 
 
 class StudentEvaluationSerializer(serializers.ModelSerializer):
