@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{% if question %}Edit Question{% else %}Add Question{% endif %} — PathwayJobs{% endblock %}
+{% block content %}
+<div class="card" style="max-width: 720px;">
+    <h1 class="section-title">{% if question %}Edit Question{% else %}Add Question{% endif %}</h1>
+    <p style="color:#777; font-size:0.9rem;">For multiple choice/select, fill in at least two options and check the correct one(s). Short answer and practical submissions are always reviewed by you after the candidate submits.</p>
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="form-field">
+            <label for="{{ form.question_type.id_for_label }}">{{ form.question_type.label }}</label>
+            {{ form.question_type }}
+            {% if form.question_type.errors %}<ul class="errorlist">{% for e in form.question_type.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+        <div class="form-field">
+            <label for="{{ form.text.id_for_label }}">{{ form.text.label }}</label>
+            {{ form.text }}
+            {% if form.text.errors %}<ul class="errorlist">{% for e in form.text.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+        <div class="form-field">
+            <label for="{{ form.points.id_for_label }}">{{ form.points.label }}</label>
+            {{ form.points }}
+            {% if form.points.errors %}<ul class="errorlist">{% for e in form.points.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+        <div class="form-field">
+            <label for="{{ form.required.id_for_label }}">{{ form.required }} {{ form.required.label }}</label>
+        </div>
+
+        <h2 class="section-title">Options (for multiple choice / multiple select only)</h2>
+        {% for option_field, correct_field in form.option_rows %}
+            <div class="form-field" style="display:flex; gap:0.75rem; align-items:center;">
+                {{ option_field }}
+                <label style="white-space:nowrap;">{{ correct_field }} {{ correct_field.label }}</label>
+            </div>
+        {% endfor %}
+
+        {% if form.non_field_errors %}
+            <ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>
+        {% endif %}
+
+        <button type="submit" class="btn">Save Question</button>
+        <a class="btn" style="text-decoration:none;" href="{% url 'assessment-manage' opportunity.pk %}">Cancel</a>
+    </form>
+</div>
+{% endblock %}

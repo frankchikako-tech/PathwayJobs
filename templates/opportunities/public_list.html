@@ -52,11 +52,20 @@
     {% for opportunity in page_obj %}
     <div class="card opportunity-card">
         <h3><a href="{% url 'opportunity-detail' opportunity.pk %}">{{ opportunity.title }}</a></h3>
+        {% if opportunity.opportunity_type == "experience" %}
+            <p><span class="status-badge status-verified">REAL-WORLD EXPERIENCE</span></p>
+        {% endif %}
         <p>
             {{ opportunity.employer.name }}
             {% if opportunity.employer.is_verified %}<span class="badge-soon" style="color:var(--color-success);">&#10003; Verified</span>{% endif %}
         </p>
         <p>{{ opportunity.get_opportunity_type_display }} &middot; {{ opportunity.get_work_mode_display }}{% if opportunity.location %} &middot; {{ opportunity.location }}{% endif %}</p>
+        {% if opportunity.opportunity_type == "experience" %}
+            <p>
+                {% if opportunity.duration_weeks %}{{ opportunity.duration_weeks }} week{{ opportunity.duration_weeks|pluralize }}{% endif %}
+                {% if opportunity.duration_weeks %} &middot; {% endif %}{{ opportunity.openings }} place{{ opportunity.openings|pluralize }}
+            </p>
+        {% endif %}
         {% if opportunity.application_deadline %}
             <p>Deadline: {{ opportunity.application_deadline|date:"M j, Y" }}{% if opportunity.is_expired %} (passed){% endif %}</p>
         {% endif %}

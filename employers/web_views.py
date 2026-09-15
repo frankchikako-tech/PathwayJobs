@@ -82,7 +82,11 @@ class DashboardView(EmployerRoleRequiredMixin, View):
                 "url": f"{reverse('opportunity-create')}?type=internship",
                 "enabled": True,
             },
-            {"label": "Create Training Program", "url": None, "enabled": False},
+            {
+                "label": "Create Experience Opportunity",
+                "url": f"{reverse('opportunity-create')}?type=experience",
+                "enabled": True,
+            },
             {
                 "label": "View Applicants",
                 "url": reverse("opportunity-list"),

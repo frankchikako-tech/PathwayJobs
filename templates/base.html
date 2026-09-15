@@ -25,6 +25,7 @@
                         <li><a href="{% url 'student-dashboard' %}">Dashboard</a></li>
                         <li><a href="{% url 'profile-edit' %}">My Profile</a></li>
                         <li><a href="{% url 'my-applications' %}">My Applications</a></li>
+                        <li><a href="{% url 'my-experiences' %}">My Experiences</a></li>
                     {% endif %}
                     <li class="nav-user">Signed in as {{ user.username }} ({{ user.get_role_display }})</li>
                     <li>

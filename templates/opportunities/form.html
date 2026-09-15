@@ -43,6 +43,19 @@
             {% endif %}
         {% endfor %}
 
+        <h2 class="section-title">Real-world experience details (Experience opportunities only)</h2>
+        <p style="color:#777; font-size:0.85rem;">Only applies to the "Real-World Experience" opportunity type — leave blank for jobs/internships.</p>
+        {% for field in form %}
+            {% if field.name in "expected_outcomes,duration_weeks,weekly_hours_estimate,start_date,end_date" %}
+                <div class="form-field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+                    {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+                </div>
+            {% endif %}
+        {% endfor %}
+
         <h2 class="section-title">Requirements</h2>
         {% for field in form %}
             {% if field.name in "required_skills_input,preferred_skills_input,education_requirement,education_notes,experience_requirement" %}
@@ -73,6 +86,7 @@
                 <div class="form-field">
                     <label for="{{ field.id_for_label }}">{{ field.label }}</label>
                     {{ field }}
+                    {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
                     {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
                 </div>
             {% endif %}

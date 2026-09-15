@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ assessment.title }} — PathwayJobs{% endblock %}
+{% block content %}
+<p><a href="{% url 'application-detail' application.pk %}">&larr; Back to my application</a></p>
+
+<div class="card">
+    <h1>{{ assessment.title }}</h1>
+    {% if assessment.instructions %}<p style="white-space: pre-wrap;">{{ assessment.instructions }}</p>{% endif %}
+    <p>{{ assessment.questions.count }} question{{ assessment.questions.count|pluralize }} &middot; {{ assessment.total_points }} point{{ assessment.total_points|pluralize }}</p>
+
+    {% if not attempt %}
+        <p>Assessment available — this is optional evidence of your skills for this application.</p>
+        <form method="post" action="{% url 'assessment-start' application.opportunity_id %}">
+            {% csrf_token %}
+            <button type="submit" class="btn">Start Assessment</button>
+        </form>
+    {% elif attempt.status == "in_progress" %}
+        <p>You've started this assessment but haven't submitted it yet.</p>
+        <a class="btn" href="{% url 'assessment-take' application.opportunity_id %}">Continue Assessment</a>
+    {% else %}
+        <p><span class="status-badge">{{ attempt.display_status }}</span></p>
+        {% if attempt.graded_at %}
+            <p>
+                Score: {{ attempt.score }} / {{ attempt.max_score }}
+                {% if attempt.percentage is not None %}({{ attempt.percentage }}%){% endif %}
+            </p>
+        {% else %}
+            <p style="color:#777;">Submitted — awaiting employer review for some responses.</p>
+        {% endif %}
+    {% endif %}
+</div>
+{% endblock %}

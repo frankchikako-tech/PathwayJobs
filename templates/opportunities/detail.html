@@ -57,13 +57,34 @@
     {% endif %}
 
     {% if opportunity.experience_requirement %}
-        <h2 class="section-title">Experience</h2>
+        <h2 class="section-title">Experience level</h2>
         <p>{{ opportunity.get_experience_requirement_display }}</p>
+    {% endif %}
+
+    {% if opportunity.opportunity_type == "experience" %}
+        <h2 class="section-title">What you'll do</h2>
+        {% if opportunity.expected_outcomes %}
+            <p style="white-space: pre-wrap;">{{ opportunity.expected_outcomes }}</p>
+        {% endif %}
+        <p>
+            {% if opportunity.duration_weeks %}{{ opportunity.duration_weeks }} week{{ opportunity.duration_weeks|pluralize }}{% endif %}
+            {% if opportunity.duration_weeks and opportunity.weekly_hours_estimate %} &middot; {% endif %}
+            {% if opportunity.weekly_hours_estimate %}~{{ opportunity.weekly_hours_estimate }} hrs/week{% endif %}
+            {% if opportunity.start_date %} &middot; Starts {{ opportunity.start_date|date:"M j, Y" }}{% endif %}
+            {% if opportunity.end_date %} &middot; Ends {{ opportunity.end_date|date:"M j, Y" }}{% endif %}
+        </p>
+        <p>{{ opportunity.openings }} place{{ opportunity.openings|pluralize }} available</p>
+        <p style="color:#777; font-size:0.85rem;">This is a real-world experience opportunity, not paid employment — see the description above for details on what's involved.</p>
+    {% endif %}
+
+    {% if assessment %}
+        <h2 class="section-title">Assessment</h2>
+        <p>This opportunity includes a skills assessment ({{ assessment.questions.count }} question{{ assessment.questions.count|pluralize }}) you can complete after applying.</p>
     {% endif %}
 
     <h2 class="section-title">Details</h2>
     <p>
-        Openings: {{ opportunity.openings }}<br>
+        {% if opportunity.opportunity_type == "experience" %}Available places{% else %}Openings{% endif %}: {{ opportunity.openings }}<br>
         {% if opportunity.application_deadline %}
             Application deadline: {{ opportunity.application_deadline|date:"M j, Y" }}
             {% if opportunity.is_expired %}<strong> — this deadline has passed</strong>{% endif %}
@@ -83,6 +104,9 @@
                 <a class="btn" href="{% url 'application-detail' existing_application.pk %}">
                     Application Submitted — {{ existing_application.get_status_display }}
                 </a>
+                {% if assessment %}
+                    <a class="btn" href="{% url 'assessment-detail' opportunity.pk %}">Assessment</a>
+                {% endif %}
             {% else %}
                 <a class="btn" href="{% url 'opportunity-apply' opportunity.pk %}">Apply Now</a>
             {% endif %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ assessment.title }} — PathwayJobs{% endblock %}
+{% block content %}
+<div class="card">
+    <h1>{{ assessment.title }}</h1>
+    {% if assessment.instructions %}<p style="white-space: pre-wrap;">{{ assessment.instructions }}</p>{% endif %}
+
+    <form method="post">
+        {% csrf_token %}
+        {% for question in questions %}
+        <div class="card" style="background:#f5f6f8;">
+            <p style="margin:0 0 0.5rem;">
+                <strong>{{ forloop.counter }}. {{ question.text }}</strong>
+                ({{ question.points }} point{{ question.points|pluralize }}{% if not question.required %}, optional{% endif %})
+            </p>
+
+            {% if question.question_type == "multiple_choice" %}
+                {% for option in question.options %}
+                    <div class="form-field">
+                        <label>
+                            <input type="radio" name="q_{{ question.pk }}_selected" value="{{ option.key }}" {% if question.required %}required{% endif %}>
+                            {{ option.text }}
+                        </label>
+                    </div>
+                {% endfor %}
+            {% elif question.question_type == "multiple_select" %}
+                {% for option in question.options %}
+                    <div class="form-field">
+                        <label>
+                            <input type="checkbox" name="q_{{ question.pk }}_selected" value="{{ option.key }}">
+                            {{ option.text }}
+                        </label>
+                    </div>
+                {% endfor %}
+            {% elif question.question_type == "short_answer" %}
+                <div class="form-field">
+                    <textarea name="q_{{ question.pk }}_text" rows="3" {% if question.required %}required{% endif %}></textarea>
+                </div>
+            {% else %}
+                <div class="form-field">
+                    <label for="q_{{ question.pk }}_text">Written response</label>
+                    <textarea id="q_{{ question.pk }}_text" name="q_{{ question.pk }}_text" rows="3"></textarea>
+                </div>
+                <div class="form-field">
+                    <label for="q_{{ question.pk }}_link">Link (GitHub, deployed site, Drive document, portfolio, etc.)</label>
+                    <input type="url" id="q_{{ question.pk }}_link" name="q_{{ question.pk }}_link">
+                </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+
+        <button type="submit" class="btn">Submit Assessment</button>
+    </form>
+</div>
+{% endblock %}

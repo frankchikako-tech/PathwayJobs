@@ -52,6 +52,7 @@ class Opportunity(models.Model):
     class OpportunityType(models.TextChoices):
         JOB = "job", "Job"
         INTERNSHIP = "internship", "Internship"
+        EXPERIENCE = "experience", "Real-World Experience"
 
     class EmploymentType(models.TextChoices):
         FULL_TIME = "full_time", "Full-time"
@@ -77,6 +78,12 @@ class Opportunity(models.Model):
             EmploymentType.INTERNSHIP_TO_FULL_TIME,
             EmploymentType.INTERNSHIP_TO_PART_TIME,
         },
+        # An experience opportunity isn't an employment relationship at all —
+        # no EmploymentType value is valid for it. `clean()` below rejects any
+        # non-blank employment_type the same way it would reject a mismatched
+        # one for job/internship, so this needs no special-case code, just
+        # this empty set.
+        OpportunityType.EXPERIENCE: set(),
     }
 
     class EducationRequirement(models.TextChoices):
@@ -144,7 +151,27 @@ class Opportunity(models.Model):
     pay_period = models.CharField(max_length=10, choices=PayPeriod.choices, blank=True)
 
     application_deadline = models.DateField(null=True, blank=True)
+    # For job/internship this is informational only — not an application-slot
+    # limit (see missing_fields_for_publish/ARCHITECTURE.md, unchanged since
+    # Phase 2.3). For an EXPERIENCE opportunity it becomes a real, enforced
+    # capacity — see experiences/services.py::accept_applicant_into_experience,
+    # the only place this field's meaning differs by opportunity_type.
     openings = models.PositiveIntegerField(default=1)
+
+    # Fields meaningful primarily for EXPERIENCE opportunities (Phase 2.8) —
+    # left blank/null and simply unused for job/internship, same pattern as
+    # education_requirement/experience_requirement already being optional,
+    # not-always-applicable fields on this one model. Deliberately kept here
+    # rather than on a separate model: an experience opportunity IS an
+    # Opportunity (Option A from the Phase 2.8 brief), not a parallel
+    # product — see ARCHITECTURE.md's "Experience Opportunities".
+    expected_outcomes = models.TextField(
+        blank=True, help_text="What should the student be able to do or show afterward?"
+    )
+    duration_weeks = models.PositiveIntegerField(null=True, blank=True)
+    weekly_hours_estimate = models.PositiveIntegerField(null=True, blank=True)
+    start_date = models.DateField(null=True, blank=True)
+    end_date = models.DateField(null=True, blank=True)
 
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT)
 
@@ -187,6 +214,8 @@ class Opportunity(models.Model):
                 raise ValidationError(
                     {"compensation_max": "Maximum compensation cannot be below the minimum."}
                 )
+        if self.start_date and self.end_date and self.end_date < self.start_date:
+            raise ValidationError({"end_date": "End date cannot be before the start date."})
 
     @property
     def is_expired(self):
@@ -210,7 +239,7 @@ class Opportunity(models.Model):
             and not self.location.strip()
         ):
             missing.append("Location is required unless the opportunity is fully remote.")
-        if not self.employment_type:
+        if self.opportunity_type != self.OpportunityType.EXPERIENCE and not self.employment_type:
             missing.append("Employment type is required.")
         if self.application_deadline and self.application_deadline < date.today():
             missing.append("Application deadline is in the past.")

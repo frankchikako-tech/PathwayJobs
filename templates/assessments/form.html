@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{% if assessment %}Edit Assessment{% else %}Create Assessment{% endif %} — PathwayJobs{% endblock %}
+{% block content %}
+<div class="card" style="max-width: 720px;">
+    <h1 class="section-title">{% if assessment %}Edit Assessment{% else %}Create Assessment{% endif %}</h1>
+    <p style="color:#777; font-size:0.9rem;">Optional — an opportunity works exactly the same with or without an assessment.</p>
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% for field in form %}
+            <div class="form-field">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+                {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+            </div>
+        {% endfor %}
+        {% if form.non_field_errors %}
+            <ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>
+        {% endif %}
+        <button type="submit" class="btn">Save</button>
+        <a class="btn" style="text-decoration:none;" href="{% if assessment %}{% url 'assessment-manage' opportunity.pk %}{% else %}{% url 'opportunity-list' %}{% endif %}">Cancel</a>
+    </form>
+</div>
+{% endblock %}

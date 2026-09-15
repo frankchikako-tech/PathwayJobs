@@ -44,10 +44,22 @@ class OpportunityForm(forms.ModelForm):
             "pay_period",
             "application_deadline",
             "openings",
+            "expected_outcomes",
+            "duration_weeks",
+            "weekly_hours_estimate",
+            "start_date",
+            "end_date",
         ]
         widgets = {
             "description": forms.Textarea(attrs={"rows": 6}),
+            "expected_outcomes": forms.Textarea(attrs={"rows": 3}),
             "application_deadline": forms.DateInput(attrs={"type": "date"}),
+            "start_date": forms.DateInput(attrs={"type": "date"}),
+            "end_date": forms.DateInput(attrs={"type": "date"}),
+        }
+        help_texts = {
+            "openings": "For a Real-World Experience opportunity, this is the number of "
+            "places available and is enforced when accepting applicants.",
         }
 
     def __init__(self, *args, **kwargs):

@@ -10,6 +10,49 @@
         &middot; Submitted {{ application.submitted_at|date:"M j, Y" }}
     </p>
 
+    {% if is_employer_view and assessment %}
+        <h2 class="section-title">Assessment</h2>
+        {% if assessment_attempt %}
+            <p>
+                <strong>{{ assessment_attempt.assessment.title }}</strong>
+                &middot; <span class="status-badge">{{ assessment_attempt.display_status }}</span>
+                {% if assessment_attempt.graded_at %}
+                    &middot; {{ assessment_attempt.score }} / {{ assessment_attempt.max_score }}
+                    {% if assessment_attempt.percentage is not None %}({{ assessment_attempt.percentage }}%){% endif %}
+                {% endif %}
+            </p>
+            <p><a class="btn" href="{% url 'application-assessment-result' opportunity.pk application.pk %}">View Assessment Result</a></p>
+        {% else %}
+            <p style="color:#777; font-size:0.85rem;">This candidate has not completed the assessment.</p>
+        {% endif %}
+    {% endif %}
+
+    {% if application.opportunity.opportunity_type == "experience" %}
+        <h2 class="section-title">Real-World Experience</h2>
+        {% if experience_participation %}
+            <p>
+                <span class="status-badge">{{ experience_participation.get_status_display }}</span>
+                {% if experience_participation.completed_at %}&middot; Completed {{ experience_participation.completed_at|date:"M j, Y" }}{% endif %}
+            </p>
+            {% if is_employer_view %}
+                <p><a class="btn" href="{% url 'experience-participation-detail' opportunity.pk experience_participation.pk %}">Manage Participation</a></p>
+            {% else %}
+                <p><a class="btn" href="{% url 'my-experience-detail' experience_participation.pk %}">View My Experience</a></p>
+            {% endif %}
+        {% elif is_employer_view %}
+            {% if can_accept_into_experience %}
+                <form method="post" action="{% url 'application-accept-experience' opportunity.pk application.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn">Accept into Experience</button>
+                </form>
+            {% else %}
+                <p style="color:#777; font-size:0.85rem;">This applicant cannot currently be accepted (rejected/withdrawn applications, or a full experience, cannot be accepted).</p>
+            {% endif %}
+        {% else %}
+            <p style="color:#777; font-size:0.85rem;">You have not been accepted into this experience yet.</p>
+        {% endif %}
+    {% endif %}
+
     {% if is_employer_view %}
         <h2 class="section-title">Candidate</h2>
         {% if candidate_profile %}
@@ -96,6 +139,10 @@
 
     {% if application.resume %}
         <p><a class="btn" href="{% url 'application-resume' application.pk %}">Download resume</a></p>
+    {% endif %}
+
+    {% if not is_employer_view and assessment %}
+        <p><a class="btn" href="{% url 'assessment-detail' application.opportunity_id %}">Skills Assessment</a></p>
     {% endif %}
 
     {% if not is_employer_view and can_withdraw %}

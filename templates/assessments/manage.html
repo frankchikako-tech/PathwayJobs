@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Assessment — {{ opportunity.title }} — PathwayJobs{% endblock %}
+{% block content %}
+
+<p><a href="{% url 'opportunity-list' %}">&larr; My Opportunities</a></p>
+<h1>Assessment — {{ opportunity.title }}</h1>
+
+{% if not assessment %}
+<div class="card empty-state">
+    <p>No assessment has been added to this opportunity yet.</p>
+    <p>Give candidates a reliable way to show what they can do — attach an optional skills assessment.</p>
+    <p><a class="btn" href="{% url 'assessment-form' opportunity.pk %}">Create Assessment</a></p>
+</div>
+{% else %}
+<div class="card">
+    <p>
+        <span class="status-badge status-{{ assessment.status }}">{{ assessment.get_status_display }}</span>
+        &middot; {{ questions|length }} question{{ questions|length|pluralize }}
+        &middot; {{ assessment.total_points }} point{{ assessment.total_points|pluralize }}
+        &middot; {{ assessment.attempts.count }} candidate{{ assessment.attempts.count|pluralize }} completed
+    </p>
+    <h2 class="section-title">{{ assessment.title }}</h2>
+    {% if assessment.instructions %}<p style="white-space: pre-wrap;">{{ assessment.instructions }}</p>{% endif %}
+    {% if assessment.passing_score %}<p>Passing score: {{ assessment.passing_score }}%</p>{% endif %}
+    {% if assessment.skills.all %}
+        <p>Demonstrates: {% for s in assessment.skills.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+    {% endif %}
+
+    {% if assessment.has_attempts %}
+        <p style="color:#777; font-size:0.85rem;">This assessment has at least one candidate attempt, so questions are locked to protect historical results. You can still edit the title, instructions, passing score, and skills.</p>
+    {% endif %}
+
+    <div class="quick-actions">
+        <a class="btn" href="{% url 'assessment-form' opportunity.pk %}">Edit Assessment</a>
+        {% if not assessment.has_attempts %}
+            <a class="btn" href="{% url 'assessment-question-add' opportunity.pk %}">Add Question</a>
+        {% endif %}
+        {% if assessment.status == "draft" %}
+            <form method="post" action="{% url 'assessment-action' opportunity.pk 'activate' %}" class="inline-form">
+                {% csrf_token %}<button class="btn" type="submit">Activate</button>
+            </form>
+        {% elif assessment.status == "active" %}
+            <form method="post" action="{% url 'assessment-action' opportunity.pk 'deactivate' %}" class="inline-form">
+                {% csrf_token %}<button class="btn" type="submit">Deactivate</button>
+            </form>
+        {% elif assessment.status == "inactive" %}
+            <form method="post" action="{% url 'assessment-action' opportunity.pk 'activate' %}" class="inline-form">
+                {% csrf_token %}<button class="btn" type="submit">Reactivate</button>
+            </form>
+        {% endif %}
+    </div>
+
+    {% if missing_for_activation %}
+        <div class="message message-error" style="margin-top:1rem;">
+            <strong>Not ready to activate yet:</strong>
+            <ul style="margin:0.4rem 0 0; padding-left:1.2rem;">
+                {% for reason in missing_for_activation %}<li>{{ reason }}</li>{% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+</div>
+
+<div class="card" style="overflow-x:auto;">
+    <h2 class="section-title">Questions</h2>
+    {% if questions %}
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th scope="col">#</th>
+                <th scope="col">Question</th>
+                <th scope="col">Type</th>
+                <th scope="col">Points</th>
+                <th scope="col">Required</th>
+                <th scope="col">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for question in questions %}
+            <tr>
+                <td>{{ forloop.counter }}</td>
+                <td>{{ question.text|truncatechars:80 }}</td>
+                <td>{{ question.get_question_type_display }}</td>
+                <td>{{ question.points }}</td>
+                <td>{% if question.required %}Yes{% else %}No{% endif %}</td>
+                <td>
+                    <div class="quick-actions">
+                        {% if not assessment.has_attempts %}
+                            <a class="btn" style="text-decoration:none;" href="{% url 'assessment-question-edit' opportunity.pk question.pk %}">Edit</a>
+                            <form method="post" action="{% url 'assessment-question-move' opportunity.pk question.pk 'up' %}" class="inline-form">
+                                {% csrf_token %}<button class="btn" type="submit">Up</button>
+                            </form>
+                            <form method="post" action="{% url 'assessment-question-move' opportunity.pk question.pk 'down' %}" class="inline-form">
+                                {% csrf_token %}<button class="btn" type="submit">Down</button>
+                            </form>
+                            <form method="post" action="{% url 'assessment-question-delete' opportunity.pk question.pk %}" class="inline-form">
+                                {% csrf_token %}<button class="btn" type="submit">Delete</button>
+                            </form>
+                        {% else %}
+                            <span style="color:#777; font-size:0.85rem;">Locked</span>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="color:#777;">No questions yet.</p>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

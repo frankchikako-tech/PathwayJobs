@@ -39,6 +39,8 @@ INSTALLED_APPS = [
     "opportunities",
     "applications",
     "students",
+    "assessments",
+    "experiences",
 ]
 
 MIDDLEWARE = [

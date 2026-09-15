@@ -13,6 +13,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
 
 from applications.models import Application
+from assessments.models import Assessment
 from employers.models import Employer
 from employers.web_views import EmployerRoleRequiredMixin
 
@@ -131,8 +132,11 @@ class OpportunityPreviewView(EmployerRoleRequiredMixin, View):
     def get(self, request, pk):
         employer = _require_employer(request)
         opportunity = get_object_or_404(Opportunity, pk=pk, employer=employer)
+        assessment = getattr(opportunity, "assessment", None)
         return render(
-            request, "opportunities/detail.html", {"opportunity": opportunity, "is_preview": True}
+            request,
+            "opportunities/detail.html",
+            {"opportunity": opportunity, "is_preview": True, "assessment": assessment},
         )
 
 
@@ -209,6 +213,9 @@ class PublicOpportunityDetailView(View):
             existing_application = Application.objects.filter(
                 opportunity=opportunity, student=request.user
             ).first()
+        assessment = getattr(opportunity, "assessment", None)
+        if assessment is not None and assessment.status != Assessment.Status.ACTIVE:
+            assessment = None
         return render(
             request,
             "opportunities/detail.html",
@@ -216,5 +223,6 @@ class PublicOpportunityDetailView(View):
                 "opportunity": opportunity,
                 "is_preview": False,
                 "existing_application": existing_application,
+                "assessment": assessment,
             },
         )

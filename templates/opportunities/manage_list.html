@@ -43,6 +43,10 @@
                         {% endif %}
                         <a class="btn" style="text-decoration:none;" href="{% url 'opportunity-preview' opportunity.pk %}">Preview</a>
                         <a class="btn" style="text-decoration:none;" href="{% url 'opportunity-applicants' opportunity.pk %}">View Applicants</a>
+                        <a class="btn" style="text-decoration:none;" href="{% url 'assessment-manage' opportunity.pk %}">Assessment</a>
+                        {% if opportunity.opportunity_type == "experience" %}
+                            <a class="btn" style="text-decoration:none;" href="{% url 'experience-manage' opportunity.pk %}">Manage Experience</a>
+                        {% endif %}
 
                         {% if opportunity.status == "draft" %}
                             <form method="post" action="{% url 'opportunity-action' opportunity.pk 'publish' %}" class="inline-form">

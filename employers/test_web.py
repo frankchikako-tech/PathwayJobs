@@ -174,4 +174,8 @@ class TestDashboardEmptyState:
         response = client.get(reverse("dashboard"))
         assert response.status_code == 200
         assert b"No activity yet" in response.content
-        assert b"Coming soon" in response.content
+        # No disabled/"Coming soon" quick action remains as of Phase 2.8 —
+        # "Create Training Program" (the last placeholder) became the real
+        # "Create Experience Opportunity" action once real-world experience
+        # opportunities shipped; see employers/web_views.py::DashboardView.
+        assert b"Create Experience Opportunity" in response.content

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Experience — {{ opportunity.title }} — PathwayJobs{% endblock %}
+{% block content %}
+
+<p><a href="{% url 'opportunity-list' %}">&larr; My Opportunities</a></p>
+<h1>Real-World Experience — {{ opportunity.title }}</h1>
+<p>{{ places_taken }} of {{ opportunity.openings }} place{{ opportunity.openings|pluralize }} filled.</p>
+
+<div class="card">
+    <h2 class="section-title">Tasks</h2>
+    {% if tasks %}
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">Title</th>
+                    <th scope="col">Required</th>
+                    <th scope="col">Due</th>
+                    <th scope="col">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for task in tasks %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>{{ task.title }}</td>
+                    <td>{% if task.required %}Yes{% else %}No{% endif %}</td>
+                    <td>{{ task.due_date|date:"M j, Y"|default:"—" }}</td>
+                    <td>
+                        <div class="quick-actions">
+                            <a class="btn" style="text-decoration:none;" href="{% url 'experience-task-edit' opportunity.pk task.pk %}">Edit</a>
+                            <form method="post" action="{% url 'experience-task-move' opportunity.pk task.pk 'up' %}" class="inline-form">
+                                {% csrf_token %}<button class="btn" type="submit">Up</button>
+                            </form>
+                            <form method="post" action="{% url 'experience-task-move' opportunity.pk task.pk 'down' %}" class="inline-form">
+                                {% csrf_token %}<button class="btn" type="submit">Down</button>
+                            </form>
+                            <form method="post" action="{% url 'experience-task-delete' opportunity.pk task.pk %}" class="inline-form">
+                                {% csrf_token %}<button class="btn" type="submit">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p style="color:#777;">No tasks yet.</p>
+    {% endif %}
+    <p><a class="btn" href="{% url 'experience-task-add' opportunity.pk %}">Add Task</a></p>
+</div>
+
+<div class="card">
+    <h2 class="section-title">Pending applicants</h2>
+    {% if pending_applications %}
+        <table class="data-table">
+            <thead><tr><th scope="col">Candidate</th><th scope="col">Applied</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+            <tbody>
+                {% for application in pending_applications %}
+                <tr>
+                    <td>{{ application.student.username }}</td>
+                    <td>{{ application.submitted_at|date:"M j, Y" }}</td>
+                    <td><span class="status-badge status-{{ application.status }}">{{ application.get_status_display }}</span></td>
+                    <td><a class="btn" style="text-decoration:none;" href="{% url 'application-candidate-detail' opportunity.pk application.pk %}">Review</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p style="color:#777;">No pending applicants right now.</p>
+    {% endif %}
+</div>
+
+<div class="card">
+    <h2 class="section-title">Participants</h2>
+    {% if participants %}
+        <table class="data-table">
+            <thead><tr><th scope="col">Student</th><th scope="col">Status</th><th scope="col">Accepted</th><th scope="col">Actions</th></tr></thead>
+            <tbody>
+                {% for participation in participants %}
+                <tr>
+                    <td>{{ participation.student.username }}</td>
+                    <td><span class="status-badge">{{ participation.get_status_display }}</span></td>
+                    <td>{{ participation.accepted_at|date:"M j, Y" }}</td>
+                    <td><a class="btn" style="text-decoration:none;" href="{% url 'experience-participation-detail' opportunity.pk participation.pk %}">Manage</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <div class="empty-state">
+            <p>No one has been accepted yet.</p>
+            <p>Accept an applicant from their candidate page to get started.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

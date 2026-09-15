@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ task.title }} — PathwayJobs{% endblock %}
+{% block content %}
+<p><a href="{% url 'my-experience-detail' participation.pk %}">&larr; Back to experience</a></p>
+
+<div class="card" style="max-width: 720px;">
+    <h1>{{ task.title }}</h1>
+    {% if task.description %}<p>{{ task.description }}</p>{% endif %}
+    {% if task.instructions %}<p style="white-space: pre-wrap;">{{ task.instructions }}</p>{% endif %}
+    {% if task.due_date %}<p style="color:#777;">Due {{ task.due_date|date:"M j, Y" }}</p>{% endif %}
+
+    {% if existing and existing.is_submitted %}
+        <div class="message message-success" style="margin-bottom:1rem;">
+            You already submitted this task{% if existing.reviewed %} and it has been reviewed{% endif %}. You can update it below.
+        </div>
+    {% endif %}
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% for field in form %}
+            <div class="form-field">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+            </div>
+        {% endfor %}
+        {% if form.non_field_errors %}
+            <ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>
+        {% endif %}
+        <button type="submit" name="action" value="draft" class="btn">Save Draft</button>
+        <button type="submit" name="action" value="submit" class="btn">Submit Task</button>
+    </form>
+</div>
+{% endblock %}

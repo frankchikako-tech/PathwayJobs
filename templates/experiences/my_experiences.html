@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}My Experiences — PathwayJobs{% endblock %}
+{% block content %}
+<h1>My Experiences</h1>
+
+{% if participations %}
+<div class="card" style="overflow-x:auto;">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th scope="col">Experience</th>
+                <th scope="col">Organization</th>
+                <th scope="col">Status</th>
+                <th scope="col">Accepted</th>
+                <th scope="col"></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for participation in participations %}
+            <tr>
+                <td>{{ participation.opportunity.title }}</td>
+                <td>{{ participation.opportunity.employer.name }}</td>
+                <td><span class="status-badge">{{ participation.get_status_display }}</span></td>
+                <td>{{ participation.accepted_at|date:"M j, Y" }}</td>
+                <td><a class="btn" style="text-decoration:none;" href="{% url 'my-experience-detail' participation.pk %}">View</a></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="card empty-state">
+    <p>No experiences yet.</p>
+    <p><a class="btn" href="{% url 'opportunity-browse' %}?type=experience">Find real-world experience opportunities</a></p>
+</div>
+{% endif %}
+{% endblock %}

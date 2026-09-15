@@ -95,4 +95,59 @@
     {% endif %}
 </section>
 
+<section class="card" aria-labelledby="evidence-heading">
+    <h2 id="evidence-heading" class="section-title">Assessment evidence</h2>
+    {% if assessment_evidence %}
+        <table class="data-table">
+            <thead>
+                <tr><th scope="col">Assessment</th><th scope="col">Skills</th><th scope="col">Opportunity</th><th scope="col">Score</th><th scope="col">Completed</th></tr>
+            </thead>
+            <tbody>
+                {% for attempt in assessment_evidence %}
+                    <tr>
+                        <td>{{ attempt.assessment.title }}</td>
+                        <td>{% for s in attempt.assessment.skills.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
+                        <td>{{ attempt.assessment.opportunity.title }}</td>
+                        <td>
+                            {{ attempt.score }} / {{ attempt.max_score }}
+                            {% if attempt.percentage is not None %}({{ attempt.percentage }}%){% endif %}
+                            {% if attempt.passed is not None %} &middot; {% if attempt.passed %}Passed{% else %}Not Passed{% endif %}{% endif %}
+                        </td>
+                        <td>{{ attempt.graded_at|date:"M Y" }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <p style="color:#777; font-size:0.8rem; margin-top:0.5rem;">Assessment results are evidence from the specific employer who created them — not a platform-wide verification.</p>
+    {% else %}
+        <p style="color:#777;">No completed assessments yet. Apply to an opportunity with an assessment to start building evidence of your skills.</p>
+    {% endif %}
+</section>
+
+<section class="card" aria-labelledby="experience-evidence-heading">
+    <h2 id="experience-evidence-heading" class="section-title">Experience evidence</h2>
+    {% if completed_experiences %}
+        <table class="data-table">
+            <thead>
+                <tr><th scope="col">Experience</th><th scope="col">Organization</th><th scope="col">Skills</th><th scope="col">Tasks completed</th><th scope="col">Completed</th></tr>
+            </thead>
+            <tbody>
+                {% for participation in completed_experiences %}
+                    <tr>
+                        <td><a href="{% url 'my-experience-detail' participation.pk %}">{{ participation.opportunity.title }}</a></td>
+                        <td>{{ participation.opportunity.employer.name }}</td>
+                        <td>{% for s in participation.demonstrated_skills %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
+                        <td>{% with progress=participation.progress %}{{ progress.0 }} / {{ progress.1 }}{% endwith %}</td>
+                        <td>{{ participation.completed_at|date:"M Y" }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <p style="color:#777; font-size:0.8rem; margin-top:0.5rem;">Experience records are evidence from the specific employer who provided them — not a platform-wide certification.</p>
+    {% else %}
+        <p style="color:#777;">No completed experiences yet. Apply to a real-world experience opportunity to start building evidence of what you can do.</p>
+    {% endif %}
+    <p style="margin-top:0.75rem;"><a class="btn" href="{% url 'my-experiences' %}">View all my experiences</a></p>
+</section>
+
 {% endblock %}

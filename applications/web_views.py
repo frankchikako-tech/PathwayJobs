@@ -15,9 +15,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
 
 from accounts.models import User
+from assessments.models import Assessment, AssessmentAttempt
 from core.mixins import RoleRequiredMixin
 from core.models import AuditLog
 from employers.web_views import EmployerRoleRequiredMixin
+from experiences.services import acceptance_eligibility_reasons
 from opportunities.models import Opportunity
 from students.models import StudentProfile
 
@@ -154,6 +156,10 @@ class MyApplicationDetailView(StudentRoleRequiredMixin, View):
         can_withdraw = Application.Status.WITHDRAWN in ALLOWED_TRANSITIONS.get(
             application.status, set()
         )
+        assessment = getattr(application.opportunity, "assessment", None)
+        if assessment is not None and assessment.status != Assessment.Status.ACTIVE:
+            assessment = None
+        experience_participation = getattr(application, "experience_participation", None)
         return render(
             request,
             "applications/application_detail.html",
@@ -162,6 +168,8 @@ class MyApplicationDetailView(StudentRoleRequiredMixin, View):
                 "timeline": timeline,
                 "is_employer_view": False,
                 "can_withdraw": can_withdraw,
+                "assessment": assessment,
+                "experience_participation": experience_participation,
             },
         )
 
@@ -282,6 +290,20 @@ class EmployerApplicationDetailView(EmployerRoleRequiredMixin, View):
             .first()
         )
 
+        assessment = getattr(opportunity, "assessment", None)
+        assessment_attempt = (
+            AssessmentAttempt.objects.filter(application=application)
+            .select_related("assessment")
+            .first()
+        )
+
+        experience_participation = getattr(application, "experience_participation", None)
+        can_accept_into_experience = (
+            opportunity.opportunity_type == Opportunity.OpportunityType.EXPERIENCE
+            and experience_participation is None
+            and not acceptance_eligibility_reasons(application)
+        )
+
         return render(
             request,
             "applications/application_detail.html",
@@ -294,6 +316,10 @@ class EmployerApplicationDetailView(EmployerRoleRequiredMixin, View):
                 "notes": application.notes.select_related("author"),
                 "available_actions": _available_employer_actions(application),
                 "candidate_profile": candidate_profile,
+                "assessment": assessment,
+                "assessment_attempt": assessment_attempt,
+                "experience_participation": experience_participation,
+                "can_accept_into_experience": can_accept_into_experience,
             },
         )
 

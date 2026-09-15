@@ -1,6 +1,6 @@
 # API Reference
 
-Documents only endpoints that actually exist as of Milestone 2.6. Base path for everything below is the app's root URL (e.g. `http://127.0.0.1:8000`). This is the JSON API only — a separate, session-authenticated server-rendered web UI exists at the equivalent non-`/api/` paths (e.g. `/opportunities/`, `/find-opportunities/`, `/applications/`, `/profile/`, `/students/<username>/`, `/talent/`, `/talent/saved/`); see [ARCHITECTURE.md](ARCHITECTURE.md).
+Documents only endpoints that actually exist as of Milestone 2.8. Base path for everything below is the app's root URL (e.g. `http://127.0.0.1:8000`). This is the JSON API only — a separate, session-authenticated server-rendered web UI exists at the equivalent non-`/api/` paths (e.g. `/opportunities/`, `/find-opportunities/`, `/applications/`, `/profile/`, `/students/<username>/`, `/talent/`, `/talent/saved/`, `/opportunities/<id>/assessment/`, `/opportunities/<id>/experience/`, `/experiences/`); see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 Authentication: `Authorization: Token <token>` header, obtained from register/login. All endpoints below except register/login require authentication.
 
@@ -202,6 +202,105 @@ Employer-role only. `200 OK` (`{"saved": false}`) whether or not the candidate w
 
 Employer-role only. Paginated list of the caller's own saved candidates only (ownership is the queryset: `SavedCandidate.objects.filter(employer=<caller's own Employer>)`), most-recently-saved first, using the same `TalentCardSerializer` as discovery. Same `400 Bad Request` no-company-profile guard.
 
+## Opportunity Assessments (`/api/employers/me/opportunities/<id>/assessment/...`, `/api/opportunities/<id>/assessment/...`, Milestone 2.7)
+
+A fourth, separate authorization path over related data — see ARCHITECTURE.md's "Opportunity Assessments". Employer endpoints are ownership-scoped through the opportunity (`404`, not `403`, for another employer's opportunity, same pattern as every other employer-scoped endpoint). Student endpoints require an existing `Application` to that opportunity (`404` without one — the same "has a recruitment relationship" gate `candidate_profile` uses).
+
+### `GET` / `POST` / `PATCH /api/employers/me/opportunities/<id>/assessment/`
+
+Employer-role only, ownership-scoped. `GET` retrieves the opportunity's assessment (`404` if none exists). `POST` creates it (`400 Bad Request` if one already exists — one assessment per opportunity). `PATCH` edits title/instructions/passing_score/skills — always allowed, even once attempts exist (see below). `status` is always read-only here; it only changes through the action endpoint. Response includes `question_count`, `total_points`, `has_attempts`, and `missing_requirements_for_activation` (empty list once it can be activated).
+
+### `POST /api/employers/me/opportunities/<id>/assessment/action/<action>/`
+
+Employer-role only, ownership-scoped. `action` is `activate` or `deactivate`.
+
+- `200 OK` with the updated assessment on a valid transition.
+- `400 Bad Request` with `{"detail": "Cannot activate yet.", "missing_requirements": [...]}` if `activate` is attempted with no questions.
+- `409 Conflict` if the transition isn't allowed from the current status (`draft → active`, `active → inactive`, `inactive → active`).
+
+### `GET` / `POST /api/employers/me/opportunities/<id>/assessment/questions/`, `GET`/`PATCH`/`DELETE .../questions/<q_id>/`
+
+Employer-role only, ownership-scoped. Includes `correct_keys` — this is the owner-facing serializer; never reused on any student-facing endpoint. `400 Bad Request` for invalid `options`/`correct_keys` (fewer than two options, a `correct_keys` entry with no matching option, more than one correct key for `multiple_choice`, etc.). **`409 Conflict` on create/update/delete once the assessment has any attempt at all** (`has_attempts=true`) — question content and scoring are frozen at that point; see ARCHITECTURE.md's "Historical Integrity" note for why this is a narrower guard than it looks (already-graded results are safe regardless, by construction).
+
+### `POST /api/employers/me/opportunities/<id>/assessment/questions/<q_id>/move/`
+
+Employer-role only, ownership-scoped, same `409` freeze rule as above. Body: `{"direction": "up"|"down"}`. Swaps `order` with the adjacent question.
+
+### `GET /api/employers/me/opportunities/<id>/applicants/<app_id>/assessment/`
+
+Employer-role only, scoped through both the caller's own opportunity and that specific application (`404` for another employer's opportunity, or an application that isn't actually on it). Returns the full attempt: `status`, `display_status`, `score`/`max_score`/`percentage`/`passed` (all `null` until fully graded), and every `responses` entry (question text/type/points, the student's answer, `points_awarded`, `review_status`, `reviewer_feedback`). `404 Not Found` if the candidate hasn't started the assessment yet.
+
+### `POST /api/employers/me/opportunities/<id>/applicants/<app_id>/assessment/responses/<resp_id>/review/`
+
+Employer-role only, same scoping. Body: `{"points_awarded": <int>, "feedback": "..."}`. `points_awarded` is bounds-checked server-side against the question's own point value regardless of what's submitted. `409 Conflict` if the response is auto-graded (nothing to review) or the attempt hasn't been submitted yet.
+
+### `GET /api/opportunities/<id>/assessment/`
+
+Student-role only, requires an existing application to that opportunity (`404` without one, or if no `active` assessment exists). Returns assessment metadata (`title`, `instructions`, `passing_score`, `skills`, `question_count`, `total_points`) plus `attempt` (`null` if not started). **`questions` is populated only while the caller's own attempt is `in_progress`** — before starting or after submitting, it's an empty list; this is deliberate, not a caching gap. The question serializer used here has no `correct_keys` field at all — structurally absent, not filtered out.
+
+### `POST /api/opportunities/<id>/assessment/start/`
+
+Student-role only, same application requirement. Creates the attempt, or returns the existing one if already `in_progress` (safe to call again after navigating away). `400 Bad Request` if the assessment isn't currently active, the application was withdrawn, or it belongs to a different student/opportunity. `400 Bad Request` (a different message) if already `submitted` — no retries.
+
+### `POST /api/opportunities/<id>/assessment/submit/`
+
+Student-role only. Body: `{"responses": [{"question": <id>, "selected_keys": [...]}, {"question": <id>, "text_response": "...", "link_url": "..."}, ...]}` — one entry per answered question, in a single request (there is no separate per-question save endpoint in this phase). Grading for multiple_choice/multiple_select happens here, server-side, from each question's own stored `correct_keys`; **any other field in a response entry (a `score`, `points_awarded`, `passed`, etc.) is silently ignored** — verified by a dedicated test and live testing. `400 Bad Request` with `{"detail": "...", "question_ids": [...]}` if a required question was left unanswered. `409 Conflict` if the attempt was already submitted. Returns the graded (or "Awaiting Review") attempt, same shape as the employer result endpoint.
+
+## Real-World Experience (`/api/employers/me/opportunities/<id>/experience/...`, `/api/experiences/...`, Milestone 2.8)
+
+A real-world experience opportunity is created and discovered through the *existing* Opportunities endpoints above (`opportunity_type=experience`) — nothing new exists there. The endpoints below cover what's new: accepting an applicant into the experience, managing its shared task list, and the student's participation/submission flow.
+
+### `POST /api/employers/me/opportunities/<id>/applicants/<app_id>/accept-experience/`
+
+Employer-role only, ownership-scoped through the opportunity (`404` for another employer's opportunity/application, same as every other applicant-management endpoint). Creates an `ExperienceParticipation`.
+
+- `201 Created` with the new participation.
+- `400 Bad Request` with `{"detail": [...]}` if the opportunity isn't an `experience` type, the application is rejected/withdrawn, or it was already accepted.
+- `409 Conflict` if the experience's `openings` capacity is already filled — **never silently overbooked**; see ARCHITECTURE.md's "Experience Opportunities" for the capacity-check mechanism (and its honest SQLite-vs-Postgres caveat).
+
+### `GET` / `POST /api/employers/me/opportunities/<id>/experience/tasks/`, `GET`/`PATCH`/`DELETE .../tasks/<task_id>/`, `POST .../tasks/<task_id>/move/`
+
+Employer-role only, ownership-scoped. Same shape/semantics as the assessment question endpoints (`skill_names` write-only, `skills` read-only, `move` body `{"direction": "up"|"down"}`). **`409 Conflict` on create/update/delete/move once any submission exists anywhere among the opportunity's tasks** — a looser freeze trigger than assessment questions ("once submitted work exists," not "once anyone has started"); see ARCHITECTURE.md.
+
+### `GET /api/employers/me/opportunities/<id>/experience/participants/`
+
+Employer-role only, ownership-scoped. Every participant for this opportunity — status, tasks, each one's submission (if any), and real, server-computed `progress` (`{"submitted": n, "total": n, "percent": n_or_null}`).
+
+### `GET /api/employers/me/opportunities/<id>/experience/participants/<participation_id>/`
+
+Employer-role only, ownership-scoped (`404` for another employer's opportunity or an unrelated participation). Same shape as the list, one participant.
+
+### `POST /api/employers/me/opportunities/<id>/experience/participants/<participation_id>/action/<action>/`
+
+Employer-role only, ownership-scoped. `action` is `start`, `complete`, or `cancel` — `withdraw` is deliberately not offered here, it's student-only (see below), same split as `Application`'s withdraw/employer-actions.
+
+- `200 OK` with the updated participation on a valid transition.
+- `409 Conflict` if the transition isn't allowed from the current status (`accepted → in_progress|withdrawn|cancelled`, `in_progress → completed|withdrawn|cancelled`).
+
+### `POST /api/employers/me/opportunities/<id>/experience/participants/<participation_id>/submissions/<submission_id>/review/`
+
+Employer-role only, same scoping. Marks a submission `reviewed` (with `reviewed_by`/`reviewed_at`) — **no score/rating field exists to set**; that's Phase 2.9.
+
+### `GET /api/experiences/`
+
+Student-role only. The caller's own participations only (ownership is the queryset), every status.
+
+### `GET /api/experiences/<participation_id>/`
+
+Student-role only, scoped to the caller's own participations — another student's participation ID returns `404 Not Found`, same "never confirm it exists" pattern used everywhere else.
+
+### `POST /api/experiences/<participation_id>/withdraw/`
+
+Student-role only, same ownership scoping. `409 Conflict` if not currently `accepted`/`in_progress`.
+
+### `POST /api/experiences/<participation_id>/tasks/<task_id>/draft/`
+
+Student-role only, scoped to the caller's own participation and a task actually belonging to that opportunity (`404` otherwise). Saves `text_response`/`link_url` without marking the task submitted — `409 Conflict` if the participation isn't currently `in_progress`.
+
+### `POST /api/experiences/<participation_id>/tasks/<task_id>/submit/`
+
+Student-role only, same scoping. Marks the submission final (`is_submitted=True`, `submitted_at` set). `400 Bad Request` if both `text_response` and `link_url` are blank. `409 Conflict` if the participation isn't `in_progress`. **Any other field in the body (`reviewed`, `points_awarded`, a status field, etc.) is silently ignored** — verified by a dedicated test and live testing.
+
 ## Not Yet Implemented
 
-Training programs, assessments, evaluations, AI/ML-assisted matching or candidate ranking, messaging/notifications, and the broader admin/analytics endpoints described in the Phase 2 roadmap do not exist yet — do not write client code against them until they appear here.
+Employer evaluation/ratings of experience work, structured training programs/modules, evaluations, AI/ML-assisted grading/matching or candidate ranking, timed or multi-attempt assessments, file-upload task submissions, messaging/notifications, and the broader admin/analytics endpoints described in the Phase 2 roadmap do not exist yet — do not write client code against them until they appear here.

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}{{ opportunity.title }} — {% if is_employer_view %}{{ participation.student.username }}{% else %}My Experience{% endif %} — PathwayJobs{% endblock %}
+{% block content %}
+
+{% if is_employer_view %}
+    <p><a href="{% url 'experience-manage' opportunity.pk %}">&larr; Back to experience</a></p>
+{% else %}
+    <p><a href="{% url 'my-experiences' %}">&larr; My Experiences</a></p>
+{% endif %}
+
+<article class="card">
+    <p style="margin:0 0 0.25rem; color:#555;">{{ opportunity.employer.name }}</p>
+    <h1 style="margin:0 0 0.5rem;">{{ opportunity.title }}</h1>
+    <p>
+        <span class="status-badge">{{ participation.get_status_display }}</span>
+        {% if is_employer_view %}&middot; {{ participation.student.username }}{% endif %}
+        &middot; Accepted {{ participation.accepted_at|date:"M j, Y" }}
+        {% if participation.started_at %} &middot; Started {{ participation.started_at|date:"M j, Y" }}{% endif %}
+        {% if participation.completed_at %} &middot; Completed {{ participation.completed_at|date:"M j, Y" }}{% endif %}
+    </p>
+
+    {% if progress_total %}
+        <h2 class="section-title">Progress: {{ progress_submitted }} of {{ progress_total }} required task{{ progress_total|pluralize }} submitted ({{ progress_percent }}%)</h2>
+        <div class="progress-track" role="progressbar" aria-valuenow="{{ progress_percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="Task progress">
+            <div class="progress-fill" style="width: {{ progress_percent }}%;"></div>
+        </div>
+    {% else %}
+        <p style="color:#777;">No required tasks assigned yet.</p>
+    {% endif %}
+
+    {% if is_employer_view %}
+        <div class="quick-actions" style="margin-top:1rem;">
+            {% if participation.status == "accepted" %}
+                <form method="post" action="{% url 'experience-participation-action' opportunity.pk participation.pk 'start' %}" class="inline-form">
+                    {% csrf_token %}<button class="btn" type="submit">Start Participation</button>
+                </form>
+                <form method="post" action="{% url 'experience-participation-action' opportunity.pk participation.pk 'cancel' %}" class="inline-form">
+                    {% csrf_token %}<button class="btn" type="submit">Cancel</button>
+                </form>
+            {% elif participation.status == "in_progress" %}
+                <form method="post" action="{% url 'experience-participation-action' opportunity.pk participation.pk 'complete' %}" class="inline-form">
+                    {% csrf_token %}<button class="btn" type="submit">Mark Completed</button>
+                </form>
+                <form method="post" action="{% url 'experience-participation-action' opportunity.pk participation.pk 'cancel' %}" class="inline-form">
+                    {% csrf_token %}<button class="btn" type="submit">Cancel</button>
+                </form>
+            {% endif %}
+        </div>
+    {% elif participation.status == "accepted" or participation.status == "in_progress" %}
+        <div class="quick-actions" style="margin-top:1rem;">
+            <form method="post" action="{% url 'my-experience-withdraw' participation.pk %}" class="inline-form">
+                {% csrf_token %}<button class="btn" type="submit">Withdraw</button>
+            </form>
+        </div>
+    {% endif %}
+
+    <h2 class="section-title">Tasks</h2>
+    {% if task_pairs %}
+        {% for task, submission in task_pairs %}
+        <div class="card" style="background:#f5f6f8;">
+            <p style="margin:0 0 0.35rem;">
+                <strong>{{ task.title }}</strong>
+                {% if not task.required %}<span style="color:#777;">(optional)</span>{% endif %}
+                {% if task.due_date %} &middot; Due {{ task.due_date|date:"M j, Y" }}{% endif %}
+            </p>
+            {% if task.description %}<p style="margin:0 0 0.35rem;">{{ task.description }}</p>{% endif %}
+            {% if task.instructions %}<p style="margin:0 0 0.35rem; white-space: pre-wrap;">{{ task.instructions }}</p>{% endif %}
+            {% if task.skills.all %}<p style="margin:0 0 0.35rem; color:#777; font-size:0.85rem;">{% for s in task.skills.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+
+            {% if submission %}
+                <p style="margin:0.35rem 0;"><span class="status-badge">{% if submission.is_submitted %}Submitted{% else %}In Progress{% endif %}</span>
+                    {% if submission.reviewed %} &middot; Reviewed{% endif %}
+                </p>
+                {% if is_employer_view %}
+                    {% if submission.text_response %}<p style="margin:0; white-space: pre-wrap;">{{ submission.text_response }}</p>{% endif %}
+                    {% if submission.link_url %}<p style="margin:0.35rem 0 0;"><a href="{{ submission.link_url }}">{{ submission.link_url }}</a></p>{% endif %}
+                    {% if submission.is_submitted and not submission.reviewed %}
+                        <form method="post" action="{% url 'experience-submission-review' opportunity.pk participation.pk submission.pk %}" style="margin-top:0.5rem;">
+                            {% csrf_token %}<button class="btn" type="submit">Mark Reviewed</button>
+                        </form>
+                    {% endif %}
+                {% else %}
+                    <p><a class="btn" href="{% url 'experience-task-submit' participation.pk task.pk %}">{% if submission.is_submitted %}View / Update{% else %}Continue{% endif %}</a></p>
+                {% endif %}
+            {% else %}
+                <p style="margin:0.35rem 0; color:#777;">Not started</p>
+                {% if not is_employer_view %}
+                    <p><a class="btn" href="{% url 'experience-task-submit' participation.pk task.pk %}">Start Task</a></p>
+                {% endif %}
+            {% endif %}
+        </div>
+        {% endfor %}
+    {% else %}
+        <p style="color:#777;">No tasks assigned yet.</p>
+    {% endif %}
+</article>
+{% endblock %}

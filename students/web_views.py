@@ -16,7 +16,9 @@ from django.views import View
 
 from accounts.models import User
 from applications.models import Application
+from assessments.models import AssessmentAttempt
 from core.mixins import RoleRequiredMixin
+from experiences.models import ExperienceParticipation
 from opportunities.models import get_or_create_skill
 
 from .forms import StudentProfileForm, StudentSkillForm
@@ -44,6 +46,36 @@ class StudentDashboardView(StudentRoleRequiredMixin, View):
             profile.is_discoverable and profile.visibility == StudentProfile.Visibility.PUBLIC
         )
 
+        # "Assessment Evidence" — graded attempts only (not still-in-progress
+        # or awaiting-review ones, which have no score yet). Deliberately
+        # shown only to the student themselves in this phase, not on their
+        # public/discoverable profile — see ARCHITECTURE.md's "Talent
+        # Profile Integration" for why: an employer-authored assessment
+        # score is evidence for the employer who ran it, not yet a
+        # platform-wide signal other employers should see.
+        assessment_evidence = (
+            AssessmentAttempt.objects.filter(student=request.user, graded_at__isnull=False)
+            .select_related("assessment", "assessment__opportunity")
+            .prefetch_related("assessment__skills")
+            .order_by("-graded_at")
+        )
+
+        # "Experience Evidence" — completed real-world experiences only, same
+        # "student's own dashboard only, never the public profile" rule as
+        # assessment evidence above, and same reasoning: an employer-provided
+        # experience is evidence for that employer, not yet a platform-wide
+        # signal. Never linked to/merged with the self-reported `experiences`
+        # profile section above (student.profile.experiences) — see
+        # ARCHITECTURE.md's "Experience Opportunities".
+        completed_experiences = (
+            ExperienceParticipation.objects.filter(
+                student=request.user, status=ExperienceParticipation.Status.COMPLETED
+            )
+            .select_related("opportunity", "opportunity__employer")
+            .prefetch_related("opportunity__experience_tasks__skills")
+            .order_by("-completed_at")
+        )
+
         suggested_actions = []
         if not profile.headline:
             suggested_actions.append(("Add a professional headline", "profile-edit"))
@@ -69,6 +101,8 @@ class StudentDashboardView(StudentRoleRequiredMixin, View):
             "experience_count": profile.experiences.count(),
             "education_count": profile.education.count(),
             "is_discoverable_now": is_discoverable_now,
+            "assessment_evidence": assessment_evidence,
+            "completed_experiences": completed_experiences,
         }
         return render(request, "students/dashboard.html", context)
 
