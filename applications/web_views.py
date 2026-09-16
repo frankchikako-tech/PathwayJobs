@@ -17,22 +17,30 @@ from django.views import View
 from accounts.models import User
 from assessments.models import Assessment, AssessmentAttempt
 from core.mixins import RoleRequiredMixin
-from core.models import AuditLog
 from employers.web_views import EmployerRoleRequiredMixin
 from experiences.services import acceptance_eligibility_reasons
 from opportunities.models import Opportunity
 from students.models import StudentProfile
 
-from .forms import ApplicationForm, ApplicationNoteForm
-from .models import Application
+from .forms import ApplicationForm, ApplicationNoteForm, JobOfferForm
+from .models import Application, JobOffer
 from .services import (
     ALLOWED_TRANSITIONS,
     EMPLOYER_ACTION_TARGET_STATUS,
     AlreadyAppliedError,
+    DuplicatePendingOfferError,
     InvalidTransitionError,
     NotEligibleToApplyError,
+    OfferNotEligibleError,
+    OfferNotRespondableError,
+    accept_offer,
+    application_timeline,
     create_application,
+    create_offer,
+    current_offer_for,
+    decline_offer,
     transition_application_status,
+    withdraw_offer,
 )
 
 _STATUS_TO_EMPLOYER_ACTION = {v: k for k, v in EMPLOYER_ACTION_TARGET_STATUS.items()}
@@ -59,25 +67,6 @@ class StudentRoleRequiredMixin(RoleRequiredMixin):
 
 def _require_employer(request):
     return getattr(request.user, "employer_profile", None)
-
-
-def _application_timeline(application):
-    """Turns raw AuditLog rows (action="application.<status>") into
-    human-readable (created_at, label) entries for the shared detail
-    template — students shouldn't have to decode "application.under_review"
-    themselves."""
-    entries = AuditLog.objects.filter(
-        target_type="Application", target_id=str(application.pk)
-    ).order_by("created_at")
-    timeline = []
-    for entry in entries:
-        status_value = entry.action.split(".", 1)[-1]
-        try:
-            label = Application.Status(status_value).label
-        except ValueError:
-            label = entry.action
-        timeline.append({"created_at": entry.created_at, "label": label})
-    return timeline
 
 
 class ApplyView(StudentRoleRequiredMixin, View):
@@ -154,7 +143,7 @@ class MyApplicationDetailView(StudentRoleRequiredMixin, View):
             pk=pk,
             student=request.user,
         )
-        timeline = _application_timeline(application)
+        timeline = application_timeline(application)
         can_withdraw = Application.Status.WITHDRAWN in ALLOWED_TRANSITIONS.get(
             application.status, set()
         )
@@ -162,6 +151,7 @@ class MyApplicationDetailView(StudentRoleRequiredMixin, View):
         if assessment is not None and assessment.status != Assessment.Status.ACTIVE:
             assessment = None
         experience_participation = getattr(application, "experience_participation", None)
+        current_offer = current_offer_for(application)
         return render(
             request,
             "applications/application_detail.html",
@@ -172,6 +162,7 @@ class MyApplicationDetailView(StudentRoleRequiredMixin, View):
                 "can_withdraw": can_withdraw,
                 "assessment": assessment,
                 "experience_participation": experience_participation,
+                "current_offer": current_offer,
             },
         )
 
@@ -185,6 +176,31 @@ class MyApplicationWithdrawView(StudentRoleRequiredMixin, View):
             )
             messages.success(request, "Application withdrawn.")
         except InvalidTransitionError as exc:
+            messages.error(request, str(exc))
+        return redirect("application-detail", pk=pk)
+
+
+class MyOfferActionView(StudentRoleRequiredMixin, View):
+    """POST /applications/<pk>/offer/<offer_pk>/<action>/ — action is
+    `accept` or `decline`. The offer is looked up scoped to the caller's
+    own application, so another student's offer 404s — the same
+    ownership-as-queryset pattern as every other student-only action in
+    this app."""
+
+    def post(self, request, pk, offer_pk, action):
+        offer = get_object_or_404(
+            JobOffer, pk=offer_pk, application_id=pk, application__student=request.user
+        )
+        try:
+            if action == "accept":
+                offer = accept_offer(offer, actor=request.user)
+                messages.success(request, "Offer accepted — congratulations!")
+            elif action == "decline":
+                offer = decline_offer(offer, actor=request.user)
+                messages.success(request, "Offer declined.")
+            else:
+                messages.error(request, f"Unknown action '{action}'.")
+        except OfferNotRespondableError as exc:
             messages.error(request, str(exc))
         return redirect("application-detail", pk=pk)
 
@@ -271,7 +287,7 @@ class EmployerApplicationDetailView(EmployerRoleRequiredMixin, View):
         application = get_object_or_404(
             Application.objects.select_related("student"), pk=app_pk, opportunity=opportunity
         )
-        timeline = _application_timeline(application)
+        timeline = application_timeline(application)
         note_form = ApplicationNoteForm()
 
         # Full candidate profile, regardless of the student's general
@@ -306,6 +322,9 @@ class EmployerApplicationDetailView(EmployerRoleRequiredMixin, View):
             and not acceptance_eligibility_reasons(application)
         )
 
+        current_offer = current_offer_for(application)
+        offer_form = JobOfferForm() if application.status == Application.Status.INTERVIEW else None
+
         return render(
             request,
             "applications/application_detail.html",
@@ -322,6 +341,8 @@ class EmployerApplicationDetailView(EmployerRoleRequiredMixin, View):
                 "assessment_attempt": assessment_attempt,
                 "experience_participation": experience_participation,
                 "can_accept_into_experience": can_accept_into_experience,
+                "current_offer": current_offer,
+                "offer_form": offer_form,
             },
         )
 
@@ -354,4 +375,45 @@ class EmployerApplicationNoteCreateView(EmployerRoleRequiredMixin, View):
         if form.is_valid():
             application.notes.create(author=request.user, text=form.cleaned_data["text"])
             messages.success(request, "Note added.")
+        return redirect("application-candidate-detail", pk=pk, app_pk=app_pk)
+
+
+class CreateOfferView(EmployerRoleRequiredMixin, View):
+    """POST /opportunities/<pk>/applicants/<app_pk>/offer/ — creates a
+    structured JobOffer and (atomically, in the service layer) moves the
+    application INTERVIEW -> OFFER. Only reachable while the application
+    is actually at INTERVIEW — see applications/services.py::create_offer
+    for the full eligibility check, re-validated server-side regardless
+    of whether the form was shown."""
+
+    def post(self, request, pk, app_pk):
+        employer = _require_employer(request)
+        opportunity = get_object_or_404(Opportunity, pk=pk, employer=employer)
+        application = get_object_or_404(Application, pk=app_pk, opportunity=opportunity)
+
+        form = JobOfferForm(request.POST)
+        if not form.is_valid():
+            messages.error(request, "Check the offer details and try again.")
+            return redirect("application-candidate-detail", pk=pk, app_pk=app_pk)
+        try:
+            create_offer(employer, application, **form.cleaned_data)
+            messages.success(request, "Offer sent.")
+        except (OfferNotEligibleError, DuplicatePendingOfferError) as exc:
+            messages.error(request, str(exc))
+        return redirect("application-candidate-detail", pk=pk, app_pk=app_pk)
+
+
+class WithdrawOfferView(EmployerRoleRequiredMixin, View):
+    """POST /opportunities/<pk>/applicants/<app_pk>/offer/withdraw/"""
+
+    def post(self, request, pk, app_pk):
+        employer = _require_employer(request)
+        opportunity = get_object_or_404(Opportunity, pk=pk, employer=employer)
+        application = get_object_or_404(Application, pk=app_pk, opportunity=opportunity)
+        offer = get_object_or_404(JobOffer, application=application, status=JobOffer.Status.PENDING)
+        try:
+            offer = withdraw_offer(offer, employer=employer, actor=request.user)
+            messages.success(request, "Offer withdrawn.")
+        except (OfferNotRespondableError, OfferNotEligibleError) as exc:
+            messages.error(request, str(exc))
         return redirect("application-candidate-detail", pk=pk, app_pk=app_pk)

@@ -5,8 +5,8 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client
 from django.urls import reverse
 
-from applications.models import Application, ApplicationNote
-from applications.services import create_application, transition_application_status
+from applications.models import Application, ApplicationNote, JobOffer
+from applications.services import create_application, create_offer, transition_application_status
 from applications.tests import ONE_PIXEL_GIF, publish
 from core.factories import EmployerFactory, StudentFactory
 from opportunities.models import Opportunity
@@ -418,3 +418,150 @@ class TestFullDataIsolationMatrix:
         assert resp.status_code == 404
         application_a.refresh_from_db()
         assert application_a.status == Application.Status.APPLIED
+
+
+def _interview_application(employer=None):
+    employer = employer or EmployerFactory()
+    opportunity = publish(make_publishable_opportunity(employer, title="Backend Role"))
+    student = StudentFactory()
+    application = Application.objects.create(
+        opportunity=opportunity,
+        student=student,
+        cover_letter="Hi.",
+        status=Application.Status.INTERVIEW,
+    )
+    return employer, opportunity, student, application
+
+
+@pytest.mark.django_db
+class TestOfferWeb:
+    def test_offer_form_shown_only_at_interview(self, client):
+        employer, opportunity, student, application = _interview_application()
+        client.force_login(employer.owner)
+        response = client.get(
+            reverse("application-candidate-detail", args=[opportunity.pk, application.pk])
+        )
+        assert b"Create Offer" in response.content
+
+        application.status = Application.Status.SHORTLISTED
+        application.save()
+        response = client.get(
+            reverse("application-candidate-detail", args=[opportunity.pk, application.pk])
+        )
+        assert b"Create Offer" not in response.content
+
+    def test_employer_creates_offer(self, client):
+        employer, opportunity, student, application = _interview_application()
+        client.force_login(employer.owner)
+        response = client.post(
+            reverse("application-offer-create", args=[opportunity.pk, application.pk]),
+            {
+                "offered_title": "Backend Engineer",
+                "compensation_amount": "80000",
+                "compensation_currency": "USD",
+                "compensation_period": "year",
+            },
+            follow=True,
+        )
+        assert response.status_code == 200
+        assert JobOffer.objects.filter(application=application).exists()
+        application.refresh_from_db()
+        assert application.status == Application.Status.OFFER
+
+    def test_student_sees_and_accepts_offer(self, client):
+        employer, opportunity, student, application = _interview_application()
+        offer = create_offer(employer, application, offered_title="Backend Engineer")
+        client.force_login(student)
+        response = client.get(reverse("application-detail", args=[application.pk]))
+        assert b"Accept Offer" in response.content
+        assert b"Backend Engineer" in response.content
+
+        response = client.post(
+            reverse("my-offer-action", args=[application.pk, offer.pk, "accept"]), follow=True
+        )
+        assert response.status_code == 200
+        offer.refresh_from_db()
+        application.refresh_from_db()
+        assert offer.status == JobOffer.Status.ACCEPTED
+        assert application.status == Application.Status.HIRED
+
+    def test_student_declines_offer(self, client):
+        employer, opportunity, student, application = _interview_application()
+        offer = create_offer(employer, application, offered_title="Backend Engineer")
+        client.force_login(student)
+        response = client.post(
+            reverse("my-offer-action", args=[application.pk, offer.pk, "decline"]), follow=True
+        )
+        assert response.status_code == 200
+        offer.refresh_from_db()
+        assert offer.status == JobOffer.Status.DECLINED
+
+    def test_employer_withdraws_offer(self, client):
+        employer, opportunity, student, application = _interview_application()
+        offer = create_offer(employer, application, offered_title="Backend Engineer")
+        client.force_login(employer.owner)
+        response = client.post(
+            reverse("application-offer-withdraw", args=[opportunity.pk, application.pk]),
+            follow=True,
+        )
+        assert response.status_code == 200
+        offer.refresh_from_db()
+        assert offer.status == JobOffer.Status.WITHDRAWN
+
+    def test_wrong_student_cannot_respond_to_offer(self, client):
+        employer, opportunity, student, application = _interview_application()
+        offer = create_offer(employer, application, offered_title="Backend Engineer")
+        other_student = StudentFactory()
+        client.force_login(other_student)
+        response = client.post(
+            reverse("my-offer-action", args=[application.pk, offer.pk, "accept"])
+        )
+        assert response.status_code == 404
+        offer.refresh_from_db()
+        assert offer.status == JobOffer.Status.PENDING
+
+    def test_wrong_employer_cannot_withdraw_offer(self, client):
+        employer, opportunity, student, application = _interview_application()
+        offer = create_offer(employer, application, offered_title="Backend Engineer")
+        other_employer = EmployerFactory()
+        client.force_login(other_employer.owner)
+        response = client.post(
+            reverse("application-offer-withdraw", args=[opportunity.pk, application.pk])
+        )
+        assert response.status_code == 404
+        offer.refresh_from_db()
+        assert offer.status == JobOffer.Status.PENDING
+
+    def test_timeline_shown_on_candidate_page(self, client):
+        employer, opportunity, student, application = _interview_application()
+        client.force_login(employer.owner)
+        response = client.get(
+            reverse("application-candidate-detail", args=[opportunity.pk, application.pk])
+        )
+        assert b"Interview" in response.content
+
+    def test_hire_action_no_longer_in_generic_pipeline_buttons(self, client):
+        """The old bare "Move to Hired"/"Move to Offer" buttons must not
+        appear anywhere — hiring only happens through the offer flow."""
+        employer, opportunity, student, application = _interview_application()
+        client.force_login(employer.owner)
+        response = client.get(
+            reverse("application-candidate-detail", args=[opportunity.pk, application.pk])
+        )
+        assert b"Move to Offer" not in response.content
+        assert b"Move to Hired" not in response.content
+
+    def test_suspended_employer_cannot_create_offer(self, client):
+        from employers.models import Employer
+
+        employer, opportunity, student, application = _interview_application()
+        employer.verification_status = Employer.VerificationStatus.SUSPENDED
+        employer.save(update_fields=["verification_status"])
+        client.force_login(employer.owner)
+        response = client.post(
+            reverse("application-offer-create", args=[opportunity.pk, application.pk]),
+            {"offered_title": "Backend Engineer"},
+            follow=True,
+        )
+        assert response.status_code == 200
+        assert not JobOffer.objects.filter(application=application).exists()

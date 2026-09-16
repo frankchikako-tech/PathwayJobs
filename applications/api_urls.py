@@ -25,6 +25,18 @@ urlpatterns = [
         name="api-application-resume",
     ),
     path(
+        "my/applications/<int:pk>/timeline/",
+        views.MyApplicationTimelineAPIView.as_view(),
+        name="api-my-application-timeline",
+    ),
+    path("my/offers/", views.MyOfferListAPIView.as_view(), name="api-my-offer-list"),
+    path("my/offers/<int:pk>/", views.MyOfferDetailAPIView.as_view(), name="api-my-offer-detail"),
+    path(
+        "my/offers/<int:pk>/<str:action>/",
+        views.MyOfferActionAPIView.as_view(),
+        name="api-my-offer-action",
+    ),
+    path(
         "employers/me/opportunities/<int:pk>/applicants/",
         views.EmployerApplicantListAPIView.as_view(),
         name="api-employer-applicant-list",
@@ -43,5 +55,20 @@ urlpatterns = [
         "employers/me/opportunities/<int:pk>/applicants/<int:app_pk>/notes/",
         views.EmployerApplicationNoteCreateAPIView.as_view(),
         name="api-employer-application-note-create",
+    ),
+    path(
+        "employers/me/opportunities/<int:pk>/applicants/<int:app_pk>/timeline/",
+        views.EmployerApplicationTimelineAPIView.as_view(),
+        name="api-employer-application-timeline",
+    ),
+    path(
+        "employers/me/opportunities/<int:pk>/applicants/<int:app_pk>/offer/",
+        views.EmployerOfferAPIView.as_view(),
+        name="api-employer-application-offer",
+    ),
+    path(
+        "employers/me/opportunities/<int:pk>/applicants/<int:app_pk>/offer/withdraw/",
+        views.EmployerOfferWithdrawAPIView.as_view(),
+        name="api-employer-application-offer-withdraw",
     ),
 ]

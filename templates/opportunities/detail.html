@@ -110,6 +110,9 @@
             {% else %}
                 <a class="btn" href="{% url 'opportunity-apply' opportunity.pk %}">Apply Now</a>
             {% endif %}
+            {% if user.student_profile %}
+                <a class="btn" href="{% url 'my-opportunity-match' opportunity.pk %}">See How Your Evidence Matches</a>
+            {% endif %}
         {% endif %}
     </div>
     {% endif %}

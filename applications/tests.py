@@ -491,12 +491,39 @@ class TestEmployerApplicationAPI:
         client = authed_client(employer.owner)
         response = client.post(
             reverse(
-                "api-employer-application-action", args=[opportunity.pk, application.pk, "hire"]
+                "api-employer-application-action",
+                args=[opportunity.pk, application.pk, "shortlist"],
             )
         )
         assert response.status_code == status.HTTP_409_CONFLICT
         application.refresh_from_db()
         assert application.status == Application.Status.APPLIED
+
+    def test_hire_and_offer_are_not_generic_pipeline_actions(self):
+        """Phase 3.7: hiring only ever happens through a real JobOffer
+        being accepted (applications.services.accept_offer) — an
+        employer can no longer skip straight to OFFER or HIRED via the
+        generic pipeline action endpoint, even from a state where the
+        underlying transition would otherwise be legal."""
+        employer = EmployerFactory()
+        opportunity = publish(make_publishable_opportunity(employer))
+        student = StudentFactory()
+        application = Application.objects.create(
+            opportunity=opportunity,
+            student=student,
+            cover_letter="Hi.",
+            status=Application.Status.INTERVIEW,
+        )
+        client = authed_client(employer.owner)
+        for action in ("offer", "hire"):
+            response = client.post(
+                reverse(
+                    "api-employer-application-action", args=[opportunity.pk, application.pk, action]
+                )
+            )
+            assert response.status_code == status.HTTP_400_BAD_REQUEST
+        application.refresh_from_db()
+        assert application.status == Application.Status.INTERVIEW
 
     def test_employer_b_cannot_act_on_employer_a_application(self):
         employer_a = EmployerFactory()

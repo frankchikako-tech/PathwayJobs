@@ -61,7 +61,7 @@
                     {{ field }}
                     {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
                 </div>
-            {% elif field.name == "is_discoverable" %}
+            {% elif field.name == "is_discoverable" or field.name == "allow_employer_contact" %}
                 <div class="form-field">
                     <label>{{ field }} {{ field.label }}</label>
                     {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}

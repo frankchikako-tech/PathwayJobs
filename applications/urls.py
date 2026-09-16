@@ -21,6 +21,11 @@ urlpatterns = [
         web_views.ApplicationResumeDownloadView.as_view(),
         name="application-resume",
     ),
+    path(
+        "applications/<int:pk>/offer/<int:offer_pk>/<str:action>/",
+        web_views.MyOfferActionView.as_view(),
+        name="my-offer-action",
+    ),
     # Employer-facing (nested under the employer's own opportunity).
     path(
         "opportunities/<int:pk>/applicants/",
@@ -41,5 +46,15 @@ urlpatterns = [
         "opportunities/<int:pk>/applicants/<int:app_pk>/notes/",
         web_views.EmployerApplicationNoteCreateView.as_view(),
         name="application-note-create",
+    ),
+    path(
+        "opportunities/<int:pk>/applicants/<int:app_pk>/offer/",
+        web_views.CreateOfferView.as_view(),
+        name="application-offer-create",
+    ),
+    path(
+        "opportunities/<int:pk>/applicants/<int:app_pk>/offer/withdraw/",
+        web_views.WithdrawOfferView.as_view(),
+        name="application-offer-withdraw",
     ),
 ]

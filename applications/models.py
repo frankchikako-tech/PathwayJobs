@@ -79,6 +79,70 @@ class Application(models.Model):
         return f"{self.student} -> {self.opportunity} ({self.status})"
 
 
+class JobOffer(models.Model):
+    """A structured, employer-issued offer on a specific application —
+    Phase 3.7. Deliberately a child of `Application`, not a second
+    student/employer/opportunity relationship: everything about *who* is
+    reached through `application`. Compensation fields mirror
+    `Opportunity`'s own (currency as a free ISO-4217 CharField, not a
+    second currency system; `compensation_period` reuses
+    `Opportunity.PayPeriod` directly) rather than inventing a parallel
+    convention. See applications/services.py for the state machine and
+    ARCHITECTURE.md's "Hiring Workflow" for the full design rationale —
+    in particular why `HIRED` is reachable only through
+    `services.accept_offer`, never a general employer pipeline action."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        ACCEPTED = "accepted", "Accepted"
+        DECLINED = "declined", "Declined"
+        WITHDRAWN = "withdrawn", "Withdrawn"
+        EXPIRED = "expired", "Expired"
+
+    application = models.ForeignKey(Application, on_delete=models.CASCADE, related_name="offers")
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+
+    offered_title = models.CharField(max_length=200)
+    compensation_amount = models.DecimalField(
+        max_digits=12, decimal_places=2, null=True, blank=True
+    )
+    compensation_currency = models.CharField(
+        max_length=3, blank=True, help_text="ISO 4217 code, e.g. USD, NGN, EUR"
+    )
+    compensation_period = models.CharField(
+        max_length=10, choices=Opportunity.PayPeriod.choices, blank=True
+    )
+    start_date = models.DateField(null=True, blank=True)
+    expiration_date = models.DateField(null=True, blank=True)
+    message = models.TextField(blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    responded_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            # At most one PENDING offer per application at a time — the
+            # real duplicate guard, same partial-UniqueConstraint pattern
+            # verification.EvidenceVerification (Phase 3.1) and
+            # engagement.CandidateInterest/OpportunityInvitation (Phase
+            # 3.6) already established. A withdrawn/declined/expired
+            # offer never blocks a new one once the old one is inactive.
+            models.UniqueConstraint(
+                fields=["application"],
+                condition=models.Q(status="pending"),
+                name="unique_pending_offer_per_application",
+            )
+        ]
+        indexes = [
+            models.Index(fields=["application", "status"]),
+        ]
+
+    def __str__(self):
+        return f"Offer for {self.application_id} ({self.status})"
+
+
 class ApplicationNote(models.Model):
     """Private, employer-internal commentary on an application. Never
     serialized or rendered anywhere a student can see it — see

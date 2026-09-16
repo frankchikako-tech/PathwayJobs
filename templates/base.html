@@ -20,12 +20,14 @@
                         <li><a href="{% url 'opportunity-list' %}">Opportunities</a></li>
                         <li><a href="{% url 'opportunity-create' %}">Create Opportunity</a></li>
                         <li><a href="{% url 'talent-discover' %}">Discover Talent</a></li>
+                        <li><a href="{% url 'saved-talent-searches' %}">Saved Searches</a></li>
                         <li><a href="{% url 'company-profile-edit' %}">Company Profile</a></li>
                     {% elif user.role == "student" %}
                         <li><a href="{% url 'student-dashboard' %}">Dashboard</a></li>
                         <li><a href="{% url 'profile-edit' %}">My Profile</a></li>
                         <li><a href="{% url 'my-applications' %}">My Applications</a></li>
                         <li><a href="{% url 'my-experiences' %}">My Experiences</a></li>
+                        <li><a href="{% url 'saved-opportunity-searches' %}">Saved Searches</a></li>
                     {% elif user.role == "admin" %}
                         <li><a href="{% url 'staff-dashboard' %}">Operations</a></li>
                         <li><a href="{% url 'staff-users' %}">Users</a></li>

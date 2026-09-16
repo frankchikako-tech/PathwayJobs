@@ -165,8 +165,55 @@
                     <button type="submit" class="btn">Move to {{ label }}</button>
                 </form>
             {% endfor %}
-            {% if not available_actions %}
+            {% if not available_actions and not offer_form and not current_offer %}
                 <p style="color:#777;">No further actions available — this application has reached a final status.</p>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    {% if is_employer_view and offer_form %}
+        <h2 class="section-title">Create Offer</h2>
+        <form method="post" action="{% url 'application-offer-create' opportunity.pk application.pk %}" class="card">
+            {% csrf_token %}
+            {% for field in offer_form %}
+                <div class="form-field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+                </div>
+            {% endfor %}
+            <button type="submit" class="btn">Send Offer</button>
+        </form>
+    {% endif %}
+
+    {% if current_offer %}
+        <h2 class="section-title">Offer</h2>
+        <div class="card">
+            <p>
+                <span class="status-badge">{{ current_offer.get_status_display }}</span>
+                &middot; <strong>{{ current_offer.offered_title }}</strong>
+            </p>
+            {% if current_offer.compensation_amount %}
+                <p>{{ current_offer.compensation_currency }} {{ current_offer.compensation_amount }} / {{ current_offer.get_compensation_period_display }}</p>
+            {% endif %}
+            {% if current_offer.start_date %}<p>Start date: {{ current_offer.start_date|date:"M j, Y" }}</p>{% endif %}
+            {% if current_offer.expiration_date %}<p>Offer expires: {{ current_offer.expiration_date|date:"M j, Y" }}</p>{% endif %}
+            {% if current_offer.message %}<p style="white-space: pre-wrap;">{{ current_offer.message }}</p>{% endif %}
+
+            {% if is_employer_view and current_offer.status == "pending" %}
+                <form method="post" action="{% url 'application-offer-withdraw' opportunity.pk application.pk %}" class="inline-form">
+                    {% csrf_token %}
+                    <button type="submit" class="btn">Withdraw Offer</button>
+                </form>
+            {% elif not is_employer_view and current_offer.status == "pending" %}
+                <form method="post" action="{% url 'my-offer-action' application.pk current_offer.pk 'accept' %}" class="inline-form">
+                    {% csrf_token %}
+                    <button type="submit" class="btn">Accept Offer</button>
+                </form>
+                <form method="post" action="{% url 'my-offer-action' application.pk current_offer.pk 'decline' %}" class="inline-form">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-disabled">Decline Offer</button>
+                </form>
             {% endif %}
         </div>
     {% endif %}

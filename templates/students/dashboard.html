@@ -43,6 +43,32 @@
     <p><a href="{% url 'profile-edit' %}">Change discovery settings</a></p>
 </section>
 
+<section class="card" aria-labelledby="engagement-heading">
+    <h2 id="engagement-heading" class="section-title">Employer engagement</h2>
+    <div class="stat-grid">
+        <div class="stat-tile">
+            <span class="stat-value">{{ active_interest_count }}</span>
+            <span class="stat-label"><a href="{% url 'engagement-my-interests' %}">Employer interest</a></span>
+        </div>
+        <div class="stat-tile">
+            <span class="stat-value">{{ pending_invitation_count }}</span>
+            <span class="stat-label"><a href="{% url 'engagement-my-invitations' %}">Invitations awaiting response</a></span>
+        </div>
+        <div class="stat-tile">
+            <span class="stat-value">{{ active_opportunity_search_count }}</span>
+            <span class="stat-label"><a href="{% url 'saved-opportunity-searches' %}">Saved searches</a></span>
+        </div>
+    </div>
+    {% if recent_opportunity_search_alerts %}
+    <p style="margin-top:1rem;">
+        <strong>Recent saved-search alerts:</strong>
+        {% for note in recent_opportunity_search_alerts %}
+            <a href="{{ note.url }}">{{ note.title }}</a>{% if not forloop.last %}, {% endif %}
+        {% endfor %}
+    </p>
+    {% endif %}
+</section>
+
 <section class="card" aria-labelledby="summary-heading">
     <h2 id="summary-heading" class="section-title">Professional summary</h2>
     <div class="stat-grid">
@@ -70,6 +96,23 @@
         <div class="stat-tile"><span class="stat-value">{{ application_counts.offer }}</span><span class="stat-label">Offers</span></div>
         <div class="stat-tile"><span class="stat-value">{{ application_counts.hired }}</span><span class="stat-label">Hired</span></div>
     </div>
+
+    {% if pending_offers %}
+        <h3 class="section-title" style="margin-top:1rem;">Offers awaiting your response</h3>
+        <table class="data-table">
+            <thead><tr><th scope="col">Company</th><th scope="col">Role</th><th scope="col">Received</th><th scope="col"></th></tr></thead>
+            <tbody>
+                {% for offer in pending_offers %}
+                <tr>
+                    <td>{{ offer.application.opportunity.employer.name }}</td>
+                    <td>{{ offer.offered_title }}</td>
+                    <td>{{ offer.created_at|date:"M j, Y" }}</td>
+                    <td><a class="btn" href="{% url 'application-detail' offer.application.pk %}">Review Offer</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
 
     {% if recent_applications %}
         <table class="data-table" style="margin-top:0.75rem;">

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Opportunity Invitations — PathwayJobs{% endblock %}
+{% block content %}
+
+<h1>Opportunity Invitations</h1>
+<p><a href="{% url 'student-dashboard' %}">&larr; Dashboard</a> &middot; <a href="{% url 'engagement-my-interests' %}">Employer Interest</a></p>
+
+<div class="card filter-bar" role="search" aria-label="Filter by status">
+    <a class="btn {% if status %}btn-disabled{% endif %}" style="text-decoration:none;" href="?">All</a>
+    {% for value, label in statuses %}
+        <a class="btn {% if status != value %}btn-disabled{% endif %}" style="text-decoration:none;" href="?status={{ value }}">{{ label }}</a>
+    {% endfor %}
+</div>
+
+{% if invitations %}
+<div class="card" style="overflow-x:auto;">
+    <table class="data-table">
+        <thead>
+            <tr><th scope="col">Company</th><th scope="col">Opportunity</th><th scope="col">Message</th><th scope="col">Date</th><th scope="col">Status</th><th scope="col">Actions</th></tr>
+        </thead>
+        <tbody>
+            {% for invitation in invitations %}
+            <tr>
+                <td>{{ invitation.opportunity.employer.name }}</td>
+                <td><a href="{% url 'opportunity-detail' invitation.opportunity.pk %}">{{ invitation.opportunity.title }}</a></td>
+                <td>{{ invitation.message|default:"—" }}</td>
+                <td>{{ invitation.created_at|date:"M j, Y" }}</td>
+                <td><span class="status-badge">{{ invitation.get_status_display }}</span></td>
+                <td>
+                    {% if invitation.status == "pending" %}
+                    <a class="btn" href="{% url 'opportunity-detail' invitation.opportunity.pk %}">View Opportunity</a>
+                    <form method="post" action="{% url 'engagement-my-invitation-action' invitation.pk 'accept' %}" class="inline-form">
+                        {% csrf_token %}<button class="btn" type="submit">Accept</button>
+                    </form>
+                    <form method="post" action="{% url 'engagement-my-invitation-action' invitation.pk 'decline' %}" class="inline-form">
+                        {% csrf_token %}<button class="btn btn-disabled" type="submit">Decline</button>
+                    </form>
+                    {% else %}
+                    <span style="color:#777;">—</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="card empty-state">
+    <p>No opportunity invitations yet.</p>
+</div>
+{% endif %}
+{% endblock %}

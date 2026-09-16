@@ -16,15 +16,23 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
 
 from accounts.models import User
-from applications.models import Application
+from applications.models import Application, JobOffer
 from assessments.models import AssessmentAttempt
 from core.mixins import RoleRequiredMixin
+from engagement.models import CandidateInterest, OpportunityInvitation
 from experiences.models import ExperienceParticipation
+from notifications.models import Notification
 from opportunities.models import get_or_create_skill
+from saved_searches.models import StudentOpportunitySearch
+from saved_searches.services import check_new_discoverable_student
 
 from .forms import StudentProfileForm, StudentSkillForm
 from .models import SavedCandidate, StudentProfile, StudentSkill
-from .queries import get_or_create_profile, student_dashboard_application_counts
+from .queries import (
+    get_or_create_profile,
+    is_currently_discoverable,
+    student_dashboard_application_counts,
+)
 
 APPLICANT_PAGE_SIZE = 20
 
@@ -104,6 +112,24 @@ class StudentDashboardView(StudentRoleRequiredMixin, View):
             "is_discoverable_now": is_discoverable_now,
             "assessment_evidence": assessment_evidence,
             "completed_experiences": completed_experiences,
+            "active_interest_count": CandidateInterest.objects.filter(
+                student=request.user, status=CandidateInterest.Status.ACTIVE
+            ).count(),
+            "pending_invitation_count": OpportunityInvitation.objects.filter(
+                student=request.user, status=OpportunityInvitation.Status.PENDING
+            ).count(),
+            "pending_offers": JobOffer.objects.filter(
+                application__student=request.user, status=JobOffer.Status.PENDING
+            ).select_related(
+                "application", "application__opportunity", "application__opportunity__employer"
+            ),
+            "active_opportunity_search_count": StudentOpportunitySearch.objects.filter(
+                student=request.user, is_active=True
+            ).count(),
+            "recent_opportunity_search_alerts": Notification.objects.filter(
+                recipient=request.user,
+                notification_type=Notification.NotificationType.OPPORTUNITY_SEARCH_MATCH,
+            ).order_by("-created_at")[:5],
         }
         return render(request, "students/dashboard.html", context)
 
@@ -116,9 +142,11 @@ class StudentProfileEditView(StudentRoleRequiredMixin, View):
 
     def post(self, request):
         profile = get_or_create_profile(request.user)
+        was_discoverable = is_currently_discoverable(profile)
         form = StudentProfileForm(request.POST, request.FILES, instance=profile)
         if form.is_valid():
             form.save()
+            check_new_discoverable_student(profile, was_discoverable)
             messages.success(request, "Profile updated.")
             return redirect("student-dashboard")
         return render(

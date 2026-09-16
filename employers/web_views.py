@@ -11,9 +11,12 @@ from django.urls import reverse
 from django.views import View
 
 from accounts.models import User
-from applications.models import Application
+from applications.models import Application, JobOffer
 from core.mixins import RoleRequiredMixin
 from core.models import AuditLog
+from engagement.models import CandidateInterest, OpportunityInvitation
+from notifications.models import Notification
+from saved_searches.models import EmployerTalentSearch
 from students.models import SavedCandidate
 
 from .forms import EmployerProfileForm
@@ -114,6 +117,22 @@ class DashboardView(EmployerRoleRequiredMixin, View):
             "application_counts": application_counts,
             "recent_applications": recent_applications,
             "saved_candidate_count": SavedCandidate.objects.filter(employer=employer).count(),
+            "active_interest_count": CandidateInterest.objects.filter(
+                employer=employer, status=CandidateInterest.Status.ACTIVE
+            ).count(),
+            "pending_invitation_count": OpportunityInvitation.objects.filter(
+                opportunity__employer=employer, status=OpportunityInvitation.Status.PENDING
+            ).count(),
+            "pending_offer_count": JobOffer.objects.filter(
+                application__opportunity__employer=employer, status=JobOffer.Status.PENDING
+            ).count(),
+            "active_talent_search_count": EmployerTalentSearch.objects.filter(
+                employer=employer, is_active=True
+            ).count(),
+            "recent_talent_search_alerts": Notification.objects.filter(
+                recipient=employer.owner,
+                notification_type=Notification.NotificationType.TALENT_SEARCH_MATCH,
+            ).order_by("-created_at")[:5],
         }
         return render(request, "employers/dashboard.html", context)
 

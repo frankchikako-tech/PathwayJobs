@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import Application
+from .models import Application, JobOffer
 
 
 class ApplicationForm(forms.ModelForm):
@@ -22,3 +22,22 @@ class ApplicationForm(forms.ModelForm):
 
 class ApplicationNoteForm(forms.Form):
     text = forms.CharField(widget=forms.Textarea(attrs={"rows": 3}), label="Add a private note")
+
+
+class JobOfferForm(forms.ModelForm):
+    class Meta:
+        model = JobOffer
+        fields = [
+            "offered_title",
+            "compensation_amount",
+            "compensation_currency",
+            "compensation_period",
+            "start_date",
+            "expiration_date",
+            "message",
+        ]
+        widgets = {
+            "start_date": forms.DateInput(attrs={"type": "date"}),
+            "expiration_date": forms.DateInput(attrs={"type": "date"}),
+            "message": forms.Textarea(attrs={"rows": 4}),
+        }

@@ -35,6 +35,7 @@
                 <td>{{ row.priority|title }}</td>
                 <td>
                     <span class="status-badge{% if row.state == "independently_verified" or row.state == "employer_confirmed" %} status-verified{% endif %}">{{ row.state_label }}</span>
+                    <p style="color:#555; margin:0.35rem 0 0;">{{ row.explanation }}</p>
                     {% if row.items %}
                     <ul style="margin:0.5rem 0 0; padding-left:1.1rem;">
                         {% for item in row.items %}
@@ -58,6 +59,32 @@
 <div class="card empty-state">
     <p>This opportunity has no required or preferred skills recorded, so there's nothing to match evidence against yet.</p>
 </div>
+{% endif %}
+
+{% if matrix.other_requirements %}
+<section class="card" aria-labelledby="other-heading">
+    <h2 id="other-heading" class="section-title">Other Requirements</h2>
+    <div style="overflow-x:auto;">
+    <table class="data-table">
+        <thead>
+            <tr><th scope="col">Requirement</th><th scope="col">Opportunity</th><th scope="col">Candidate</th><th scope="col">Status</th></tr>
+        </thead>
+        <tbody>
+            {% for row in matrix.other_requirements %}
+            <tr>
+                <td>{{ row.label }}</td>
+                <td>{{ row.opportunity_value }}</td>
+                <td>{{ row.candidate_value }}</td>
+                <td>
+                    <span class="status-badge">{{ row.state_label }}</span>
+                    <p style="color:#555; margin:0.35rem 0 0;">{{ row.explanation }}</p>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</section>
 {% endif %}
 
 <section class="card" aria-labelledby="sources-heading">

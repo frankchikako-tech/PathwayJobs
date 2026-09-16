@@ -127,13 +127,13 @@ Employer-role only, same ownership scoping (`404` for an application that isn't 
 
 ### `POST /api/employers/me/opportunities/<id>/applicants/<app_id>/action/<action>/`
 
-Employer-role only, same ownership scoping. `action` is one of `review`, `shortlist`, `interview`, `offer`, `hire`, `reject`.
+Employer-role only, same ownership scoping. `action` is one of `review`, `shortlist`, `interview`, `reject`.
 
 - `200 OK` with the updated application on a valid transition.
 - `409 Conflict` if the transition isn't allowed from the current status.
-- `400 Bad Request` if `action` isn't one of the six above.
+- `400 Bad Request` if `action` isn't one of the four above.
 
-Valid transitions (see [ARCHITECTURE.md](ARCHITECTURE.md)): `applied → under_review|rejected|withdrawn`, `under_review → shortlisted|rejected|withdrawn`, `shortlisted → interview|rejected`, `interview → offer|rejected`, `offer → hired`. Only `withdrawn` is student-only (via the endpoint above, not this one).
+Valid transitions (see [ARCHITECTURE.md](ARCHITECTURE.md)): `applied → under_review|rejected|withdrawn`, `under_review → shortlisted|rejected|withdrawn`, `shortlisted → interview|rejected`, `interview → offer|rejected`, `offer → hired`. Only `withdrawn` is student-only (via the endpoint above, not this one). **`offer` and `hire` are deliberately not valid `<action>` values here as of Milestone 3.7** — those two transitions are reachable only through the offer endpoints below (`POST .../offer/` and a student accepting it), never as a bare pipeline action with nothing structured behind it — see ARCHITECTURE.md's "Hiring Workflow".
 
 ### `POST /api/employers/me/opportunities/<id>/applicants/<app_id>/notes/`
 
@@ -142,6 +142,31 @@ Employer-role only, same ownership scoping. Body: `{"text": "..."}`. `201 Create
 ### `GET /api/applications/<id>/resume/`
 
 Authenticated. Streams the resume file for download. Accessible only to the applying student or the employer who owns the opportunity — anyone else gets `404 Not Found` (not `403`), so the endpoint never confirms whether an application with that ID exists to an unauthorized caller. `404` also if no resume was uploaded.
+
+### `GET /api/my/applications/<id>/timeline/` / `GET /api/employers/me/opportunities/<id>/applicants/<app_id>/timeline/` (Milestone 3.7)
+
+Student- or employer-role respectively, same ownership scoping as the corresponding detail endpoint. Both return the identical shape — `[{"created_at", "label"}, ...]`, oldest first — built from `core.AuditLog`, never a second copy of the same history. Never includes private-note content (`ApplicationNote` isn't part of this at all).
+
+### `GET` / `POST /api/employers/me/opportunities/<id>/applicants/<app_id>/offer/` (Milestone 3.7)
+
+Employer-role only, same ownership scoping. `GET` returns the application's most recent `JobOffer` (any status) or `null` if none exists yet. `POST` creates a new one — body: `{"offered_title", "compensation_amount", "compensation_currency", "compensation_period", "start_date", "expiration_date", "message"}`, all but `offered_title` optional. `201 Created` on success, moving the application `INTERVIEW -> OFFER` in the same request.
+
+- `400 Bad Request` if: the application isn't currently at `INTERVIEW`, the employer is suspended, the opportunity is staff-disabled, or a pending offer already exists for this application (`{"detail": "..."}`).
+- `404 Not Found` for another employer's opportunity/application.
+
+Response shape (shared with the student endpoints below): `{"id", "application_id", "opportunity_title", "employer_name", "student_username", "status", "offered_title", "compensation_amount", "compensation_currency", "compensation_period", "start_date", "expiration_date", "message", "created_at", "updated_at", "responded_at"}`.
+
+### `POST /api/employers/me/opportunities/<id>/applicants/<app_id>/offer/withdraw/` (Milestone 3.7)
+
+Employer-role only, same ownership scoping. `200 OK` on success. `400 Bad Request` if the employer is suspended; `409 Conflict` if there's no currently-`pending` offer to withdraw (including one that just lazily expired). The offer record is never deleted — only its `status` changes.
+
+### `GET /api/my/offers/` / `GET /api/my/offers/<id>/` (Milestone 3.7)
+
+Student-role only. Same response shape as the employer offer endpoint above. List is paginated; another student's offer `<id>` `404`s.
+
+### `POST /api/my/offers/<id>/<action>/` (Milestone 3.7)
+
+Student-role only, ownership-scoped. `action` is `accept` or `decline`. `200 OK` with the updated offer on success — accepting also moves the application to `hired` in the same atomic operation (never a two-step process a concurrent request could interleave with). `409 Conflict` if the offer isn't currently `pending` (already responded to, withdrawn, or — checked lazily on every access — past its own `expiration_date`, in which case it's corrected to `expired` first and the response still `409`s). Declining never changes the application's own status — it stays at `offer` for the employer to act on next.
 
 ## Students (`/api/students/me/...`, `/api/students/<username>/`)
 
@@ -375,22 +400,28 @@ Staff-role only. Body: `{"source_type": "assessment_attempt"|"experience_partici
 
 Staff-role only — universally, even for a record an employer originally created via the confirm-evidence action above; no actor other than staff is ever granted a revoke action in this phase. Body: `{"reason": "..."}`, required (`400 Bad Request` if blank/missing). Sets `status=revoked`, `revoked_by`/`revoked_at`/`revocation_reason`; the original record (and its original `notes`/`verified_by`/`verified_at`) is never deleted or overwritten. Revoking an already-revoked record is a no-op (the first revocation's reason/timestamp win). Re-verifying the same source afterward (a fresh call to `POST /api/admin/verifications/verify/`) creates a **new** record rather than reactivating the old one — both remain permanently queryable by staff.
 
-## Employer Talent Intelligence (`/api/employers/me/opportunities/<id>/candidates/<student_id>/intelligence/`, `/api/employers/me/opportunities/<id>/compare/`, Milestone 3.2)
+## Employer Talent Intelligence & Evidence-Based Opportunity Matching (`/api/employers/me/opportunities/<id>/candidates/<student_id>/intelligence/`, `/api/employers/me/opportunities/<id>/compare/`, Milestone 3.2, extended Milestone 3.5)
 
-Employer-only, nested under their own opportunity — matches one candidate's evidence (or a handful of candidates', side-by-side) against that opportunity's `required_skills`/`preferred_skills`. No score, no ranking, no AI — see ARCHITECTURE.md's "Employer Talent Intelligence".
+Employer-only, nested under their own opportunity — matches one candidate's evidence (or a handful of candidates', side-by-side) against that opportunity's `required_skills`/`preferred_skills`. No score, no ranking, no AI — see ARCHITECTURE.md's "Employer Talent Intelligence" and "Evidence-Based Opportunity Matching".
 
 ### `GET /api/employers/me/opportunities/<id>/candidates/<student_id>/intelligence/`
 
 Employer-role only, ownership-scoped to the caller's own opportunity (`404` for another employer's). The candidate must have a real `Application` to *this* opportunity — the same condition the existing candidate-review page already requires — a real student who never applied also `404`s, never confirming their existence. Response:
 
-- **`requirements`** — one row per `required_skills`/`preferred_skills` skill (required first): `skill_name`, `priority` (`required`/`preferred`), `state` (`none`/`claimed`/`demonstrated`/`employer_confirmed`/`independently_verified`), `state_label`, and `items` — every concrete evidence record supporting that skill (`source`, `source_label`, `title`, `state`, `state_label`, `detail`, `date`, `verification_level`, `verification_label`), never collapsed away even when several exist for one skill.
+- **`requirements`** — one row per `required_skills`/`preferred_skills` skill (required first): `skill_name`, `priority` (`required`/`preferred`), `state` (`none`/`claimed`/`demonstrated`/`employer_confirmed`/`independently_verified`), `state_label`, `items` — every concrete evidence record supporting that skill (`source`, `source_label`, `title`, `state`, `state_label`, `detail`, `date`, `verification_level`, `verification_label`), never collapsed away even when several exist for one skill — and (Milestone 3.5) **`explanation`**, a deterministic human-readable sentence built only from the evidence that justifies the reported state (e.g. "Supported by a completed platform assessment.").
+- **`other_requirements`** (Milestone 3.5) — non-skill requirements with a reliable, deterministic comparison: `requirement_type` (`work_mode`/`employment_type`/`education`/`experience`), `label`, `opportunity_value`, `candidate_value`, `state` (`supported`/`not_supported`/`not_enough_information`/`not_assessable`), `state_label`, `explanation`. Only work mode and employment type ever produce a real `supported`/`not_supported` verdict; education and experience are always `not_assessable` when the opportunity specifies one (no structured, reliable candidate-side field exists to compare against — see ARCHITECTURE.md), and location/availability never appear here at all.
 - **`evidence_sources`** — plain counts: `assessments`, `experiences`, `work_samples`, `evaluations`, `certifications`, `independently_verified_certifications`. Certifications never appear in `requirements` — they carry no skill relationship in this data model at all.
 - **`investigate`** — a small list of deterministic, rule-based decision-support strings (e.g. "PathwayJobs currently has no evidence for X — consider a practical assessment or an interview question"). Never AI-generated, never phrased as a verdict on the candidate.
+- **`strengthen`** (Milestone 3.5) — the same underlying rows, phrased for the student instead (see the student-facing endpoint below); present here too since the response shape is shared, but the employer template never renders it.
 - **`summary`** — `required_total`/`required_with_evidence`/`required_claimed_only`/`required_without_evidence`/`preferred_total`/`preferred_with_evidence`. Plain counts only — no percentage, no fit score, no aggregate of any kind.
 
 ### `POST /api/employers/me/opportunities/<id>/compare/`
 
 Employer-role only, same ownership scoping. Body: `{"student_ids": [12, 18, 25]}` — 1 to 5 entries (`400 Bad Request` outside that range), duplicates silently deduplicated. Every candidate is individually re-validated against the same eligibility rule as the single-candidate endpoint; **if any one is ineligible, the entire request is rejected** with one generic `400 Bad Request` (`"One or more selected candidates are not available for comparison."`) rather than silently dropping it and returning a partial result, which would let a caller infer which IDs were valid applicants. Response: `{"opportunity_id", "opportunity_title", "candidates": [<the same shape as the single-candidate response above>, ...]}`, one entry per candidate, same requirement order for every candidate so a client can pivot into a side-by-side table directly.
+
+### `GET /api/students/me/opportunities/<id>/match/` (Milestone 3.5)
+
+Student-role only. The exact same response shape as the employer endpoint above, but for the caller's own evidence against one opportunity — there is no candidate ID anywhere in this URL, so there is nothing to spoof; the candidate is always `request.user`. `<id>` must be either a currently public opportunity (published, not staff-disabled) or one the student already has a real `Application` to (so a since-paused/closed/disabled opportunity they applied to doesn't 404 on them); anything else `404`s. `403 Forbidden` for a non-student caller, `401 Unauthorized` if unauthenticated.
 
 ## Notifications (`/api/notifications/...`, Milestone 3.3)
 
@@ -402,7 +433,7 @@ Paginated, newest first. `?unread=true` filters to unread only; `?type=<notifica
 
 Each item: `{"id", "notification_type", "title", "message", "is_read", "created_at", "url", "actor"}`. `title`/`message` are the plain stored strings, immutable once created — see ARCHITECTURE.md's "Notifications" for why. `url` is always a same-origin, server-generated relative path (or `""`), never anything a client could turn into an open redirect. `actor` is always `null` this phase — reserved on the model but deliberately never resolved to an identity in the API yet (see ARCHITECTURE.md's "Actor privacy"). Internal fields (`event_key`, `target_type`, `target_id`) are never serialized.
 
-Notification types: `application_submitted`, `application_status_changed`, `assessment_available`, `assessment_result_available`, `experience_application_accepted`, `experience_task_reviewed`, `experience_completed`, `experience_cancelled`, `employer_evaluation_submitted`, `evidence_independently_verified`, `evidence_verification_revoked` (student-facing); `new_application`, `application_withdrawn`, `assessment_completed`, `experience_task_submitted`, `employer_account_suspended`, `employer_account_reactivated`, `opportunity_disabled`, `opportunity_restored` (employer-facing, the last four added Milestone 3.4 — see "Admin Operations" below).
+Notification types: `application_submitted`, `application_status_changed`, `assessment_available`, `assessment_result_available`, `experience_application_accepted`, `experience_task_reviewed`, `experience_completed`, `experience_cancelled`, `employer_evaluation_submitted`, `evidence_independently_verified`, `evidence_verification_revoked`, `candidate_interest_received`, `candidate_interest_withdrawn`, `opportunity_invitation_received`, `opportunity_invitation_withdrawn`, `offer_received`, `offer_withdrawn`, `offer_expired` (student-facing; the engagement four added Milestone 3.6, the offer three added Milestone 3.7 — see "Employer Talent Engagement"/"Hiring Workflow" below); `new_application`, `application_withdrawn`, `assessment_completed`, `experience_task_submitted`, `employer_account_suspended`, `employer_account_reactivated`, `opportunity_disabled`, `opportunity_restored`, `candidate_interest_accepted`, `candidate_interest_declined`, `opportunity_invitation_accepted`, `opportunity_invitation_declined`, `offer_accepted`, `offer_declined` (employer-facing; the account/moderation four added Milestone 3.4, the engagement four added Milestone 3.6, the offer two added Milestone 3.7). The five offer types belong to the existing `applications` preference category, not a new one — see DATABASE.md.
 
 ### `GET /api/notifications/unread-count/`
 
@@ -447,6 +478,42 @@ Paginated (25/page). Optional `?disabled=true|false`, `?status=<status>`, `?q=<t
 
 Paginated (25/page). Optional `?action=<action>`, `?actor=<user id>`, `?target_type=<type>` filters. Each row: `{"id", "actor_username", "action", "target_type", "target_id", "metadata", "created_at"}`. Append-only — `PATCH`/`DELETE`/`PUT` against this endpoint return `405 Method Not Allowed`; there is no write path here at all. Never reachable by any non-admin role.
 
+## Employer Talent Engagement (`/api/employers/me/interests/...`, `/api/employers/me/invitations/...`, `/api/students/me/interests/...`, `/api/students/me/invitations/...`, Milestone 3.6)
+
+The controlled layer between discovery/matching and formal hiring. Every action endpoint resolves "which employer"/"which student" from `request.user` only — a client-supplied `employer_id`/`student_id`/`status` in a request body is never read as authoritative. A wrong-owner `<pk>` on any action endpoint `404`s (ownership is the queryset).
+
+### `GET /api/employers/me/interests/`
+
+Employer-role only. Paginated (20/page, capped at 50). Optional `?status=active|accepted|declined|withdrawn`. Each row: `{"id", "employer_id", "employer_name", "student_id", "student_username", "status", "message", "created_at", "updated_at", "responded_at"}`.
+
+### `POST /api/employers/me/candidates/<student_id>/interest/`
+
+Employer-role only. Creates a `CandidateInterest` (`status=active`). `400 Bad Request` if: the employer is suspended, the caller has no company profile, or the candidate isn't currently reachable (contact disabled via `StudentProfile.allow_employer_contact`, or not visible to this employer through any existing access path — public profile or a real application relationship). `201 Created` with the new record on success. Duplicate active interest for the same pair is rejected the same way (the real guard is a database constraint, not this check alone).
+
+### `POST /api/employers/me/interests/<id>/withdraw/`
+
+Employer-role only, ownership-scoped. `200 OK` on success, `409 Conflict` if the interest isn't currently `active`.
+
+### `GET /api/employers/me/invitations/`
+
+Employer-role only. Same pagination as interests. Optional `?status=pending|accepted|declined|withdrawn`. Each row: `{"id", "employer_id", "employer_name", "opportunity_id", "opportunity_title", "student_id", "student_username", "status", "message", "created_at", "responded_at"}`.
+
+### `POST /api/employers/me/opportunities/<id>/invite/<student_id>/`
+
+Employer-role only. `<id>` must be one of the caller's own opportunities (`404` otherwise) — `400 Bad Request` if it isn't currently `published`, is staff-disabled, or is past its application deadline, or if the candidate isn't currently reachable (same rule as interest creation). `201 Created` with the new `OpportunityInvitation` (`status=pending`) on success. **Never creates an `Application`** — see "Applications" above for the unmodified apply flow the student still uses after accepting.
+
+### `POST /api/employers/me/invitations/<id>/withdraw/`
+
+Employer-role only, ownership-scoped. `200 OK` on success, `409 Conflict` if not currently `pending`.
+
+### `GET /api/students/me/interests/` / `GET /api/students/me/invitations/`
+
+Student-role only. Same shapes and pagination as the employer list endpoints above, scoped to the caller's own rows.
+
+### `POST /api/students/me/interests/<id>/<action>/` / `POST /api/students/me/invitations/<id>/<action>/`
+
+Student-role only, ownership-scoped (`404` for another student's record). `action` is `accept` or `decline`. `409 Conflict` if the record isn't currently in a respondable state (`active` for an interest, `pending` for an invitation). Accepting an invitation only flips its own status — apply via the normal opportunity apply endpoint separately.
+
 ## Not Yet Implemented
 
-Intelligent Matching, evaluation amendment/versioning, structured training programs/modules, AI/ML-assisted grading/matching/verification/notification-generation, candidate ranking, match percentage/fit score, "talent score"/"trust score"/leaderboards, a global "verified student" flag, real external credential-issuer integrations (`issuer_confirmation`/`external_source` verification methods are defined but rejected — see "Evidence Verification" above), timed or multi-attempt assessments, file-upload task submissions, messaging/chat, email/push notification delivery (in-app only exists — see "Notifications" above), a `ModerationReport`/abuse-reporting mechanism (deliberately deferred this milestone — see ARCHITECTURE.md's "Admin Operations"), and any AI moderation/fraud detection/automated account or opportunity bans do not exist yet — do not write client code against them until they appear here.
+AI-assisted matching (the deterministic Phase 3.5 matcher is structured to make this additive later, but no such layer exists or is planned without a separate decision), persistent match history/snapshots, applicant percentile/ranking of any kind, evaluation amendment/versioning, structured training programs/modules, AI/ML-assisted grading/verification/notification-generation, candidate ranking, match percentage/fit score, "talent score"/"trust score"/leaderboards, a global "verified student" flag, real external credential-issuer integrations (`issuer_confirmation`/`external_source` verification methods are defined but rejected — see "Evidence Verification" above), timed or multi-attempt assessments, file-upload task submissions, messaging/chat/inbox (the employer message attached to an interest/invitation/offer is the extent of this — see "Employer Talent Engagement"/"Hiring Workflow" above), email/push notification delivery (in-app only exists — see "Notifications" above), a `ModerationReport`/abuse-reporting mechanism (deliberately deferred — see ARCHITECTURE.md's "Admin Operations"), an `ApplicationStatusHistory`/`InterviewRecord` model (deliberately not built — `core.AuditLog` and the existing `INTERVIEW` status already cover this — see ARCHITECTURE.md's "Hiring Workflow"), automatic bulk-rejection of other applicants when one is hired, any AI moderation/fraud detection/automated account or opportunity bans, and any automated hiring recommendation or decision do not exist yet — do not write client code against them until they appear here.

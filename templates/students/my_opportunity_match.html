@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Your Match — {{ opportunity.title }} — PathwayJobs{% endblock %}
+{% block content %}
+
+<p><a href="{% url 'opportunity-detail' opportunity.pk %}">&larr; Back to opportunity</a></p>
+
+<article class="card company-header">
+    <div class="company-meta">
+        <h1>Your Evidence — {{ opportunity.title }}</h1>
+        <p style="color:#777;">How your current evidence on PathwayJobs corresponds to this opportunity's requirements. This is not a prediction of whether you'll be hired — PathwayJobs does not rank or score candidates, and a missing item is an information gap, not proof you lack a skill.</p>
+    </div>
+</article>
+
+{% if matrix.requirements %}
+<section class="card" aria-labelledby="required-heading">
+    <h2 id="required-heading" class="section-title">Required Skills</h2>
+    <div style="overflow-x:auto;">
+    <table class="data-table">
+        <thead>
+            <tr><th scope="col">Skill</th><th scope="col">Evidence</th><th scope="col">Why</th></tr>
+        </thead>
+        <tbody>
+            {% for row in matrix.requirements %}
+            {% if row.priority == "required" %}
+            <tr>
+                <td>{{ row.skill_name }}</td>
+                <td><span class="status-badge{% if row.state == "independently_verified" or row.state == "employer_confirmed" %} status-verified{% endif %}">{{ row.state_label }}</span></td>
+                <td style="color:#555;">{{ row.explanation }}</td>
+            </tr>
+            {% endif %}
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</section>
+
+<section class="card" aria-labelledby="preferred-heading">
+    <h2 id="preferred-heading" class="section-title">Preferred Skills</h2>
+    <div style="overflow-x:auto;">
+    <table class="data-table">
+        <thead>
+            <tr><th scope="col">Skill</th><th scope="col">Evidence</th><th scope="col">Why</th></tr>
+        </thead>
+        <tbody>
+            {% for row in matrix.requirements %}
+            {% if row.priority == "preferred" %}
+            <tr>
+                <td>{{ row.skill_name }}</td>
+                <td><span class="status-badge{% if row.state == "independently_verified" or row.state == "employer_confirmed" %} status-verified{% endif %}">{{ row.state_label }}</span></td>
+                <td style="color:#555;">{{ row.explanation }}</td>
+            </tr>
+            {% endif %}
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</section>
+{% else %}
+<div class="card empty-state">
+    <p>This opportunity does not have structured required or preferred skills yet, so there's nothing to match your evidence against.</p>
+</div>
+{% endif %}
+
+{% if matrix.other_requirements %}
+<section class="card" aria-labelledby="other-heading">
+    <h2 id="other-heading" class="section-title">Other Requirements</h2>
+    <div style="overflow-x:auto;">
+    <table class="data-table">
+        <thead>
+            <tr><th scope="col">Requirement</th><th scope="col">Opportunity</th><th scope="col">You</th><th scope="col">Status</th></tr>
+        </thead>
+        <tbody>
+            {% for row in matrix.other_requirements %}
+            <tr>
+                <td>{{ row.label }}</td>
+                <td>{{ row.opportunity_value }}</td>
+                <td>{{ row.candidate_value }}</td>
+                <td><span class="status-badge">{{ row.state_label }}</span></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</section>
+{% endif %}
+
+{% if matrix.strengthen %}
+<section class="card" aria-labelledby="strengthen-heading">
+    <h2 id="strengthen-heading" class="section-title">What You Could Strengthen</h2>
+    <ul>
+        {% for note in matrix.strengthen %}
+        <li>{{ note }}</li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
+
+<p style="margin-top:0.5rem;"><a href="{% url 'my-evidence-profile' %}">View your full Evidence Profile</a></p>
+
+{% endblock %}

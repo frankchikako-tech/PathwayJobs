@@ -31,5 +31,17 @@
                 {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn" type="submit">Save</button>
             </form>
         {% endif %}
+        {% if not profile.allow_employer_contact %}
+            <span class="btn btn-disabled" aria-disabled="true">Not accepting contact</span>
+        {% elif profile.user.username in interested_usernames %}
+            <span class="btn btn-disabled" aria-disabled="true">Interest Sent</span>
+        {% else %}
+            <form method="post" action="{% url 'engagement-express-interest' profile.user.username %}" class="inline-form">
+                {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn" type="submit">Express Interest</button>
+            </form>
+        {% endif %}
+        {% if profile.allow_employer_contact %}
+            <a class="btn" style="text-decoration:none;" href="{% url 'engagement-invite-candidate' profile.user.username %}">Invite to Opportunity</a>
+        {% endif %}
     </div>
 </div>

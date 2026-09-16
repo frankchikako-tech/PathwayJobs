@@ -5,13 +5,30 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from applications.models import Application
-from core.permissions import IsEmployerRole
+from core.permissions import IsEmployerRole, IsStudentRole
 from opportunities.models import Opportunity
+from opportunities.queries import published_queryset
 
 from .intelligence import build_comparison, build_evidence_matrix
 from .intelligence_serializers import ComparisonInputSerializer, EvidenceMatrixSerializer
 
 INELIGIBLE_CANDIDATE_DETAIL = "One or more selected candidates are not available for comparison."
+
+
+def _opportunity_visible_to_student(pk, student):
+    """An opportunity a student can reasonably see their own match
+    against: either it's currently public (published, not staff-disabled
+    — same rule every other public discovery surface uses), or the
+    student already has a real application to it (so a since-paused/
+    closed opportunity they applied to doesn't suddenly 404 on them).
+    Never any other opportunity — this is deliberately not a general
+    "browse all opportunities" escape hatch."""
+    opportunity = published_queryset().filter(pk=pk).first()
+    if opportunity is not None:
+        return opportunity
+    if Application.objects.filter(opportunity_id=pk, student=student).exists():
+        return get_object_or_404(Opportunity, pk=pk)
+    raise Http404
 
 
 def _employer_owned_opportunity(request, pk):
@@ -47,6 +64,25 @@ class CandidateIntelligenceAPIView(APIView):
         opportunity = _employer_owned_opportunity(request, pk)
         student = _applicant_student(opportunity, student_pk)
         matrix = build_evidence_matrix(opportunity, student, viewer_user=request.user)
+        if matrix is None:
+            raise Http404
+        return Response(EvidenceMatrixSerializer(matrix).data)
+
+
+class MyOpportunityMatchAPIView(APIView):
+    """GET /api/students/me/opportunities/<pk>/match/ — a student's own
+    evidence-based match against one opportunity, using the exact same
+    `build_evidence_matrix` the employer view uses (student_user ==
+    viewer_user, which `build_evidence_profile` already treats as the
+    full-access owner view — no new privacy logic needed). Never accepts
+    a candidate ID: the candidate is always `request.user`, so there is
+    no ID-guessing surface here at all."""
+
+    permission_classes = [IsStudentRole]
+
+    def get(self, request, pk):
+        opportunity = _opportunity_visible_to_student(pk, request.user)
+        matrix = build_evidence_matrix(opportunity, request.user, viewer_user=request.user)
         if matrix is None:
             raise Http404
         return Response(EvidenceMatrixSerializer(matrix).data)

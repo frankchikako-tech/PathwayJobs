@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Saved Talent Searches — PathwayJobs{% endblock %}
+{% block content %}
+
+<h1>Saved Talent Searches</h1>
+<p><a href="{% url 'dashboard' %}">&larr; Dashboard</a> &middot; <a href="{% url 'talent-discover' %}">Discover Talent</a></p>
+
+{% if searches %}
+<div class="card" style="overflow-x:auto;">
+    <table class="data-table">
+        <thead>
+            <tr><th scope="col">Name</th><th scope="col">Criteria</th><th scope="col">Status</th><th scope="col">Updated</th><th scope="col">Actions</th></tr>
+        </thead>
+        <tbody>
+            {% for search in searches %}
+            <tr>
+                <td>{{ search.name }}</td>
+                <td style="color:#555; font-size:0.85rem;">
+                    {% for key, value in search.criteria.items %}{{ key }}: {{ value }}{% if not forloop.last %} &middot; {% endif %}{% empty %}Any candidate{% endfor %}
+                </td>
+                <td><span class="status-badge status-{% if search.is_active %}verified{% else %}suspended{% endif %}">{% if search.is_active %}Active{% else %}Paused{% endif %}</span></td>
+                <td>{{ search.updated_at|date:"M j, Y" }}</td>
+                <td>
+                    {% if search.is_active %}
+                    <form method="post" action="{% url 'talent-search-action' search.pk 'deactivate' %}" class="inline-form">
+                        {% csrf_token %}<button class="btn" type="submit">Pause</button>
+                    </form>
+                    {% else %}
+                    <form method="post" action="{% url 'talent-search-action' search.pk 'activate' %}" class="inline-form">
+                        {% csrf_token %}<button class="btn" type="submit">Resume</button>
+                    </form>
+                    {% endif %}
+                    <form method="post" action="{% url 'talent-search-action' search.pk 'delete' %}" class="inline-form">
+                        {% csrf_token %}<button class="btn btn-disabled" type="submit" onclick="return confirm('Delete this saved search?');">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="card empty-state">
+    <p>You don't have any saved searches yet.</p>
+    <p>Save a search from Discover Talent to get notified when a new candidate matches what you're looking for.</p>
+    <p><a class="btn" href="{% url 'talent-discover' %}">Discover Talent</a></p>
+</div>
+{% endif %}
+{% endblock %}

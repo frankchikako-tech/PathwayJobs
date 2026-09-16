@@ -3,7 +3,7 @@
 {% block content %}
 <h1>Discover Talent</h1>
 <p style="color:#555;">Search PathwayJobs students by skills, experience, education, and work preferences.</p>
-<p><a href="{% url 'talent-saved-list' %}">Saved candidates</a></p>
+<p><a href="{% url 'talent-saved-list' %}">Saved candidates</a> &middot; <a href="{% url 'saved-talent-searches' %}">Saved searches</a></p>
 
 <form method="get" class="card filter-bar" role="search" aria-label="Talent search and filters">
     <div class="form-field">
@@ -81,6 +81,24 @@
         <button class="btn" type="submit">Apply Filters</button>
         {% if has_any_filter %}<a class="btn" style="text-decoration:none;" href="{% url 'talent-discover' %}">Clear filters</a>{% endif %}
     </div>
+</form>
+
+<form method="post" action="{% url 'save-talent-search' %}" class="card inline-form" style="margin-top:-0.5rem;">
+    {% csrf_token %}
+    <input type="hidden" name="q" value="{{ query }}">
+    <input type="hidden" name="skills" value="{{ skills }}">
+    <input type="hidden" name="skill_match" value="{{ skill_match }}">
+    <input type="hidden" name="work_mode" value="{{ work_mode }}">
+    <input type="hidden" name="employment_interest" value="{{ employment_interest }}">
+    <input type="hidden" name="availability" value="{{ availability }}">
+    <input type="hidden" name="education_field" value="{{ education_field }}">
+    <input type="hidden" name="country" value="{{ country }}">
+    <input type="hidden" name="city" value="{{ city }}">
+    <input type="hidden" name="min_completeness" value="{{ min_completeness }}">
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <label for="id_search_name" style="margin-right:0.5rem;">Save this search</label>
+    <input type="text" id="id_search_name" name="name" placeholder="Name this search" required maxlength="100">
+    <button class="btn" type="submit">Save &amp; get alerts</button>
 </form>
 
 {% if page_obj.object_list %}

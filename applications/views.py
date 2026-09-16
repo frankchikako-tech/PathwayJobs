@@ -9,19 +9,31 @@ from core.permissions import IsEmployerRole, IsStudentRole
 from opportunities.models import Opportunity
 
 from .forms import ApplicationNoteForm
-from .models import Application
+from .models import Application, JobOffer
 from .serializers import (
     ApplicationCreateSerializer,
     EmployerApplicationSerializer,
+    JobOfferCreateSerializer,
+    JobOfferSerializer,
     StudentApplicationSerializer,
+    TimelineEntrySerializer,
 )
 from .services import (
     EMPLOYER_ACTION_TARGET_STATUS,
     AlreadyAppliedError,
+    DuplicatePendingOfferError,
     InvalidTransitionError,
     NotEligibleToApplyError,
+    OfferNotEligibleError,
+    OfferNotRespondableError,
+    accept_offer,
+    application_timeline,
     create_application,
+    create_offer,
+    current_offer_for,
+    decline_offer,
     transition_application_status,
+    withdraw_offer,
 )
 
 
@@ -94,6 +106,59 @@ class MyApplicationWithdrawAPIView(APIView):
         )
 
 
+class MyApplicationTimelineAPIView(APIView):
+    """GET /api/my/applications/<pk>/timeline/ — ownership-scoped, same
+    404-not-403 convention as every other "my own" endpoint here."""
+
+    permission_classes = [IsStudentRole]
+
+    def get(self, request, pk):
+        application = get_object_or_404(Application, pk=pk, student=request.user)
+        return Response(TimelineEntrySerializer(application_timeline(application), many=True).data)
+
+
+class MyOfferListAPIView(generics.ListAPIView):
+    serializer_class = JobOfferSerializer
+    permission_classes = [IsStudentRole]
+
+    def get_queryset(self):
+        return JobOffer.objects.filter(application__student=self.request.user).select_related(
+            "application", "application__opportunity", "application__opportunity__employer"
+        )
+
+
+class MyOfferDetailAPIView(generics.RetrieveAPIView):
+    serializer_class = JobOfferSerializer
+    permission_classes = [IsStudentRole]
+
+    def get_queryset(self):
+        return JobOffer.objects.filter(application__student=self.request.user).select_related(
+            "application", "application__opportunity", "application__opportunity__employer"
+        )
+
+
+class MyOfferActionAPIView(APIView):
+    """POST /api/my/offers/<pk>/<action>/ — action is `accept` or
+    `decline`."""
+
+    permission_classes = [IsStudentRole]
+
+    def post(self, request, pk, action):
+        offer = get_object_or_404(JobOffer, pk=pk, application__student=request.user)
+        if action not in ("accept", "decline"):
+            return Response(
+                {"detail": f"Unknown action '{action}'."}, status=status.HTTP_400_BAD_REQUEST
+            )
+        try:
+            if action == "accept":
+                offer = accept_offer(offer, actor=request.user)
+            else:
+                offer = decline_offer(offer, actor=request.user)
+        except OfferNotRespondableError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_409_CONFLICT)
+        return Response(JobOfferSerializer(offer).data)
+
+
 def _employer_owned_opportunity(request, pk):
     employer = getattr(request.user, "employer_profile", None)
     return get_object_or_404(Opportunity, pk=pk, employer=employer)
@@ -163,6 +228,66 @@ class EmployerApplicationNoteCreateAPIView(APIView):
             EmployerApplicationSerializer(application, context={"request": request}).data,
             status=status.HTTP_201_CREATED,
         )
+
+
+class EmployerApplicationTimelineAPIView(APIView):
+    """GET /api/employers/me/opportunities/<pk>/applicants/<app_pk>/timeline/"""
+
+    permission_classes = [IsEmployerRole]
+
+    def get(self, request, pk, app_pk):
+        opportunity = _employer_owned_opportunity(request, pk)
+        application = get_object_or_404(Application, pk=app_pk, opportunity=opportunity)
+        return Response(TimelineEntrySerializer(application_timeline(application), many=True).data)
+
+
+class EmployerOfferAPIView(APIView):
+    """GET the most recent offer for this application (or `null`) / POST
+    to create a new one. `<app_pk>` is resolved through the caller's own
+    opportunity, so another employer's application 404s before an offer
+    is ever considered."""
+
+    permission_classes = [IsEmployerRole]
+
+    def get(self, request, pk, app_pk):
+        opportunity = _employer_owned_opportunity(request, pk)
+        application = get_object_or_404(Application, pk=app_pk, opportunity=opportunity)
+        offer = current_offer_for(application)
+        if offer is None:
+            return Response(None)
+        return Response(JobOfferSerializer(offer).data)
+
+    def post(self, request, pk, app_pk):
+        employer = getattr(request.user, "employer_profile", None)
+        opportunity = _employer_owned_opportunity(request, pk)
+        application = get_object_or_404(Application, pk=app_pk, opportunity=opportunity)
+
+        serializer = JobOfferCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            offer = create_offer(employer, application, **serializer.validated_data)
+        except (OfferNotEligibleError, DuplicatePendingOfferError) as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(JobOfferSerializer(offer).data, status=status.HTTP_201_CREATED)
+
+
+class EmployerOfferWithdrawAPIView(APIView):
+    """POST /api/employers/me/opportunities/<pk>/applicants/<app_pk>/offer/withdraw/"""
+
+    permission_classes = [IsEmployerRole]
+
+    def post(self, request, pk, app_pk):
+        employer = getattr(request.user, "employer_profile", None)
+        opportunity = _employer_owned_opportunity(request, pk)
+        application = get_object_or_404(Application, pk=app_pk, opportunity=opportunity)
+        offer = get_object_or_404(JobOffer, application=application, status=JobOffer.Status.PENDING)
+        try:
+            offer = withdraw_offer(offer, employer=employer, actor=request.user)
+        except OfferNotRespondableError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_409_CONFLICT)
+        except OfferNotEligibleError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(JobOfferSerializer(offer).data)
 
 
 class ApplicationResumeAPIView(APIView):

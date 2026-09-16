@@ -26,6 +26,7 @@ class StudentProfileForm(forms.ModelForm):
             "resume",
             "visibility",
             "is_discoverable",
+            "allow_employer_contact",
             "work_mode_preference",
             "employment_interest",
             "availability",

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Invite {{ student.username }} — PathwayJobs{% endblock %}
+{% block content %}
+
+<h1>Invite {{ student.username }} to Apply</h1>
+<p><a href="{% url 'student-public-profile' student.username %}">&larr; Back to profile</a></p>
+
+{% if opportunities %}
+<form method="post" class="card">
+    {% csrf_token %}
+    <div class="form-field">
+        <label for="id_opportunity_id">Opportunity</label>
+        <select id="id_opportunity_id" name="opportunity_id" required>
+            {% for opportunity in opportunities %}
+                <option value="{{ opportunity.pk }}">{{ opportunity.title }} ({{ opportunity.get_opportunity_type_display }})</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="form-field">
+        <label for="id_message">Message (optional)</label>
+        <textarea id="id_message" name="message" rows="4" placeholder="Tell them why you're reaching out."></textarea>
+    </div>
+    <button class="btn" type="submit">Send Invitation</button>
+</form>
+{% else %}
+<div class="card empty-state">
+    <p>You don't currently have any published, open opportunities to invite candidates to.</p>
+    <p><a class="btn" href="{% url 'opportunity-create' %}">Create an Opportunity</a></p>
+</div>
+{% endif %}
+{% endblock %}

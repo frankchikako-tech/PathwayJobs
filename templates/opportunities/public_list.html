@@ -47,6 +47,20 @@
     </div>
 </form>
 
+{% if user.role == "student" %}
+<form method="post" action="{% url 'save-opportunity-search' %}" class="card inline-form" style="margin-top:-0.5rem;">
+    {% csrf_token %}
+    <input type="hidden" name="q" value="{{ query }}">
+    <input type="hidden" name="type" value="{{ selected_type }}">
+    <input type="hidden" name="work_mode" value="{{ selected_work_mode }}">
+    <input type="hidden" name="location" value="{{ selected_location }}">
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <label for="id_search_name" style="margin-right:0.5rem;">Save this search</label>
+    <input type="text" id="id_search_name" name="name" placeholder="Name this search" required maxlength="100">
+    <button class="btn" type="submit">Save &amp; get alerts</button>
+</form>
+{% endif %}
+
 {% if page_obj.object_list %}
 <div class="opportunity-grid">
     {% for opportunity in page_obj %}

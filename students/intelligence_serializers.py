@@ -25,6 +25,17 @@ class RequirementRowSerializer(serializers.Serializer):
     state = serializers.CharField()
     state_label = serializers.CharField()
     items = EvidenceItemSerializer(many=True)
+    explanation = serializers.CharField()
+
+
+class OtherRequirementRowSerializer(serializers.Serializer):
+    requirement_type = serializers.CharField()
+    label = serializers.CharField()
+    opportunity_value = serializers.CharField()
+    candidate_value = serializers.CharField()
+    state = serializers.CharField()
+    state_label = serializers.CharField()
+    explanation = serializers.CharField()
 
 
 class EvidenceMatrixSerializer(serializers.Serializer):
@@ -33,8 +44,10 @@ class EvidenceMatrixSerializer(serializers.Serializer):
     student_id = serializers.IntegerField()
     student_username = serializers.CharField()
     requirements = RequirementRowSerializer(many=True)
+    other_requirements = OtherRequirementRowSerializer(many=True)
     evidence_sources = serializers.DictField()
     investigate = serializers.ListField(child=serializers.CharField())
+    strengthen = serializers.ListField(child=serializers.CharField())
     summary = serializers.DictField()
 
 

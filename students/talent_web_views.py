@@ -13,6 +13,7 @@ from django.views import View
 
 from accounts.models import User
 from employers.web_views import EmployerRoleRequiredMixin
+from engagement.models import CandidateInterest
 
 from .models import SavedCandidate, StudentProfile
 from .queries import filter_and_sort_talent
@@ -45,11 +46,17 @@ class TalentDiscoveryView(EmployerRoleRequiredMixin, View):
         page_obj = paginator.get_page(request.GET.get("page"))
 
         saved_usernames = set()
+        interested_usernames = set()
         if employer is not None:
             saved_usernames = set(
                 SavedCandidate.objects.filter(employer=employer).values_list(
                     "student__username", flat=True
                 )
+            )
+            interested_usernames = set(
+                CandidateInterest.objects.filter(
+                    employer=employer, status=CandidateInterest.Status.ACTIVE
+                ).values_list("student__username", flat=True)
             )
 
         context = {
@@ -69,6 +76,7 @@ class TalentDiscoveryView(EmployerRoleRequiredMixin, View):
             "employment_interests": StudentProfile.EmploymentInterest.choices,
             "availabilities": StudentProfile.Availability.choices,
             "saved_usernames": saved_usernames,
+            "interested_usernames": interested_usernames,
             "has_any_filter": bool(request.GET),
         }
         return render(request, "students/talent_discovery.html", context)

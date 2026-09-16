@@ -373,3 +373,287 @@ def notify_opportunity_restored(opportunity):
         target_type="Opportunity",
         target_id=str(opportunity.pk),
     )
+
+
+# --- Engagement (Phase 3.6) ---
+#
+# Event keys use the same "state reached" idempotency convention as
+# notify_application_status_changed above — a retried request for the
+# same transition never double-notifies, backstopped by the model's own
+# UniqueConstraint (CandidateInterest/OpportunityInvitation) preventing
+# the underlying row from being duplicated in the first place. Employer
+# messages are never interpolated into the notification text — the
+# recipient is always linked to the engagement record itself to read the
+# message there, the same "staff reason never leaks into the text"
+# posture Phase 3.4 established for moderation notifications.
+
+
+def notify_candidate_interest_received(interest):
+    return create_notification(
+        recipient=interest.student,
+        notification_type=NotificationType.CANDIDATE_INTEREST_RECEIVED,
+        title="Employer interest received",
+        message=f"{interest.employer.name} is interested in connecting with you.",
+        event_key=f"candidate_interest:{interest.pk}:active",
+        url=reverse("engagement-my-interests"),
+        actor=interest.employer.owner,
+        target_type="CandidateInterest",
+        target_id=str(interest.pk),
+    )
+
+
+def notify_candidate_interest_withdrawn(interest):
+    return create_notification(
+        recipient=interest.student,
+        notification_type=NotificationType.CANDIDATE_INTEREST_WITHDRAWN,
+        title="Employer interest withdrawn",
+        message=f"{interest.employer.name} withdrew their interest.",
+        event_key=f"candidate_interest:{interest.pk}:withdrawn",
+        url=reverse("engagement-my-interests"),
+        actor=interest.employer.owner,
+        target_type="CandidateInterest",
+        target_id=str(interest.pk),
+    )
+
+
+def notify_candidate_interest_accepted(interest):
+    return create_notification(
+        recipient=interest.employer.owner,
+        notification_type=NotificationType.CANDIDATE_INTEREST_ACCEPTED,
+        title="Candidate accepted your interest",
+        message=f"{interest.student.username} accepted your interest.",
+        event_key=f"candidate_interest:{interest.pk}:accepted",
+        url=reverse("engagement-interests"),
+        actor=interest.student,
+        target_type="CandidateInterest",
+        target_id=str(interest.pk),
+    )
+
+
+def notify_candidate_interest_declined(interest):
+    return create_notification(
+        recipient=interest.employer.owner,
+        notification_type=NotificationType.CANDIDATE_INTEREST_DECLINED,
+        title="Candidate declined your interest",
+        message=f"{interest.student.username} declined your interest.",
+        event_key=f"candidate_interest:{interest.pk}:declined",
+        url=reverse("engagement-interests"),
+        actor=interest.student,
+        target_type="CandidateInterest",
+        target_id=str(interest.pk),
+    )
+
+
+def notify_opportunity_invitation_received(invitation):
+    return create_notification(
+        recipient=invitation.student,
+        notification_type=NotificationType.OPPORTUNITY_INVITATION_RECEIVED,
+        title="Opportunity invitation received",
+        message=(
+            f"{invitation.opportunity.employer.name} invited you to apply for "
+            f"'{invitation.opportunity.title}'."
+        ),
+        event_key=f"opportunity_invitation:{invitation.pk}:pending",
+        url=reverse("engagement-my-invitations"),
+        actor=invitation.opportunity.employer.owner,
+        target_type="OpportunityInvitation",
+        target_id=str(invitation.pk),
+    )
+
+
+def notify_opportunity_invitation_withdrawn(invitation):
+    return create_notification(
+        recipient=invitation.student,
+        notification_type=NotificationType.OPPORTUNITY_INVITATION_WITHDRAWN,
+        title="Opportunity invitation withdrawn",
+        message=f"An invitation to apply for '{invitation.opportunity.title}' was withdrawn.",
+        event_key=f"opportunity_invitation:{invitation.pk}:withdrawn",
+        url=reverse("engagement-my-invitations"),
+        actor=invitation.opportunity.employer.owner,
+        target_type="OpportunityInvitation",
+        target_id=str(invitation.pk),
+    )
+
+
+def notify_opportunity_invitation_accepted(invitation):
+    return create_notification(
+        recipient=invitation.opportunity.employer.owner,
+        notification_type=NotificationType.OPPORTUNITY_INVITATION_ACCEPTED,
+        title="Candidate accepted your invitation",
+        message=(
+            f"{invitation.student.username} accepted your invitation to apply for "
+            f"'{invitation.opportunity.title}'."
+        ),
+        event_key=f"opportunity_invitation:{invitation.pk}:accepted",
+        url=reverse("engagement-invitations"),
+        actor=invitation.student,
+        target_type="OpportunityInvitation",
+        target_id=str(invitation.pk),
+    )
+
+
+def notify_opportunity_invitation_declined(invitation):
+    return create_notification(
+        recipient=invitation.opportunity.employer.owner,
+        notification_type=NotificationType.OPPORTUNITY_INVITATION_DECLINED,
+        title="Candidate declined your invitation",
+        message=(
+            f"{invitation.student.username} declined your invitation to apply for "
+            f"'{invitation.opportunity.title}'."
+        ),
+        event_key=f"opportunity_invitation:{invitation.pk}:declined",
+        url=reverse("engagement-invitations"),
+        actor=invitation.student,
+        target_type="OpportunityInvitation",
+        target_id=str(invitation.pk),
+    )
+
+
+# --- Hiring workflow / offers (Phase 3.7) ---
+#
+# Event keys are per-offer-record (`job_offer:{offer.pk}:{status}`), not
+# per-application — a later, brand new offer on the same application
+# (after an old one is withdrawn/declined/expired) is a genuinely new
+# event and must produce a new notification, which a per-application key
+# would have incorrectly deduped. Never interpolates the employer's own
+# offer message into the notification text, same "keep free-text content
+# out of notification copy" posture every other phase in this app has
+# used since Phase 3.4.
+
+
+def notify_offer_received(offer):
+    application = offer.application
+    return create_notification(
+        recipient=application.student,
+        notification_type=NotificationType.OFFER_RECEIVED,
+        title="Offer received",
+        message=(
+            f"You received an offer from {application.opportunity.employer.name} for "
+            f"'{application.opportunity.title}'."
+        ),
+        event_key=f"job_offer:{offer.pk}:received",
+        url=reverse("application-detail", args=[application.pk]),
+        actor=application.opportunity.employer.owner,
+        target_type="JobOffer",
+        target_id=str(offer.pk),
+    )
+
+
+def notify_offer_withdrawn(offer):
+    application = offer.application
+    return create_notification(
+        recipient=application.student,
+        notification_type=NotificationType.OFFER_WITHDRAWN,
+        title="Offer withdrawn",
+        message=(
+            f"The offer from {application.opportunity.employer.name} for "
+            f"'{application.opportunity.title}' was withdrawn."
+        ),
+        event_key=f"job_offer:{offer.pk}:withdrawn",
+        url=reverse("application-detail", args=[application.pk]),
+        actor=application.opportunity.employer.owner,
+        target_type="JobOffer",
+        target_id=str(offer.pk),
+    )
+
+
+def notify_offer_expired(offer):
+    application = offer.application
+    return create_notification(
+        recipient=application.student,
+        notification_type=NotificationType.OFFER_EXPIRED,
+        title="Offer expired",
+        message=f"Your offer for '{application.opportunity.title}' has expired.",
+        event_key=f"job_offer:{offer.pk}:expired",
+        url=reverse("application-detail", args=[application.pk]),
+        target_type="JobOffer",
+        target_id=str(offer.pk),
+    )
+
+
+def notify_offer_accepted(offer):
+    application = offer.application
+    return create_notification(
+        recipient=application.opportunity.employer.owner,
+        notification_type=NotificationType.OFFER_ACCEPTED,
+        title="Offer accepted",
+        message=(
+            f"{application.student.username} accepted your offer for "
+            f"'{application.opportunity.title}'."
+        ),
+        event_key=f"job_offer:{offer.pk}:accepted",
+        url=reverse(
+            "application-candidate-detail", args=[application.opportunity_id, application.pk]
+        ),
+        actor=application.student,
+        target_type="JobOffer",
+        target_id=str(offer.pk),
+    )
+
+
+def notify_offer_declined(offer):
+    application = offer.application
+    return create_notification(
+        recipient=application.opportunity.employer.owner,
+        notification_type=NotificationType.OFFER_DECLINED,
+        title="Offer declined",
+        message=(
+            f"{application.student.username} declined your offer for "
+            f"'{application.opportunity.title}'."
+        ),
+        event_key=f"job_offer:{offer.pk}:declined",
+        url=reverse(
+            "application-candidate-detail", args=[application.opportunity_id, application.pk]
+        ),
+        actor=application.student,
+        target_type="JobOffer",
+        target_id=str(offer.pk),
+    )
+
+
+# --- Talent Alerts & Saved Searches (Phase 3.8) ---
+#
+# Event keys include `criteria_version` — editing a saved search's
+# criteria is deliberately treated as defining a new search for alerting
+# purposes (see saved_searches/models.py), so a candidate/opportunity
+# that already triggered an alert under an old criteria version can
+# trigger a fresh one once the search changes, with no second
+# "have we alerted before" tracking table needed. Within one criteria
+# version, a given candidate/opportunity alerts *at most once* — a
+# deliberate, documented choice (not every profile edit or re-entry
+# re-alerts), matching this app's existing "state reached" idempotency
+# convention rather than a "state ever reached, then left, then reached
+# again" one. Message text never includes anything beyond what ordinary
+# talent/opportunity discovery would already show that recipient.
+
+
+def notify_talent_search_match(search, profile):
+    return create_notification(
+        recipient=search.employer.owner,
+        notification_type=NotificationType.TALENT_SEARCH_MATCH,
+        title="New candidate matches your saved search",
+        message=f'A new candidate matches your saved search "{search.name}".',
+        event_key=f"talent_search:{search.pk}:v{search.criteria_version}:candidate:{profile.user_id}",
+        url=reverse("student-public-profile", args=[profile.user.username]),
+        target_type="EmployerTalentSearch",
+        target_id=str(search.pk),
+    )
+
+
+def notify_opportunity_search_match(search, opportunity):
+    return create_notification(
+        recipient=search.student,
+        notification_type=NotificationType.OPPORTUNITY_SEARCH_MATCH,
+        title="New opportunity matches your saved search",
+        message=(
+            f'A new opportunity matches your saved search "{search.name}": '
+            f"'{opportunity.title}' at {opportunity.employer.name}."
+        ),
+        event_key=(
+            f"opportunity_search:{search.pk}:v{search.criteria_version}:"
+            f"opportunity:{opportunity.pk}"
+        ),
+        url=reverse("opportunity-detail", args=[opportunity.pk]),
+        target_type="StudentOpportunitySearch",
+        target_id=str(search.pk),
+    )

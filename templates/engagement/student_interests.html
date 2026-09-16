@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Employer Interest — PathwayJobs{% endblock %}
+{% block content %}
+
+<h1>Employer Interest</h1>
+<p><a href="{% url 'student-dashboard' %}">&larr; Dashboard</a> &middot; <a href="{% url 'engagement-my-invitations' %}">Invitations</a></p>
+
+<div class="card filter-bar" role="search" aria-label="Filter by status">
+    <a class="btn {% if status %}btn-disabled{% endif %}" style="text-decoration:none;" href="?">All</a>
+    {% for value, label in statuses %}
+        <a class="btn {% if status != value %}btn-disabled{% endif %}" style="text-decoration:none;" href="?status={{ value }}">{{ label }}</a>
+    {% endfor %}
+</div>
+
+{% if interests %}
+<div class="card" style="overflow-x:auto;">
+    <table class="data-table">
+        <thead>
+            <tr><th scope="col">Company</th><th scope="col">Message</th><th scope="col">Date</th><th scope="col">Status</th><th scope="col">Actions</th></tr>
+        </thead>
+        <tbody>
+            {% for interest in interests %}
+            <tr>
+                <td>{{ interest.employer.name }}</td>
+                <td>{{ interest.message|default:"—" }}</td>
+                <td>{{ interest.created_at|date:"M j, Y" }}</td>
+                <td><span class="status-badge">{{ interest.get_status_display }}</span></td>
+                <td>
+                    {% if interest.status == "active" %}
+                    <form method="post" action="{% url 'engagement-my-interest-action' interest.pk 'accept' %}" class="inline-form">
+                        {% csrf_token %}<button class="btn" type="submit">Accept</button>
+                    </form>
+                    <form method="post" action="{% url 'engagement-my-interest-action' interest.pk 'decline' %}" class="inline-form">
+                        {% csrf_token %}<button class="btn btn-disabled" type="submit">Decline</button>
+                    </form>
+                    {% else %}
+                    <span style="color:#777;">—</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="card empty-state">
+    <p>No employer interest yet.</p>
+</div>
+{% endif %}
+{% endblock %}

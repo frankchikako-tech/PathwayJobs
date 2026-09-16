@@ -23,6 +23,13 @@ urlpatterns = [
         intelligence_web_views.CandidateComparisonView.as_view(),
         name="candidate-comparison",
     ),
+    # Evidence-Based Opportunity Matching (Phase 3.5) — a student's own
+    # match against one opportunity.
+    path(
+        "opportunities/<int:pk>/match/",
+        intelligence_web_views.MyOpportunityMatchView.as_view(),
+        name="my-opportunity-match",
+    ),
     path("student/dashboard/", web_views.StudentDashboardView.as_view(), name="student-dashboard"),
     path("profile/", web_views.StudentProfileEditView.as_view(), name="profile-edit"),
     path(

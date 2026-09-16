@@ -97,6 +97,21 @@ class StudentProfile(models.Model):
     availability = models.CharField(max_length=20, choices=Availability.choices, blank=True)
     preferred_locations = models.CharField(max_length=255, blank=True)
 
+    # Phase 3.6 — separate from `is_discoverable` (which controls whether
+    # a profile appears in talent-search results at all): this controls
+    # whether an employer who *can already see* the profile is allowed to
+    # initiate an engagement action (CandidateInterest/OpportunityInvitation)
+    # against it. Defaults True (an active, opt-out setting, same posture
+    # as NotificationPreference's defaults) — students building a public,
+    # discoverable profile are assumed to want employers to be able to
+    # reach out unless they say otherwise; disabling it never affects an
+    # application the student themselves already submitted.
+    allow_employer_contact = models.BooleanField(
+        default=True,
+        help_text="Allow employers to contact me — express interest in my profile or invite "
+        "me to apply to an opportunity.",
+    )
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

@@ -179,3 +179,62 @@ class TestComparisonWeb:
         response = client.get(reverse("comparison-select", args=[opportunity.pk]))
         assert response.status_code == 302
         assert "/login/" in response.url
+
+
+@pytest.mark.django_db
+class TestMyOpportunityMatchWeb:
+    def test_student_sees_own_match_page(self, client):
+        employer = EmployerFactory()
+        opportunity = publish(make_publishable_opportunity(employer, title="Backend Role"))
+        opportunity.required_skills.set([get_or_create_skill("Python")])
+        profile = make_public_student()
+
+        client.force_login(profile.user)
+        response = client.get(reverse("my-opportunity-match", args=[opportunity.pk]))
+        assert response.status_code == 200
+        assert b"Python" in response.content
+        assert b"No relevant evidence" in response.content
+
+    def test_anonymous_redirected_to_login(self, client):
+        employer = EmployerFactory()
+        opportunity = publish(make_publishable_opportunity(employer, title="Role"))
+        response = client.get(reverse("my-opportunity-match", args=[opportunity.pk]))
+        assert response.status_code == 302
+        assert "/login/" in response.url
+
+    def test_employer_gets_403(self, client):
+        employer = EmployerFactory()
+        opportunity = publish(make_publishable_opportunity(employer, title="Role"))
+        client.force_login(employer.owner)
+        response = client.get(reverse("my-opportunity-match", args=[opportunity.pk]))
+        assert response.status_code == 403
+
+    def test_link_appears_on_opportunity_detail_for_student(self, client):
+        employer = EmployerFactory()
+        opportunity = publish(make_publishable_opportunity(employer, title="Role"))
+        profile = make_public_student()
+        client.force_login(profile.user)
+
+        response = client.get(reverse("opportunity-detail", args=[opportunity.pk]))
+        assert response.status_code == 200
+        assert reverse("my-opportunity-match", args=[opportunity.pk]).encode() in response.content
+
+    def test_never_shows_forbidden_language(self, client):
+        employer = EmployerFactory()
+        opportunity = publish(make_publishable_opportunity(employer, title="Role"))
+        opportunity.required_skills.set([get_or_create_skill("Python")])
+        profile = make_public_student()
+        client.force_login(profile.user)
+
+        response = client.get(reverse("my-opportunity-match", args=[opportunity.pk]))
+        body = response.content.decode().lower()
+        for forbidden in [
+            "match score",
+            "match percentage",
+            "is the winner",
+            "best candidate",
+            "recommended hire",
+            "you are likely",
+            "top candidate",
+        ]:
+            assert forbidden not in body

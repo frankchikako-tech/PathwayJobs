@@ -46,6 +46,41 @@ class Notification(models.Model):
         EMPLOYER_ACCOUNT_REACTIVATED = "employer_account_reactivated", "Company account reactivated"
         OPPORTUNITY_DISABLED = "opportunity_disabled", "Opportunity disabled by staff"
         OPPORTUNITY_RESTORED = "opportunity_restored", "Opportunity restored"
+        # Engagement (Phase 3.6) — student-facing.
+        CANDIDATE_INTEREST_RECEIVED = "candidate_interest_received", "Employer interest received"
+        CANDIDATE_INTEREST_WITHDRAWN = "candidate_interest_withdrawn", "Employer interest withdrawn"
+        OPPORTUNITY_INVITATION_RECEIVED = (
+            "opportunity_invitation_received",
+            "Opportunity invitation received",
+        )
+        OPPORTUNITY_INVITATION_WITHDRAWN = (
+            "opportunity_invitation_withdrawn",
+            "Opportunity invitation withdrawn",
+        )
+        # Engagement (Phase 3.6) — employer-facing.
+        CANDIDATE_INTEREST_ACCEPTED = "candidate_interest_accepted", "Candidate accepted interest"
+        CANDIDATE_INTEREST_DECLINED = "candidate_interest_declined", "Candidate declined interest"
+        OPPORTUNITY_INVITATION_ACCEPTED = (
+            "opportunity_invitation_accepted",
+            "Candidate accepted invitation",
+        )
+        OPPORTUNITY_INVITATION_DECLINED = (
+            "opportunity_invitation_declined",
+            "Candidate declined invitation",
+        )
+        # Hiring workflow (Phase 3.7) — student-facing.
+        OFFER_RECEIVED = "offer_received", "Offer received"
+        OFFER_WITHDRAWN = "offer_withdrawn", "Offer withdrawn"
+        OFFER_EXPIRED = "offer_expired", "Offer expired"
+        # Hiring workflow (Phase 3.7) — employer-facing.
+        OFFER_ACCEPTED = "offer_accepted", "Offer accepted"
+        OFFER_DECLINED = "offer_declined", "Offer declined"
+        # Talent Alerts & Saved Searches (Phase 3.8).
+        TALENT_SEARCH_MATCH = "talent_search_match", "New candidate matches your saved search"
+        OPPORTUNITY_SEARCH_MATCH = (
+            "opportunity_search_match",
+            "New opportunity matches your saved search",
+        )
 
     # Notification "categories" — coarser than NotificationType, used only
     # by NotificationPreference (below) to keep the opt-out surface small
@@ -57,6 +92,8 @@ class Notification(models.Model):
         EXPERIENCES = "experiences", "Experiences"
         EVALUATIONS_EVIDENCE = "evaluations_evidence", "Evaluations & evidence"
         ACCOUNT = "account", "Account & moderation"
+        ENGAGEMENT = "engagement", "Employer engagement"
+        SAVED_SEARCHES = "saved_searches", "Saved search alerts"
 
     CATEGORY_FOR_TYPE = {
         NotificationType.APPLICATION_SUBMITTED: Category.APPLICATIONS,
@@ -78,6 +115,25 @@ class Notification(models.Model):
         NotificationType.EMPLOYER_ACCOUNT_REACTIVATED: Category.ACCOUNT,
         NotificationType.OPPORTUNITY_DISABLED: Category.ACCOUNT,
         NotificationType.OPPORTUNITY_RESTORED: Category.ACCOUNT,
+        NotificationType.CANDIDATE_INTEREST_RECEIVED: Category.ENGAGEMENT,
+        NotificationType.CANDIDATE_INTEREST_WITHDRAWN: Category.ENGAGEMENT,
+        NotificationType.OPPORTUNITY_INVITATION_RECEIVED: Category.ENGAGEMENT,
+        NotificationType.OPPORTUNITY_INVITATION_WITHDRAWN: Category.ENGAGEMENT,
+        NotificationType.CANDIDATE_INTEREST_ACCEPTED: Category.ENGAGEMENT,
+        NotificationType.CANDIDATE_INTEREST_DECLINED: Category.ENGAGEMENT,
+        NotificationType.OPPORTUNITY_INVITATION_ACCEPTED: Category.ENGAGEMENT,
+        NotificationType.OPPORTUNITY_INVITATION_DECLINED: Category.ENGAGEMENT,
+        # Offer events are part of the applications category — they're a
+        # structured extension of the existing application pipeline
+        # (Phase 2.4), not a new kind of activity, so no new category or
+        # preference field was added for them.
+        NotificationType.OFFER_RECEIVED: Category.APPLICATIONS,
+        NotificationType.OFFER_WITHDRAWN: Category.APPLICATIONS,
+        NotificationType.OFFER_EXPIRED: Category.APPLICATIONS,
+        NotificationType.OFFER_ACCEPTED: Category.APPLICATIONS,
+        NotificationType.OFFER_DECLINED: Category.APPLICATIONS,
+        NotificationType.TALENT_SEARCH_MATCH: Category.SAVED_SEARCHES,
+        NotificationType.OPPORTUNITY_SEARCH_MATCH: Category.SAVED_SEARCHES,
     }
 
     recipient = models.ForeignKey(
@@ -181,6 +237,8 @@ class NotificationPreference(models.Model):
     experiences_enabled = models.BooleanField(default=True)
     evaluations_evidence_enabled = models.BooleanField(default=True)
     account_enabled = models.BooleanField(default=True)
+    engagement_enabled = models.BooleanField(default=True)
+    saved_searches_enabled = models.BooleanField(default=True)
 
     CATEGORY_FIELD = {
         Notification.Category.APPLICATIONS: "applications_enabled",
@@ -188,6 +246,8 @@ class NotificationPreference(models.Model):
         Notification.Category.EXPERIENCES: "experiences_enabled",
         Notification.Category.EVALUATIONS_EVIDENCE: "evaluations_evidence_enabled",
         Notification.Category.ACCOUNT: "account_enabled",
+        Notification.Category.ENGAGEMENT: "engagement_enabled",
+        Notification.Category.SAVED_SEARCHES: "saved_searches_enabled",
     }
 
     def allows(self, category):

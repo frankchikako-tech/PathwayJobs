@@ -82,6 +82,18 @@ def transition_opportunity_status(opportunity: Opportunity, new_status: str, act
         target_id=str(opportunity.pk),
         metadata={"from": current, "to": new_status},
     )
+
+    if new_status == Status.PUBLISHED:
+        # Imported here, not at module level, to avoid a real import
+        # cycle: saved_searches.services -> opportunities.queries is a
+        # one-way dependency this module doesn't otherwise need, and
+        # importing it at module load time would make every opportunity
+        # transition pay for saved_searches's own import graph even
+        # though only PUBLISHED ever uses it.
+        from saved_searches.services import evaluate_opportunity_saved_searches
+
+        evaluate_opportunity_saved_searches(opportunity)
+
     return opportunity
 
 

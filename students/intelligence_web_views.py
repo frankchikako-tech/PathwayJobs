@@ -9,13 +9,31 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views import View
 
+from accounts.models import User
 from applications.models import Application
+from core.mixins import RoleRequiredMixin
 from employers.web_views import EmployerRoleRequiredMixin
 from opportunities.models import Opportunity
+from opportunities.queries import published_queryset
 
 from .intelligence import MAX_COMPARISON_CANDIDATES, build_comparison, build_evidence_matrix
 
 INELIGIBLE_CANDIDATE_MESSAGE = "One or more selected candidates are not available for comparison."
+
+
+class StudentRoleRequiredMixin(RoleRequiredMixin):
+    required_role = User.Role.STUDENT
+
+
+def _opportunity_visible_to_student(pk, student):
+    """Same rule as the API's identical helper — see
+    students/intelligence_views.py for the full rationale."""
+    opportunity = published_queryset().filter(pk=pk).first()
+    if opportunity is not None:
+        return opportunity
+    if Application.objects.filter(opportunity_id=pk, student=student).exists():
+        return get_object_or_404(Opportunity, pk=pk)
+    raise Http404
 
 
 def _employer_owned_opportunity(request, pk):
@@ -33,6 +51,23 @@ def _applicant_student(opportunity, student_pk):
         student_id=student_pk,
     )
     return application.student
+
+
+class MyOpportunityMatchView(StudentRoleRequiredMixin, View):
+    """GET /opportunities/<pk>/match/ — a student's own evidence-based
+    match against one opportunity. See the API view's identical helper
+    for the visibility rule; the candidate is always `request.user`."""
+
+    def get(self, request, pk):
+        opportunity = _opportunity_visible_to_student(pk, request.user)
+        matrix = build_evidence_matrix(opportunity, request.user, viewer_user=request.user)
+        if matrix is None:
+            raise Http404
+        return render(
+            request,
+            "students/my_opportunity_match.html",
+            {"opportunity": opportunity, "matrix": matrix},
+        )
 
 
 class CandidateIntelligenceView(EmployerRoleRequiredMixin, View):

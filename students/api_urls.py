@@ -16,6 +16,13 @@ urlpatterns = [
         intelligence_views.CandidateComparisonAPIView.as_view(),
         name="api-candidate-comparison",
     ),
+    # Evidence-Based Opportunity Matching (Phase 3.5) — a student's own
+    # match against one opportunity, reusing the same intelligence layer.
+    path(
+        "students/me/opportunities/<int:pk>/match/",
+        intelligence_views.MyOpportunityMatchAPIView.as_view(),
+        name="api-my-opportunity-match",
+    ),
     # Talent discovery (Phase 2.6) — under /talent/, deliberately separate
     # from /students/<username>/ (the public-profile path, Phase 2.5) and
     # from /employers/me/opportunities/.../applicants/ (the

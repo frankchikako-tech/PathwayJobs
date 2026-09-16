@@ -16,7 +16,10 @@ privacy rules.
 
 from dataclasses import dataclass
 
+from employers.models import Employer
+
 from .evidence import build_evidence_profile
+from .models import StudentProfile
 
 MAX_COMPARISON_CANDIDATES = 5
 
@@ -83,6 +86,46 @@ class RequirementRow:
     state: str
     state_label: str
     items: list
+    explanation: str
+
+
+class RequirementFitState:
+    """A deliberately separate, smaller vocabulary from `EvidenceState`
+    above — these rows compare a categorical opportunity field (work
+    mode, employment type) against a categorical candidate field, which
+    is a fundamentally different kind of question ("does this match?")
+    than "how strong is the evidence for this skill?". Conflating the two
+    into one hierarchy would misrepresent both (see Phase 3.5 brief
+    Section 58's "matching does not verify" — a work-mode match is not
+    evidence of anything, just a compatibility check)."""
+
+    SUPPORTED = "supported"
+    NOT_SUPPORTED = "not_supported"
+    NOT_ENOUGH_INFORMATION = "not_enough_information"
+    NOT_ASSESSABLE = "not_assessable"
+
+    LABELS = {
+        SUPPORTED: "Supported",
+        NOT_SUPPORTED: "Not supported",
+        NOT_ENOUGH_INFORMATION: "Not enough information",
+        NOT_ASSESSABLE: "Not assessable from current profile data",
+    }
+
+
+@dataclass
+class OtherRequirementRow:
+    """A non-skill opportunity requirement (work mode, employment type,
+    education, experience) compared against the candidate's profile —
+    see `_other_requirement_rows` for exactly which fields are compared
+    and why the rest are marked not-assessable rather than guessed at."""
+
+    requirement_type: str
+    label: str
+    opportunity_value: str
+    candidate_value: str
+    state: str
+    state_label: str
+    explanation: str
 
 
 @dataclass
@@ -91,9 +134,11 @@ class EvidenceMatrix:
     opportunity_title: str
     student_id: int
     student_username: str
-    requirements: list  # [RequirementRow, ...]
+    requirements: list  # [RequirementRow, ...] — skill-based
+    other_requirements: list  # [OtherRequirementRow, ...] — non-skill
     evidence_sources: dict
-    investigate: list  # [str, ...] — deterministic decision-support notes
+    investigate: list  # [str, ...] — deterministic, employer-facing notes
+    strengthen: list  # [str, ...] — deterministic, student-facing notes
     summary: dict
 
 
@@ -316,6 +361,250 @@ def _requirement_summary(rows):
     }
 
 
+def _explanation_for_skill_row(row):
+    """Deterministic, human-readable "why" for a requirement row's
+    current state (Phase 3.5 brief Section 19/57) — built only from the
+    items that actually justify the reported state (`item.state ==
+    row.state`), never from lower, superseded evidence, and never
+    exaggerating beyond what the evidence actually records."""
+    if row.state == EvidenceState.NONE:
+        return "No relevant evidence is currently available in PathwayJobs."
+    if row.state == EvidenceState.CLAIMED:
+        return (
+            f'"{row.skill_name}" is listed as a student-declared skill, but no '
+            "platform-recorded or employer-provided evidence currently demonstrates it."
+        )
+    if row.state == EvidenceState.INDEPENDENTLY_VERIFIED:
+        return "Supported by evidence that has been independently verified by PathwayJobs staff."
+
+    supporting_sources = {item.source for item in row.items if item.state == row.state}
+    if row.state == EvidenceState.EMPLOYER_CONFIRMED:
+        if "evaluation" in supporting_sources:
+            return (
+                "Supported by an employer's performance evaluation from a completed "
+                "real-world experience."
+            )
+        return (
+            "Supported by work an employer has confirmed within their own experience relationship."
+        )
+    # DEMONSTRATED
+    has_assessment = "assessment" in supporting_sources
+    has_experience = bool(supporting_sources & {"experience", "task_submission"})
+    if has_assessment and has_experience:
+        return "Supported by both a completed platform assessment and real-world experience work."
+    if has_assessment:
+        return "Supported by a completed platform assessment."
+    if has_experience:
+        return "Supported by work completed during a real-world experience."
+    return "Supported by platform-recorded evidence."
+
+
+# Only employment types with an unambiguous, non-speculative counterpart
+# on StudentProfile.EmploymentInterest are mapped — "temporary" has none
+# and is deliberately left out (see `_other_requirement_rows`, which
+# reports it as not-assessable rather than guessing).
+EMPLOYMENT_TYPE_TO_INTEREST = {
+    "full_time": StudentProfile.EmploymentInterest.FULL_TIME,
+    "part_time": StudentProfile.EmploymentInterest.PART_TIME,
+    "contract": StudentProfile.EmploymentInterest.CONTRACT,
+    "internship": StudentProfile.EmploymentInterest.INTERNSHIP,
+    "internship_to_full_time": StudentProfile.EmploymentInterest.INTERNSHIP,
+    "internship_to_part_time": StudentProfile.EmploymentInterest.INTERNSHIP,
+}
+
+
+def _work_mode_row(opportunity, profile):
+    if not opportunity.work_mode:
+        return None
+    opportunity_label = dict(Employer.WorkMode.choices)[opportunity.work_mode]
+    preference = profile.work_mode_preference
+    if not preference:
+        return OtherRequirementRow(
+            requirement_type="work_mode",
+            label="Work mode",
+            opportunity_value=opportunity_label,
+            candidate_value="Not set",
+            state=RequirementFitState.NOT_ENOUGH_INFORMATION,
+            state_label=RequirementFitState.LABELS[RequirementFitState.NOT_ENOUGH_INFORMATION],
+            explanation="The candidate has not set a work-mode preference on their profile.",
+        )
+    candidate_label = dict(StudentProfile.WorkModePreference.choices)[preference]
+    if (
+        preference == StudentProfile.WorkModePreference.FLEXIBLE
+        or preference == opportunity.work_mode
+    ):
+        return OtherRequirementRow(
+            requirement_type="work_mode",
+            label="Work mode",
+            opportunity_value=opportunity_label,
+            candidate_value=candidate_label,
+            state=RequirementFitState.SUPPORTED,
+            state_label=RequirementFitState.LABELS[RequirementFitState.SUPPORTED],
+            explanation=(
+                f"The candidate's work-mode preference ({candidate_label}) is compatible "
+                f"with this opportunity's {opportunity_label} work mode."
+            ),
+        )
+    return OtherRequirementRow(
+        requirement_type="work_mode",
+        label="Work mode",
+        opportunity_value=opportunity_label,
+        candidate_value=candidate_label,
+        state=RequirementFitState.NOT_SUPPORTED,
+        state_label=RequirementFitState.LABELS[RequirementFitState.NOT_SUPPORTED],
+        explanation=(
+            f"The candidate's stated work-mode preference ({candidate_label}) differs from "
+            f"this opportunity's {opportunity_label} work mode."
+        ),
+    )
+
+
+def _employment_type_row(opportunity, profile):
+    if not opportunity.employment_type:
+        return None
+    opportunity_label = dict(opportunity.EmploymentType.choices)[opportunity.employment_type]
+    mapped_interest = EMPLOYMENT_TYPE_TO_INTEREST.get(opportunity.employment_type)
+    if mapped_interest is None:
+        return OtherRequirementRow(
+            requirement_type="employment_type",
+            label="Employment type",
+            opportunity_value=opportunity_label,
+            candidate_value="—",
+            state=RequirementFitState.NOT_ASSESSABLE,
+            state_label=RequirementFitState.LABELS[RequirementFitState.NOT_ASSESSABLE],
+            explanation=(
+                "This employment type has no directly comparable field on the student profile."
+            ),
+        )
+    interests = profile.employment_interest or []
+    interest_labels = dict(StudentProfile.EmploymentInterest.choices)
+    if not interests:
+        return OtherRequirementRow(
+            requirement_type="employment_type",
+            label="Employment type",
+            opportunity_value=opportunity_label,
+            candidate_value="Not set",
+            state=RequirementFitState.NOT_ENOUGH_INFORMATION,
+            state_label=RequirementFitState.LABELS[RequirementFitState.NOT_ENOUGH_INFORMATION],
+            explanation=(
+                "The candidate has not indicated an employment-type interest on their profile."
+            ),
+        )
+    candidate_value = ", ".join(interest_labels[i] for i in interests if i in interest_labels)
+    if mapped_interest in interests:
+        return OtherRequirementRow(
+            requirement_type="employment_type",
+            label="Employment type",
+            opportunity_value=opportunity_label,
+            candidate_value=candidate_value,
+            state=RequirementFitState.SUPPORTED,
+            state_label=RequirementFitState.LABELS[RequirementFitState.SUPPORTED],
+            explanation=(
+                f"The candidate has indicated interest in {interest_labels[mapped_interest]} "
+                "opportunities."
+            ),
+        )
+    return OtherRequirementRow(
+        requirement_type="employment_type",
+        label="Employment type",
+        opportunity_value=opportunity_label,
+        candidate_value=candidate_value,
+        state=RequirementFitState.NOT_SUPPORTED,
+        state_label=RequirementFitState.LABELS[RequirementFitState.NOT_SUPPORTED],
+        explanation=(
+            "The candidate's stated employment-type interests do not include this "
+            "opportunity's employment type."
+        ),
+    )
+
+
+def _not_assessable_row(requirement_type, label, opportunity_value, reason):
+    return OtherRequirementRow(
+        requirement_type=requirement_type,
+        label=label,
+        opportunity_value=opportunity_value,
+        candidate_value="—",
+        state=RequirementFitState.NOT_ASSESSABLE,
+        state_label=RequirementFitState.LABELS[RequirementFitState.NOT_ASSESSABLE],
+        explanation=reason,
+    )
+
+
+def _other_requirement_rows(opportunity, student_user):
+    """Non-skill opportunity requirements, compared only where a real,
+    structured, non-speculative candidate-side field exists (Phase 3.5
+    brief Section 9/30: "if a field cannot be reliably compared, leave it
+    outside the matching matrix and document the limitation" — here,
+    documented as an explicit `not_assessable` row rather than silently
+    omitted, so the employer/student can see the limitation rather than
+    wonder why it's missing).
+
+    Location is deliberately never compared: both `Opportunity.location`
+    and `StudentProfile.preferred_locations` are free text, and free-text
+    string comparison would be exactly the kind of speculative,
+    NLP-flavored matching this phase explicitly forbids (Section 68).
+    Availability is never compared: `Opportunity` has no availability
+    requirement field to compare against at all.
+    """
+    profile = student_user.student_profile
+    rows = []
+
+    work_mode_row = _work_mode_row(opportunity, profile)
+    if work_mode_row is not None:
+        rows.append(work_mode_row)
+
+    employment_type_row = _employment_type_row(opportunity, profile)
+    if employment_type_row is not None:
+        rows.append(employment_type_row)
+
+    if (
+        opportunity.education_requirement
+        and opportunity.education_requirement != opportunity.EducationRequirement.NONE
+    ):
+        rows.append(
+            _not_assessable_row(
+                "education",
+                "Education",
+                dict(opportunity.EducationRequirement.choices)[opportunity.education_requirement],
+                "The candidate's education history is free-form and cannot be reliably "
+                "compared to a structured degree-level requirement.",
+            )
+        )
+
+    if (
+        opportunity.experience_requirement
+        and opportunity.experience_requirement != opportunity.ExperienceRequirement.NONE
+    ):
+        rows.append(
+            _not_assessable_row(
+                "experience",
+                "Experience",
+                dict(opportunity.ExperienceRequirement.choices)[opportunity.experience_requirement],
+                "The candidate's work history is self-reported and cannot be reliably "
+                "converted into a comparable years-of-experience figure.",
+            )
+        )
+
+    return rows
+
+
+def _strengthen_notes(rows):
+    """Student-facing counterpart to `_investigate_notes` below — same
+    underlying rows, phrased as something the student can act on rather
+    than something an employer should ask about. Never predicts a hiring
+    outcome (Section 17's explicit prohibition)."""
+    notes = []
+    for row in rows:
+        if row.state == EvidenceState.NONE:
+            notes.append(f'Add evidence demonstrating "{row.skill_name}".')
+        elif row.state == EvidenceState.CLAIMED:
+            notes.append(
+                f'"{row.skill_name}" is currently only a self-declared skill — complete a '
+                "project, assessment, or real-world experience task that uses it."
+            )
+    return notes
+
+
 def _investigate_notes(rows, evidence_sources):
     """Deterministic, rule-based decision-support text — never
     AI-generated, never phrased as a verdict on the candidate (see the
@@ -368,15 +657,16 @@ def build_evidence_matrix(opportunity, student_user, viewer_user):
             key=lambda s: EvidenceState.RANK[s],
             default=EvidenceState.NONE,
         )
-        rows.append(
-            RequirementRow(
-                skill_name=skill.name,
-                priority=priority,
-                state=state,
-                state_label=EvidenceState.LABELS[state],
-                items=items,
-            )
+        row = RequirementRow(
+            skill_name=skill.name,
+            priority=priority,
+            state=state,
+            state_label=EvidenceState.LABELS[state],
+            items=items,
+            explanation="",
         )
+        row.explanation = _explanation_for_skill_row(row)
+        rows.append(row)
 
     evidence_sources = _evidence_sources_summary(evidence_profile)
     return EvidenceMatrix(
@@ -385,8 +675,10 @@ def build_evidence_matrix(opportunity, student_user, viewer_user):
         student_id=student_user.pk,
         student_username=student_user.username,
         requirements=rows,
+        other_requirements=_other_requirement_rows(opportunity, student_user),
         evidence_sources=evidence_sources,
         investigate=_investigate_notes(rows, evidence_sources),
+        strengthen=_strengthen_notes(rows),
         summary=_requirement_summary(rows),
     )
 

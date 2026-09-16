@@ -99,10 +99,34 @@
             <span class="stat-label">Hires</span>
         </div>
         <div class="stat-tile">
+            <span class="stat-value">{{ pending_offer_count }}</span>
+            <span class="stat-label">Pending offers</span>
+        </div>
+        <div class="stat-tile">
             <span class="stat-value">{{ saved_candidate_count }}</span>
             <span class="stat-label"><a href="{% url 'talent-saved-list' %}">Saved candidates</a></span>
         </div>
+        <div class="stat-tile">
+            <span class="stat-value">{{ active_interest_count }}</span>
+            <span class="stat-label"><a href="{% url 'engagement-interests' %}">Active interest</a></span>
+        </div>
+        <div class="stat-tile">
+            <span class="stat-value">{{ pending_invitation_count }}</span>
+            <span class="stat-label"><a href="{% url 'engagement-invitations' %}">Pending invitations</a></span>
+        </div>
+        <div class="stat-tile">
+            <span class="stat-value">{{ active_talent_search_count }}</span>
+            <span class="stat-label"><a href="{% url 'saved-talent-searches' %}">Saved searches</a></span>
+        </div>
     </div>
+    {% if recent_talent_search_alerts %}
+    <p style="margin-top:1rem;">
+        <strong>Recent saved-search alerts:</strong>
+        {% for note in recent_talent_search_alerts %}
+            <a href="{{ note.url }}">{{ note.title }}</a>{% if not forloop.last %}, {% endif %}
+        {% endfor %}
+    </p>
+    {% endif %}
 </section>
 
 <section class="card" aria-labelledby="opportunities-heading">

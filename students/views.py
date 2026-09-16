@@ -4,9 +4,10 @@ from rest_framework import generics, permissions
 from rest_framework.exceptions import ValidationError
 
 from core.permissions import IsStudentRole
+from saved_searches.services import check_new_discoverable_student
 
 from .models import Certification, Education, Experience, Project, StudentProfile, StudentSkill
-from .queries import get_or_create_profile
+from .queries import get_or_create_profile, is_currently_discoverable
 from .serializers import (
     CandidateProfileSerializer,
     CertificationSerializer,
@@ -28,6 +29,11 @@ class MyProfileView(generics.RetrieveUpdateAPIView):
 
     def get_object(self):
         return get_or_create_profile(self.request.user)
+
+    def perform_update(self, serializer):
+        was_discoverable = is_currently_discoverable(serializer.instance)
+        serializer.save()
+        check_new_discoverable_student(serializer.instance, was_discoverable)
 
 
 class _OwnedSectionListCreateView(generics.ListCreateAPIView):

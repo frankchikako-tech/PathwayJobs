@@ -51,6 +51,22 @@ def student_dashboard_application_counts(user):
 #      active. Never merge these three checks into one.
 
 
+def is_currently_discoverable(profile):
+    """A cheap, in-memory mirror of `discoverable_profiles_queryset()`'s
+    own filter conditions, for a single already-loaded instance — used
+    by Phase 3.8's saved-search alerts to detect a false -> true
+    discoverability transition without an extra query. Kept in this one
+    function specifically so the two predicates can never silently drift
+    apart; if `discoverable_profiles_queryset()`'s conditions ever
+    change, this one must change with it."""
+    return (
+        profile.visibility == StudentProfile.Visibility.PUBLIC
+        and profile.is_discoverable
+        and profile.user.is_active
+        and bool(profile.headline)
+    )
+
+
 def discoverable_profiles_queryset():
     """The base queryset for talent discovery — every other filter in this
     module starts from this, never from StudentProfile.objects.all(). A

@@ -327,3 +327,107 @@ class TestCandidateComparisonAPI:
         body = str(response.content).lower()
         for forbidden in ["score", "winner", "best_candidate", "recommended"]:
             assert forbidden not in body
+
+
+@pytest.mark.django_db
+class TestMyOpportunityMatchAPI:
+    """Phase 3.5 — a student's own evidence-based match against one
+    opportunity. There is no candidate ID anywhere in this endpoint's
+    URL — the candidate is always `request.user` — so there is
+    structurally no ID to spoof."""
+
+    def test_student_can_view_own_match_for_published_opportunity(self):
+        employer = EmployerFactory()
+        opportunity = publish(make_publishable_opportunity(employer, title="Role"))
+        opportunity.required_skills.set([get_or_create_skill("Python")])
+        profile = make_public_student()
+        client = authed_client(profile.user)
+
+        response = client.get(reverse("api-my-opportunity-match", args=[opportunity.pk]))
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data["student_username"] == profile.user.username
+        assert response.data["requirements"][0]["skill_name"] == "Python"
+        assert "explanation" in response.data["requirements"][0]
+
+    def test_anonymous_denied(self):
+        employer = EmployerFactory()
+        opportunity = publish(make_publishable_opportunity(employer, title="Role"))
+        client = APIClient()
+        response = client.get(reverse("api-my-opportunity-match", args=[opportunity.pk]))
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+    def test_employer_denied(self):
+        employer = EmployerFactory()
+        opportunity = publish(make_publishable_opportunity(employer, title="Role"))
+        client = authed_client(employer.owner)
+        response = client.get(reverse("api-my-opportunity-match", args=[opportunity.pk]))
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
+    def test_draft_opportunity_not_visible_to_a_student_who_never_applied(self):
+        employer = EmployerFactory()
+        opportunity = make_publishable_opportunity(employer, title="Draft Role")  # never published
+        profile = make_public_student()
+        client = authed_client(profile.user)
+        response = client.get(reverse("api-my-opportunity-match", args=[opportunity.pk]))
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+
+    def test_paused_opportunity_still_visible_to_a_student_who_already_applied(self):
+        from opportunities.services import ACTION_TARGET_STATUS, transition_opportunity_status
+
+        employer = EmployerFactory()
+        opportunity = publish(make_publishable_opportunity(employer, title="Role"))
+        profile = make_public_student()
+        create_application(opportunity=opportunity, student=profile.user, cover_letter="Hi")
+        transition_opportunity_status(
+            opportunity, ACTION_TARGET_STATUS["pause"], actor=employer.owner
+        )
+
+        client = authed_client(profile.user)
+        response = client.get(reverse("api-my-opportunity-match", args=[opportunity.pk]))
+        assert response.status_code == status.HTTP_200_OK
+
+    def test_staff_disabled_opportunity_not_visible_even_if_published(self):
+        from core.factories import AdminFactory
+        from opportunities.services import disable_opportunity
+
+        employer = EmployerFactory()
+        opportunity = publish(make_publishable_opportunity(employer, title="Role"))
+        disable_opportunity(opportunity, actor=AdminFactory(), reason="Reported content.")
+        profile = make_public_student()
+        client = authed_client(profile.user)
+
+        response = client.get(reverse("api-my-opportunity-match", args=[opportunity.pk]))
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+
+    def test_two_students_see_only_their_own_evidence(self):
+        employer = EmployerFactory()
+        opportunity = publish(make_publishable_opportunity(employer, title="Role"))
+        skill = get_or_create_skill("Python")
+        opportunity.required_skills.set([skill])
+
+        profile_a = make_public_student()
+        from students.models import StudentSkill
+
+        StudentSkill.objects.create(student_profile=profile_a, skill=skill)
+        profile_b = make_public_student()
+
+        response_a = authed_client(profile_a.user).get(
+            reverse("api-my-opportunity-match", args=[opportunity.pk])
+        )
+        response_b = authed_client(profile_b.user).get(
+            reverse("api-my-opportunity-match", args=[opportunity.pk])
+        )
+        assert response_a.data["requirements"][0]["state"] == "claimed"
+        assert response_b.data["requirements"][0]["state"] == "none"
+
+    def test_response_never_exposes_forbidden_language(self):
+        employer = EmployerFactory()
+        opportunity = publish(make_publishable_opportunity(employer, title="Role"))
+        opportunity.required_skills.set([get_or_create_skill("Python")])
+        profile = make_public_student()
+        client = authed_client(profile.user)
+
+        response = client.get(reverse("api-my-opportunity-match", args=[opportunity.pk]))
+        body = str(response.content).lower()
+        for forbidden in ["score", "winner", "best candidate", "recommended hire", "rank"]:
+            assert forbidden not in body

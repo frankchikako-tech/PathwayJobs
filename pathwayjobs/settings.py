@@ -45,6 +45,8 @@ INSTALLED_APPS = [
     "verification",
     "notifications",
     "operations",
+    "engagement",
+    "saved_searches",
 ]
 
 MIDDLEWARE = [

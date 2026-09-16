@@ -9,12 +9,18 @@ import pytest
 from applications.services import create_application
 from applications.tests import publish
 from core.factories import AdminFactory, EmployerFactory
+from employers.models import Employer
 from experiences.services import set_skill_ratings
 from experiences.tests import add_task, make_experience_opportunity
-from opportunities.models import get_or_create_skill
+from opportunities.models import Opportunity, get_or_create_skill
 from opportunities.tests import make_publishable_opportunity
-from students.intelligence import EvidenceState, build_comparison, build_evidence_matrix
-from students.models import Certification, Project, StudentSkill
+from students.intelligence import (
+    EvidenceState,
+    RequirementFitState,
+    build_comparison,
+    build_evidence_matrix,
+)
+from students.models import Certification, Project, StudentProfile, StudentSkill
 from students.test_evidence import (
     add_completed_assessment,
     add_completed_experience,
@@ -23,7 +29,32 @@ from students.test_evidence import (
     make_public_student,
 )
 from verification.models import EvidenceVerification
-from verification.services import confirm_by_employer, verify_independently
+from verification.services import confirm_by_employer, revoke_verification, verify_independently
+
+# Terminology this whole product line must never use anywhere in
+# matching output — see the Phase 3.2 and 3.5 briefs' shared "no
+# black-box score/ranking/verdict" rule.
+FORBIDDEN_PHRASES = [
+    "best candidate",
+    "top candidate",
+    "recommended hire",
+    "recommend hiring",
+    "match score",
+    "match percentage",
+    "candidate score",
+    "hire immediately",
+    "do not hire",
+    "candidate lacks",
+    "candidate does not know",
+    "you are likely to get hired",
+    "you are in the top",
+]
+
+
+def _assert_no_forbidden_language(*texts):
+    joined = " ".join(t.lower() for t in texts if t)
+    for phrase in FORBIDDEN_PHRASES:
+        assert phrase not in joined, f"forbidden phrase {phrase!r} found in: {joined!r}"
 
 
 def _tag_assessment_skill(attempt, skill_name):
@@ -462,3 +493,369 @@ class TestComparisonQueryPerformance:
         # instead of staying flat.
         with django_assert_max_num_queries(130):
             build_comparison(opportunity, students, viewer_user=employer.owner)
+
+
+@pytest.mark.django_db
+class TestExplanations:
+    """Phase 3.5 — every non-trivial requirement row explains why it's in
+    that state, deterministically, from the evidence that actually
+    justifies it."""
+
+    def test_no_evidence_explanation(self):
+        employer = EmployerFactory()
+        profile = make_public_student()
+        opportunity = publish(make_publishable_opportunity(employer, title="Role"))
+        opportunity.required_skills.set([get_or_create_skill("Rust")])
+        create_application(opportunity=opportunity, student=profile.user, cover_letter="Hi")
+
+        row = build_evidence_matrix(opportunity, profile.user, profile.user).requirements[0]
+        assert row.state == EvidenceState.NONE
+        assert "no relevant evidence" in row.explanation.lower()
+        _assert_no_forbidden_language(row.explanation)
+
+    def test_claimed_explanation_names_the_skill(self):
+        employer = EmployerFactory()
+        profile = make_public_student()
+        skill = get_or_create_skill("React")
+        StudentSkill.objects.create(student_profile=profile, skill=skill)
+        opportunity = publish(make_publishable_opportunity(employer, title="Role"))
+        opportunity.required_skills.set([skill])
+        create_application(opportunity=opportunity, student=profile.user, cover_letter="Hi")
+
+        row = build_evidence_matrix(opportunity, profile.user, profile.user).requirements[0]
+        assert row.state == EvidenceState.CLAIMED
+        assert "React" in row.explanation
+        assert (
+            "self-declared" in row.explanation.lower()
+            or "student-declared" in row.explanation.lower()
+        )
+        _assert_no_forbidden_language(row.explanation)
+
+    def test_demonstrated_by_assessment_explanation(self):
+        employer = EmployerFactory()
+        profile = make_public_student()
+        attempt = add_completed_assessment(employer, profile.user)
+        _tag_assessment_skill(attempt, "Python")
+        opportunity = publish(make_publishable_opportunity(employer, title="Role"))
+        opportunity.required_skills.set([get_or_create_skill("Python")])
+        create_application(opportunity=opportunity, student=profile.user, cover_letter="Hi")
+
+        row = build_evidence_matrix(opportunity, profile.user, profile.user).requirements[0]
+        assert row.state == EvidenceState.DEMONSTRATED
+        assert "assessment" in row.explanation.lower()
+        _assert_no_forbidden_language(row.explanation)
+
+    def test_employer_confirmed_by_evaluation_explanation(self):
+        employer = EmployerFactory()
+        profile = make_public_student()
+        opportunity = make_experience_opportunity(employer)
+        task = add_task(opportunity, title="Build API")
+        skill = get_or_create_skill("Django")
+        task.skills.set([skill])
+        from experiences.services import (
+            accept_applicant_into_experience,
+            get_or_create_draft_evaluation,
+            submit_evaluation,
+            submit_task,
+            transition_participation_status,
+            update_evaluation_draft,
+        )
+        from experiences.test_evaluation import full_rating_data
+
+        application = create_application(
+            opportunity=opportunity, student=profile.user, cover_letter="Hi"
+        )
+        participation = accept_applicant_into_experience(application, actor=employer.owner)
+        transition_participation_status(participation, "in_progress", actor=employer.owner)
+        submit_task(participation, task, "done", "", actor=profile.user)
+        transition_participation_status(participation, "completed", actor=employer.owner)
+        evaluation = get_or_create_draft_evaluation(participation)
+        update_evaluation_draft(evaluation, full_rating_data())
+        set_skill_ratings(evaluation, [{"skill": skill, "rating": 5, "comment": ""}])
+        submit_evaluation(evaluation, actor=employer.owner)
+
+        job_opportunity = publish(make_publishable_opportunity(employer, title="Backend Role"))
+        job_opportunity.required_skills.set([skill])
+        create_application(opportunity=job_opportunity, student=profile.user, cover_letter="Hi")
+
+        row = build_evidence_matrix(job_opportunity, profile.user, profile.user).requirements[0]
+        assert row.state == EvidenceState.EMPLOYER_CONFIRMED
+        assert "evaluation" in row.explanation.lower()
+        _assert_no_forbidden_language(row.explanation)
+
+    def test_independently_verified_explanation(self):
+        employer = EmployerFactory()
+        profile = make_public_student()
+        participation = add_completed_experience(
+            employer, profile.user, task_title="Clean dataset", skill_name="SQL"
+        )
+        submission = participation.task_submissions.get()
+        verify_independently(
+            EvidenceVerification.SourceType.TASK_SUBMISSION,
+            submission,
+            actor=AdminFactory(),
+            method=EvidenceVerification.Method.MANUAL_DOCUMENT_REVIEW,
+        )
+        opportunity = publish(make_publishable_opportunity(employer, title="Data Role"))
+        opportunity.required_skills.set([get_or_create_skill("SQL")])
+        create_application(opportunity=opportunity, student=profile.user, cover_letter="Hi")
+
+        row = build_evidence_matrix(opportunity, profile.user, profile.user).requirements[0]
+        assert row.state == EvidenceState.INDEPENDENTLY_VERIFIED
+        assert "independently verified" in row.explanation.lower()
+        _assert_no_forbidden_language(row.explanation)
+
+
+@pytest.mark.django_db
+class TestRevocationAffectsExplanationAndState:
+    """Phase 3.5 Section 14/82 — a revoked verification must not continue
+    to raise the reported state, and the matrix must reflect the
+    remaining, still-active evidence rather than a fabricated lower
+    state or a stale cached one."""
+
+    def test_revoking_independent_verification_drops_state_to_surviving_evidence(self):
+        employer = EmployerFactory()
+        profile = make_public_student()
+        attempt = add_completed_assessment(employer, profile.user)
+        _tag_assessment_skill(attempt, "Python")
+        verification = verify_independently(
+            EvidenceVerification.SourceType.ASSESSMENT_ATTEMPT,
+            attempt,
+            actor=AdminFactory(),
+            method=EvidenceVerification.Method.MANUAL_DOCUMENT_REVIEW,
+        )
+        opportunity = publish(make_publishable_opportunity(employer, title="Role"))
+        opportunity.required_skills.set([get_or_create_skill("Python")])
+        create_application(opportunity=opportunity, student=profile.user, cover_letter="Hi")
+
+        before = build_evidence_matrix(opportunity, profile.user, profile.user).requirements[0]
+        assert before.state == EvidenceState.INDEPENDENTLY_VERIFIED
+
+        revoke_verification(verification, actor=AdminFactory(), reason="Disputed.")
+
+        after = build_evidence_matrix(opportunity, profile.user, profile.user).requirements[0]
+        # The assessment itself still exists and still demonstrates the
+        # skill — revocation must not erase surviving evidence, only the
+        # independent-verification layer on top of it.
+        assert after.state == EvidenceState.DEMONSTRATED
+        assert "assessment" in after.explanation.lower()
+        # The verification record itself is never deleted.
+        verification.refresh_from_db()
+        assert verification.status == EvidenceVerification.Status.REVOKED
+
+
+@pytest.mark.django_db
+class TestOtherRequirements:
+    """Phase 3.5 — non-skill requirement matching (work mode, employment
+    type, education, experience). Reliably comparable fields get a real
+    supported/not_supported/not_enough_information verdict; fields with
+    no deterministic candidate-side counterpart are reported as
+    not_assessable rather than guessed at."""
+
+    def test_matching_work_mode_is_supported(self):
+        employer = EmployerFactory()
+        profile = make_public_student(work_mode_preference=StudentProfile.WorkModePreference.REMOTE)
+        opportunity = publish(
+            make_publishable_opportunity(employer, title="Role", work_mode=Employer.WorkMode.REMOTE)
+        )
+        create_application(opportunity=opportunity, student=profile.user, cover_letter="Hi")
+
+        matrix = build_evidence_matrix(opportunity, profile.user, profile.user)
+        row = next(r for r in matrix.other_requirements if r.requirement_type == "work_mode")
+        assert row.state == RequirementFitState.SUPPORTED
+        _assert_no_forbidden_language(row.explanation)
+
+    def test_flexible_preference_always_supports_work_mode(self):
+        employer = EmployerFactory()
+        profile = make_public_student(
+            work_mode_preference=StudentProfile.WorkModePreference.FLEXIBLE
+        )
+        opportunity = publish(
+            make_publishable_opportunity(
+                employer,
+                title="Role",
+                work_mode=Employer.WorkMode.ONSITE,
+                location="Provo, UT",
+            )
+        )
+        create_application(opportunity=opportunity, student=profile.user, cover_letter="Hi")
+
+        matrix = build_evidence_matrix(opportunity, profile.user, profile.user)
+        row = next(r for r in matrix.other_requirements if r.requirement_type == "work_mode")
+        assert row.state == RequirementFitState.SUPPORTED
+
+    def test_mismatched_work_mode_is_not_supported(self):
+        employer = EmployerFactory()
+        profile = make_public_student(work_mode_preference=StudentProfile.WorkModePreference.ONSITE)
+        opportunity = publish(
+            make_publishable_opportunity(employer, title="Role", work_mode=Employer.WorkMode.REMOTE)
+        )
+        create_application(opportunity=opportunity, student=profile.user, cover_letter="Hi")
+
+        matrix = build_evidence_matrix(opportunity, profile.user, profile.user)
+        row = next(r for r in matrix.other_requirements if r.requirement_type == "work_mode")
+        assert row.state == RequirementFitState.NOT_SUPPORTED
+
+    def test_no_work_mode_preference_is_not_enough_information(self):
+        employer = EmployerFactory()
+        profile = make_public_student(work_mode_preference="")
+        opportunity = publish(
+            make_publishable_opportunity(employer, title="Role", work_mode=Employer.WorkMode.REMOTE)
+        )
+        create_application(opportunity=opportunity, student=profile.user, cover_letter="Hi")
+
+        matrix = build_evidence_matrix(opportunity, profile.user, profile.user)
+        row = next(r for r in matrix.other_requirements if r.requirement_type == "work_mode")
+        assert row.state == RequirementFitState.NOT_ENOUGH_INFORMATION
+
+    def test_matching_employment_type_is_supported(self):
+        employer = EmployerFactory()
+        profile = make_public_student(
+            employment_interest=[StudentProfile.EmploymentInterest.FULL_TIME]
+        )
+        opportunity = publish(
+            make_publishable_opportunity(
+                employer, title="Role", employment_type=Opportunity.EmploymentType.FULL_TIME
+            )
+        )
+        create_application(opportunity=opportunity, student=profile.user, cover_letter="Hi")
+
+        matrix = build_evidence_matrix(opportunity, profile.user, profile.user)
+        row = next(r for r in matrix.other_requirements if r.requirement_type == "employment_type")
+        assert row.state == RequirementFitState.SUPPORTED
+
+    def test_temporary_employment_type_is_not_assessable(self):
+        employer = EmployerFactory()
+        profile = make_public_student(
+            employment_interest=[StudentProfile.EmploymentInterest.FULL_TIME]
+        )
+        opportunity = publish(
+            make_publishable_opportunity(
+                employer, title="Role", employment_type=Opportunity.EmploymentType.TEMPORARY
+            )
+        )
+        create_application(opportunity=opportunity, student=profile.user, cover_letter="Hi")
+
+        matrix = build_evidence_matrix(opportunity, profile.user, profile.user)
+        row = next(r for r in matrix.other_requirements if r.requirement_type == "employment_type")
+        assert row.state == RequirementFitState.NOT_ASSESSABLE
+
+    def test_education_requirement_is_not_assessable_when_specified(self):
+        employer = EmployerFactory()
+        profile = make_public_student()
+        opportunity = publish(
+            make_publishable_opportunity(
+                employer,
+                title="Role",
+                education_requirement=Opportunity.EducationRequirement.BACHELOR,
+            )
+        )
+        create_application(opportunity=opportunity, student=profile.user, cover_letter="Hi")
+
+        matrix = build_evidence_matrix(opportunity, profile.user, profile.user)
+        row = next(r for r in matrix.other_requirements if r.requirement_type == "education")
+        assert row.state == RequirementFitState.NOT_ASSESSABLE
+        _assert_no_forbidden_language(row.explanation)
+
+    def test_no_education_requirement_produces_no_row(self):
+        employer = EmployerFactory()
+        profile = make_public_student()
+        opportunity = publish(make_publishable_opportunity(employer, title="Role"))
+        create_application(opportunity=opportunity, student=profile.user, cover_letter="Hi")
+
+        matrix = build_evidence_matrix(opportunity, profile.user, profile.user)
+        assert not any(r.requirement_type == "education" for r in matrix.other_requirements)
+
+    def test_experience_requirement_is_not_assessable_when_specified(self):
+        employer = EmployerFactory()
+        profile = make_public_student()
+        opportunity = publish(
+            make_publishable_opportunity(
+                employer,
+                title="Role",
+                experience_requirement=Opportunity.ExperienceRequirement.TWO_TO_FIVE,
+            )
+        )
+        create_application(opportunity=opportunity, student=profile.user, cover_letter="Hi")
+
+        matrix = build_evidence_matrix(opportunity, profile.user, profile.user)
+        row = next(r for r in matrix.other_requirements if r.requirement_type == "experience")
+        assert row.state == RequirementFitState.NOT_ASSESSABLE
+
+    def test_location_is_never_compared(self):
+        """Both sides are free text — comparing them would be exactly the
+        speculative, NLP-flavored matching this phase forbids."""
+        employer = EmployerFactory()
+        profile = make_public_student(preferred_locations="Provo, UT")
+        opportunity = publish(
+            make_publishable_opportunity(employer, title="Role", location="Provo, UT")
+        )
+        create_application(opportunity=opportunity, student=profile.user, cover_letter="Hi")
+
+        matrix = build_evidence_matrix(opportunity, profile.user, profile.user)
+        assert not any(r.requirement_type == "location" for r in matrix.other_requirements)
+
+
+@pytest.mark.django_db
+class TestStrengthenNotes:
+    def test_strengthen_notes_cover_none_and_claimed_states(self):
+        employer = EmployerFactory()
+        profile = make_public_student()
+        skill = get_or_create_skill("Docker")
+        StudentSkill.objects.create(student_profile=profile, skill=skill)
+        opportunity = publish(make_publishable_opportunity(employer, title="Role"))
+        opportunity.required_skills.set([get_or_create_skill("Kubernetes")])
+        opportunity.preferred_skills.set([skill])
+        create_application(opportunity=opportunity, student=profile.user, cover_letter="Hi")
+
+        matrix = build_evidence_matrix(opportunity, profile.user, profile.user)
+        assert any("Kubernetes" in note for note in matrix.strengthen)
+        assert any("Docker" in note for note in matrix.strengthen)
+        _assert_no_forbidden_language(*matrix.strengthen)
+
+    def test_no_strengthen_note_for_fully_demonstrated_skill(self):
+        employer = EmployerFactory()
+        profile = make_public_student()
+        attempt = add_completed_assessment(employer, profile.user)
+        _tag_assessment_skill(attempt, "Python")
+        opportunity = publish(make_publishable_opportunity(employer, title="Role"))
+        opportunity.required_skills.set([get_or_create_skill("Python")])
+        create_application(opportunity=opportunity, student=profile.user, cover_letter="Hi")
+
+        matrix = build_evidence_matrix(opportunity, profile.user, profile.user)
+        assert not any("Python" in note for note in matrix.strengthen)
+
+
+@pytest.mark.django_db
+class TestNoAutomaticInferenceOrMutation:
+    """Phase 3.5 Sections 21/22/39 — a missing evidence item is an
+    information gap, never a claim the candidate lacks the skill, and
+    matching never writes to any source record."""
+
+    def test_matrix_never_claims_the_candidate_lacks_a_skill(self):
+        employer = EmployerFactory()
+        profile = make_public_student()
+        opportunity = publish(make_publishable_opportunity(employer, title="Role"))
+        opportunity.required_skills.set([get_or_create_skill("Go")])
+        create_application(opportunity=opportunity, student=profile.user, cover_letter="Hi")
+
+        matrix = build_evidence_matrix(opportunity, profile.user, profile.user)
+        row = matrix.requirements[0]
+        assert "lacks" not in row.explanation.lower()
+        assert "does not know" not in row.explanation.lower()
+        assert "cannot" not in row.explanation.lower()
+
+    def test_building_a_matrix_does_not_modify_the_assessment_attempt(self):
+        employer = EmployerFactory()
+        profile = make_public_student()
+        attempt = add_completed_assessment(employer, profile.user)
+        _tag_assessment_skill(attempt, "Python")
+        original_graded_at = attempt.graded_at
+        opportunity = publish(make_publishable_opportunity(employer, title="Role"))
+        opportunity.required_skills.set([get_or_create_skill("Python")])
+        create_application(opportunity=opportunity, student=profile.user, cover_letter="Hi")
+
+        build_evidence_matrix(opportunity, profile.user, profile.user)
+
+        attempt.refresh_from_db()
+        assert attempt.graded_at == original_graded_at
