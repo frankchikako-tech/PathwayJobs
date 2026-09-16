@@ -14,6 +14,7 @@ class NotificationPreferenceForm(forms.ModelForm):
             "account_enabled",
             "engagement_enabled",
             "saved_searches_enabled",
+            "messaging_enabled",
         ]
         widgets = {
             "applications_enabled": forms.CheckboxInput(),
@@ -23,4 +24,5 @@ class NotificationPreferenceForm(forms.ModelForm):
             "account_enabled": forms.CheckboxInput(),
             "engagement_enabled": forms.CheckboxInput(),
             "saved_searches_enabled": forms.CheckboxInput(),
+            "messaging_enabled": forms.CheckboxInput(),
         }

@@ -36,6 +36,11 @@
                         <li><a href="{% url 'staff-audit-log' %}">Audit Log</a></li>
                     {% endif %}
                     <li>
+                        <a href="{% url 'conversation-list' %}">
+                            Messages{% if unread_conversation_count %} ({{ unread_conversation_count }}){% endif %}
+                        </a>
+                    </li>
+                    <li>
                         <a href="{% url 'notification-list' %}">
                             Notifications{% if unread_notification_count %} ({{ unread_notification_count }}){% endif %}
                         </a>

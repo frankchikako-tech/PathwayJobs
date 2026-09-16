@@ -21,6 +21,8 @@ from assessments.models import AssessmentAttempt
 from core.mixins import RoleRequiredMixin
 from engagement.models import CandidateInterest, OpportunityInvitation
 from experiences.models import ExperienceParticipation
+from messaging.display import context_label as message_context_label
+from messaging.queries import conversations_for_student, unread_conversation_count_for_student
 from notifications.models import Notification
 from opportunities.models import get_or_create_skill
 from saved_searches.models import StudentOpportunitySearch
@@ -130,6 +132,11 @@ class StudentDashboardView(StudentRoleRequiredMixin, View):
                 recipient=request.user,
                 notification_type=Notification.NotificationType.OPPORTUNITY_SEARCH_MATCH,
             ).order_by("-created_at")[:5],
+            "unread_message_count": unread_conversation_count_for_student(request.user),
+            "recent_conversations": [
+                {"conversation": conv, "context_label": message_context_label(conv)}
+                for conv in conversations_for_student(request.user)[:5]
+            ],
         }
         return render(request, "students/dashboard.html", context)
 

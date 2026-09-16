@@ -118,12 +118,24 @@
             <span class="stat-value">{{ active_talent_search_count }}</span>
             <span class="stat-label"><a href="{% url 'saved-talent-searches' %}">Saved searches</a></span>
         </div>
+        <div class="stat-tile">
+            <span class="stat-value">{{ unread_message_count }}</span>
+            <span class="stat-label"><a href="{% url 'conversation-list' %}">Unread messages</a></span>
+        </div>
     </div>
     {% if recent_talent_search_alerts %}
     <p style="margin-top:1rem;">
         <strong>Recent saved-search alerts:</strong>
         {% for note in recent_talent_search_alerts %}
             <a href="{{ note.url }}">{{ note.title }}</a>{% if not forloop.last %}, {% endif %}
+        {% endfor %}
+    </p>
+    {% endif %}
+    {% if recent_conversations %}
+    <p style="margin-top:0.5rem;">
+        <strong>Recent conversations:</strong>
+        {% for row in recent_conversations %}
+            <a href="{% url 'conversation-detail' row.conversation.pk %}">{{ row.conversation.student.username }} ({{ row.context_label }})</a>{% if not forloop.last %}, {% endif %}
         {% endfor %}
     </p>
     {% endif %}

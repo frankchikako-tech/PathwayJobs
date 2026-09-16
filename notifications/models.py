@@ -81,6 +81,10 @@ class Notification(models.Model):
             "opportunity_search_match",
             "New opportunity matches your saved search",
         )
+        # Secure Recruitment Communication (Phase 3.9) — shared between
+        # both roles, same as every other "either side can trigger this"
+        # type below the engagement/hiring ones.
+        MESSAGE_RECEIVED = "message_received", "New message received"
 
     # Notification "categories" — coarser than NotificationType, used only
     # by NotificationPreference (below) to keep the opt-out surface small
@@ -94,6 +98,10 @@ class Notification(models.Model):
         ACCOUNT = "account", "Account & moderation"
         ENGAGEMENT = "engagement", "Employer engagement"
         SAVED_SEARCHES = "saved_searches", "Saved search alerts"
+        # Named "messaging", not "messages" — this codebase already has a
+        # `django.contrib.messages` (flash messages); a second thing named
+        # "messages" would collide in template context and casual reading.
+        MESSAGING = "messaging", "Direct messages"
 
     CATEGORY_FOR_TYPE = {
         NotificationType.APPLICATION_SUBMITTED: Category.APPLICATIONS,
@@ -134,6 +142,7 @@ class Notification(models.Model):
         NotificationType.OFFER_DECLINED: Category.APPLICATIONS,
         NotificationType.TALENT_SEARCH_MATCH: Category.SAVED_SEARCHES,
         NotificationType.OPPORTUNITY_SEARCH_MATCH: Category.SAVED_SEARCHES,
+        NotificationType.MESSAGE_RECEIVED: Category.MESSAGING,
     }
 
     recipient = models.ForeignKey(
@@ -239,6 +248,7 @@ class NotificationPreference(models.Model):
     account_enabled = models.BooleanField(default=True)
     engagement_enabled = models.BooleanField(default=True)
     saved_searches_enabled = models.BooleanField(default=True)
+    messaging_enabled = models.BooleanField(default=True)
 
     CATEGORY_FIELD = {
         Notification.Category.APPLICATIONS: "applications_enabled",
@@ -248,6 +258,7 @@ class NotificationPreference(models.Model):
         Notification.Category.ACCOUNT: "account_enabled",
         Notification.Category.ENGAGEMENT: "engagement_enabled",
         Notification.Category.SAVED_SEARCHES: "saved_searches_enabled",
+        Notification.Category.MESSAGING: "messaging_enabled",
     }
 
     def allows(self, category):

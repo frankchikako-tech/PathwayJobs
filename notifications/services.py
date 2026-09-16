@@ -12,6 +12,8 @@ is a database constraint here, not just an application-level check.
 from django.db import IntegrityError
 from django.urls import reverse
 
+from messaging.display import context_label as build_message_context_label
+
 from .models import Notification, NotificationPreference
 
 NotificationType = Notification.NotificationType
@@ -656,4 +658,38 @@ def notify_opportunity_search_match(search, opportunity):
         url=reverse("opportunity-detail", args=[opportunity.pk]),
         target_type="StudentOpportunitySearch",
         target_id=str(search.pk),
+    )
+
+
+def notify_message_received(message):
+    """The recipient is always the *other* participant, never the sender
+    — resolved from the conversation's own `student`/`employer` fields,
+    never from client input. Deliberately never includes the message
+    body: title/message are built only from the sender's display name and
+    the conversation's context label ("Application: <title>" /
+    "Experience: <title>"), so a notification preview can never leak
+    private message content — see ARCHITECTURE.md's "Secure Recruitment
+    Communication". `event_key` is per-message (naturally unique, since
+    `message.pk` is), the same "one notification per real event" shape
+    every other notify_* helper here uses, even though a duplicate-alert
+    risk barely exists for a single message the way it does for a
+    saved-search match."""
+    conversation = message.conversation
+    if message.sender_id == conversation.student_id:
+        recipient = conversation.employer.owner
+        sender_label = message.sender.username
+    else:
+        recipient = conversation.student
+        sender_label = conversation.employer.name
+
+    return create_notification(
+        recipient=recipient,
+        notification_type=NotificationType.MESSAGE_RECEIVED,
+        title=f"New message from {sender_label}",
+        message=build_message_context_label(conversation),
+        event_key=f"message:{message.pk}:received",
+        url=reverse("conversation-detail", args=[conversation.pk]),
+        actor=message.sender,
+        target_type="Conversation",
+        target_id=str(conversation.pk),
     )

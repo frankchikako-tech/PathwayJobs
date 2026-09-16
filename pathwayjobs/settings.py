@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     "operations",
     "engagement",
     "saved_searches",
+    "messaging",
 ]
 
 MIDDLEWARE = [
@@ -73,6 +74,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "notifications.context_processors.notifications",
+                "messaging.context_processors.messaging",
             ],
         },
     },

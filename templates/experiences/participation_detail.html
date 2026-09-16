@@ -20,6 +20,20 @@
     </p>
 
     <p>
+        {% if is_employer_view %}
+            <form method="post" action="{% url 'experience-employer-message' opportunity.pk participation.pk %}" class="inline-form">
+                {% csrf_token %}
+                <button type="submit" class="btn">Message Student</button>
+            </form>
+        {% else %}
+            <form method="post" action="{% url 'experience-message' participation.pk %}" class="inline-form">
+                {% csrf_token %}
+                <button type="submit" class="btn">Message Employer</button>
+            </form>
+        {% endif %}
+    </p>
+
+    <p>
         {% if participation_verification %}
             <span class="status-badge{% if participation_verification.level == "independently_verified" %} status-verified{% endif %}">{{ participation_verification.get_level_display }}</span>
             <span style="color:#777; font-size:0.85rem;">This experience is not independently verified by PathwayJobs unless noted above.</span>

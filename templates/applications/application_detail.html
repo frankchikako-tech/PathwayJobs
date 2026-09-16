@@ -10,6 +10,20 @@
         &middot; Submitted {{ application.submitted_at|date:"M j, Y" }}
     </p>
 
+    <p>
+        {% if is_employer_view %}
+            <form method="post" action="{% url 'application-employer-message' opportunity.pk application.pk %}" class="inline-form">
+                {% csrf_token %}
+                <button type="submit" class="btn">Message Candidate</button>
+            </form>
+        {% else %}
+            <form method="post" action="{% url 'application-message' application.pk %}" class="inline-form">
+                {% csrf_token %}
+                <button type="submit" class="btn">Message Employer</button>
+            </form>
+        {% endif %}
+    </p>
+
     {% if is_employer_view and assessment %}
         <h2 class="section-title">Assessment</h2>
         {% if assessment_attempt %}

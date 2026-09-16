@@ -15,6 +15,8 @@ from applications.models import Application, JobOffer
 from core.mixins import RoleRequiredMixin
 from core.models import AuditLog
 from engagement.models import CandidateInterest, OpportunityInvitation
+from messaging.display import context_label as message_context_label
+from messaging.queries import conversations_for_employer, unread_conversation_count_for_employer
 from notifications.models import Notification
 from saved_searches.models import EmployerTalentSearch
 from students.models import SavedCandidate
@@ -133,6 +135,11 @@ class DashboardView(EmployerRoleRequiredMixin, View):
                 recipient=employer.owner,
                 notification_type=Notification.NotificationType.TALENT_SEARCH_MATCH,
             ).order_by("-created_at")[:5],
+            "unread_message_count": unread_conversation_count_for_employer(employer),
+            "recent_conversations": [
+                {"conversation": conv, "context_label": message_context_label(conv)}
+                for conv in conversations_for_employer(employer)[:5]
+            ],
         }
         return render(request, "employers/dashboard.html", context)
 
