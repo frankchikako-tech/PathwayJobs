@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Notifications — PathwayJobs{% endblock %}
+{% block content %}
+
+<h1>Notifications</h1>
+<p>
+    <a href="?" {% if not unread_only %}aria-current="page"{% endif %}>All</a>
+    &middot;
+    <a href="?unread=true" {% if unread_only %}aria-current="page"{% endif %}>Unread only</a>
+    &middot;
+    <a href="{% url 'notification-preferences' %}">Preferences</a>
+</p>
+
+{% if page_obj.object_list %}
+<form method="post" action="{% url 'notification-read-all' %}" style="margin-bottom:1rem;">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button class="btn" type="submit">Mark all as read</button>
+</form>
+
+<div class="card" style="padding:0;">
+    {% for notification in page_obj.object_list %}
+    <article style="padding:0.85rem 1rem; border-bottom:1px solid #e5e5e5; {% if not notification.is_read %}background:#f5f8ff;{% endif %}">
+        <p style="margin:0 0 0.25rem;">
+            <span aria-hidden="true">{% if notification.is_read %}○{% else %}●{% endif %}</span>
+            <span class="visually-hidden">{% if notification.is_read %}Read.{% else %}Unread.{% endif %}</span>
+            <strong>
+                {% if notification.url %}
+                    <a href="{% url 'notification-open' notification.pk %}">{{ notification.title }}</a>
+                {% else %}
+                    {{ notification.title }}
+                {% endif %}
+            </strong>
+            {% if not notification.is_read %}<span class="status-badge">Unread</span>{% endif %}
+        </p>
+        <p style="margin:0 0 0.25rem;">{{ notification.message }}</p>
+        <p style="margin:0; color:#777; font-size:0.85rem;">
+            {{ notification.created_at|date:"M j, Y, g:i a" }}
+            {% if not notification.is_read %}
+                &middot;
+                <form method="post" action="{% url 'notification-read' notification.pk %}" class="inline-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button type="submit" class="link-button">Mark as read</button>
+                </form>
+            {% endif %}
+        </p>
+    </article>
+    {% endfor %}
+</div>
+
+{% if page_obj.has_other_pages %}
+<nav aria-label="Notification pages" style="margin-top:1rem;">
+    {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}{% if unread_only %}&unread=true{% endif %}">&larr; Newer</a>
+    {% endif %}
+    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}{% if unread_only %}&unread=true{% endif %}">Older &rarr;</a>
+    {% endif %}
+</nav>
+{% endif %}
+
+{% else %}
+<div class="card empty-state">
+    <p>You're all caught up.</p>
+    <p style="color:#777;">
+        {% if user.role == "employer" %}
+            Updates about applications, assessments, and experience activity will appear here.
+        {% else %}
+            New updates about your applications, assessments, and experiences will appear here.
+        {% endif %}
+    </p>
+</div>
+{% endif %}
+
+{% endblock %}

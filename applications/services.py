@@ -3,6 +3,13 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from core.models import AuditLog
+from notifications.services import (
+    notify_application_status_changed,
+    notify_application_submitted,
+    notify_application_withdrawn,
+    notify_assessment_available,
+    notify_new_application_received,
+)
 
 from .models import Application
 
@@ -119,10 +126,25 @@ def create_application(opportunity, student, cover_letter, resume=None):
         target_id=str(application.pk),
         metadata={"opportunity_id": opportunity.pk},
     )
+    notify_application_submitted(application)
+    notify_new_application_received(application)
+    assessment = getattr(opportunity, "assessment", None)
+    if assessment is not None and assessment.status == assessment.Status.ACTIVE:
+        notify_assessment_available(application)
     return application
 
 
 def transition_application_status(application, new_status, actor):
+    """Notifications fire on every real transition except `WITHDRAWN` —
+    withdrawal is the *student's own* action (see
+    `StudentApplicationWithdrawView`), so the student doesn't need to be
+    told what they just did; the employer is notified instead
+    (`notify_application_withdrawn`). Every other transition here is
+    employer-initiated, so the *student* is notified
+    (`notify_application_status_changed`). This split is deterministic on
+    `new_status` alone, not on who called this function, since both call
+    sites (student withdraw, employer pipeline actions) funnel through
+    this one function."""
     current = application.status
     allowed = ALLOWED_TRANSITIONS.get(current, set())
     if new_status not in allowed:
@@ -142,4 +164,9 @@ def transition_application_status(application, new_status, actor):
         target_id=str(application.pk),
         metadata={"from": current, "to": new_status},
     )
+
+    if new_status == Status.WITHDRAWN:
+        notify_application_withdrawn(application)
+    else:
+        notify_application_status_changed(application, new_status)
     return application

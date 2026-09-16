@@ -2,6 +2,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from core.models import AuditLog
+from notifications.services import notify_evidence_verification_revoked, notify_evidence_verified
 
 from .models import EvidenceVerification
 
@@ -57,6 +58,25 @@ def _existing_active(source_type, source_obj, level):
     return EvidenceVerification.objects.filter(
         **{field: source_obj}, level=level, status=Status.ACTIVE
     ).first()
+
+
+def _student_for(verification):
+    """Resolves the one student a verification's evidence belongs to,
+    regardless of which of the five source types it is — used only to
+    address the notification, never to re-derive verification
+    logic. Each of the five source models reaches its student through a
+    different path, so this is the one place that dispatch lives rather
+    than duplicating it at every call site."""
+    source = verification.source
+    if verification.source_type == SourceType.CERTIFICATION:
+        return source.student_profile.user
+    if verification.source_type == SourceType.TASK_SUBMISSION:
+        return source.participation.student
+    if verification.source_type == SourceType.EXPERIENCE_EVALUATION:
+        return source.participation.student
+    # ASSESSMENT_ATTEMPT and EXPERIENCE_PARTICIPATION both carry `student`
+    # directly.
+    return source.student
 
 
 def _sync_certification_flag(certification):
@@ -166,6 +186,7 @@ def verify_independently(source_type, source_obj, actor, method, notes=""):
         target_id=str(verification.pk),
         metadata={"source_type": source_type, "source_id": source_obj.pk},
     )
+    notify_evidence_verified(_student_for(verification), verification)
     return verification
 
 
@@ -204,4 +225,5 @@ def revoke_verification(verification, actor, reason):
         target_id=str(verification.pk),
         metadata={"reason": reason},
     )
+    notify_evidence_verification_revoked(_student_for(verification), verification)
     return verification

@@ -1,0 +1,20 @@
+from django import forms
+
+from .models import NotificationPreference
+
+
+class NotificationPreferenceForm(forms.ModelForm):
+    class Meta:
+        model = NotificationPreference
+        fields = [
+            "applications_enabled",
+            "assessments_enabled",
+            "experiences_enabled",
+            "evaluations_evidence_enabled",
+        ]
+        widgets = {
+            "applications_enabled": forms.CheckboxInput(),
+            "assessments_enabled": forms.CheckboxInput(),
+            "experiences_enabled": forms.CheckboxInput(),
+            "evaluations_evidence_enabled": forms.CheckboxInput(),
+        }

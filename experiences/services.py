@@ -3,6 +3,14 @@ from django.utils import timezone
 
 from applications.models import Application
 from core.models import AuditLog
+from notifications.services import (
+    notify_evaluation_submitted,
+    notify_experience_accepted,
+    notify_experience_cancelled,
+    notify_experience_completed,
+    notify_experience_task_reviewed,
+    notify_experience_task_submitted,
+)
 from opportunities.models import Opportunity
 
 from .models import (
@@ -109,10 +117,20 @@ def accept_applicant_into_experience(application, actor) -> ExperienceParticipat
         target_id=str(participation.pk),
         metadata={"application_id": application.pk, "opportunity_id": opportunity.pk},
     )
+    notify_experience_accepted(participation)
     return participation
 
 
 def transition_participation_status(participation, new_status, actor):
+    """Notifications fire only for `COMPLETED`/`CANCELLED` — both always
+    employer-initiated (see `ParticipationActionView`). `IN_PROGRESS` is
+    also employer-initiated but is a workflow step, not new evidence or a
+    decision the student needs telling about (mirroring why Phase 3.1
+    deliberately didn't treat "started" as its own trust event either).
+    `WITHDRAWN` is the student's own action (`MyExperienceWithdrawView`),
+    so — same reasoning as application withdrawal — no self-notification;
+    the brief doesn't ask for an employer notification on withdrawal
+    either, so none is sent."""
     current = participation.status
     allowed = ALLOWED_PARTICIPATION_TRANSITIONS.get(current, set())
     if new_status not in allowed:
@@ -137,6 +155,10 @@ def transition_participation_status(participation, new_status, actor):
         target_id=str(participation.pk),
         metadata={"from": current, "to": new_status},
     )
+    if new_status == Status.COMPLETED:
+        notify_experience_completed(participation)
+    elif new_status == Status.CANCELLED:
+        notify_experience_cancelled(participation)
     return participation
 
 
@@ -190,6 +212,7 @@ def submit_task(participation, task, text_response, link_url, actor):
         target_id=str(submission.pk),
         metadata={"task_id": task.pk},
     )
+    notify_experience_task_submitted(submission)
     return submission
 
 
@@ -206,6 +229,7 @@ def mark_submission_reviewed(submission, reviewer):
         target_id=str(submission.pk),
         metadata={},
     )
+    notify_experience_task_reviewed(submission)
 
 
 # --- Employer evaluation (Phase 2.9) ---
@@ -323,6 +347,7 @@ def submit_evaluation(evaluation, actor):
         target_id=str(evaluation.pk),
         metadata={"participation_id": evaluation.participation_id},
     )
+    notify_evaluation_submitted(evaluation)
     return evaluation
 
 

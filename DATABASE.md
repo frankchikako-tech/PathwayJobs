@@ -2,11 +2,11 @@
 
 ## Status
 
-Milestones 2.1-2.9 schema implemented and migrated: `User`, `Employer`, `AuditLog`, `Opportunity`, `Skill`, `Application`, `ApplicationNote`, `StudentProfile`, `Education`, `StudentSkill`, `Project`, `Experience`, `Certification`, `SavedCandidate`, `Assessment`, `AssessmentQuestion`, `AssessmentAttempt`, `AssessmentResponse`, `ExperienceTask`, `ExperienceParticipation`, `TaskSubmission`, `ExperienceEvaluation`, `ExperienceEvaluationSkill`. **Milestone 3.0 (Evidence Profile) adds no new tables and no migration** — it is a read-only aggregation over the schema above; see "Evidence Profile" below. **Milestone 3.1 (Evidence Verification) adds exactly one new table, `EvidenceVerification`** — see "Evidence Verification" below. Everything else below is planned for later milestones.
+Milestones 2.1-2.9 schema implemented and migrated: `User`, `Employer`, `AuditLog`, `Opportunity`, `Skill`, `Application`, `ApplicationNote`, `StudentProfile`, `Education`, `StudentSkill`, `Project`, `Experience`, `Certification`, `SavedCandidate`, `Assessment`, `AssessmentQuestion`, `AssessmentAttempt`, `AssessmentResponse`, `ExperienceTask`, `ExperienceParticipation`, `TaskSubmission`, `ExperienceEvaluation`, `ExperienceEvaluationSkill`. **Milestone 3.0 (Evidence Profile) adds no new tables and no migration** — it is a read-only aggregation over the schema above; see "Evidence Profile" below. **Milestone 3.1 (Evidence Verification) adds exactly one new table, `EvidenceVerification`** — see "Evidence Verification" below. **Milestone 3.2 (Employer Talent Intelligence) adds no new tables and no migration** — see "Employer Talent Intelligence" below. **Milestone 3.3 (Notifications) adds two new tables, `Notification` and `NotificationPreference`** — see "Notifications" below. Everything else below is planned for later milestones.
 
 ## Engine
 
-SQLite locally and in the test suite (`db.sqlite3`, gitignored — recreated by `manage.py migrate`). No Postgres-specific SQL or types are used anywhere, so switching `DATABASE_URL` to a real Postgres instance for staging/production requires no schema or code changes. See [ARCHITECTURE.md](ARCHITECTURE.md) for why SQLite was chosen for this environment.
+SQLite locally and in the test suite (`db.sqlite3`, gitignored — recreated by `manage.py migrate`). No Postgres-specific SQL or types are used anywhere, so switching `DATABASE_URL` to a real Postgres instance for staging/production requires no schema or code changes. See [ARCHITECTURE.md](ARCHITECTURE.md) for why SQLite was chosen for this environment — **as of Milestone 3.3 this is still purely a local-development choice, not yet exercised against a real Postgres instance**: no Postgres server or driver has ever existed in this environment, confirmed by inspection when Milestone 3.3's brief assumed otherwise. `notifications`'s two partial indexes (see "Notifications" below) were written in portable Django ORM and confirmed correct on SQLite, which also supports partial indexes, but that is not the same claim as a verified Postgres run.
 
 ## Implemented Entities
 
@@ -32,7 +32,7 @@ Append-only record of security/business-sensitive actions: `actor` (FK to `User`
 
 Belongs to an `Employer` (`employer`, FK, `related_name="opportunities"`). Core fields: `title`, `opportunity_type` (`job`/`internship`/`experience` — `experience` added Milestone 2.8, see ARCHITECTURE.md's "Experience Opportunities"), `employment_type` (full-time/part-time/contract/temporary for jobs; internship/internship-to-full-time/internship-to-part-time for internships; no valid values at all for `experience` — validated against `opportunity_type` in `clean()`), `description`, `location`, `work_mode` (reuses `Employer.WorkMode` rather than redefining the same three choices twice).
 
-Requirements metadata (informational only in Phase 2.3 — no matching/filtering logic acts on it yet): `education_requirement`, `education_notes`, `experience_requirement`, `required_skills`/`preferred_skills` (M2M to `Skill`).
+Requirements metadata: `education_requirement`, `education_notes`, `experience_requirement` remain informational only (no matching/filtering logic acts on them). `required_skills`/`preferred_skills` (M2M to `Skill`) were informational-only through Milestone 3.1 — **as of Milestone 3.2, these are read by `students/intelligence.py` to build the evidence-to-requirement matrix**, the first code in this codebase to actually act on them; no schema change was needed since the fields already existed since Phase 2.3.
 
 Compensation: `compensation_type` (`range`/`unpaid`/`competitive`), `compensation_min`/`compensation_max` (`Decimal`), `compensation_currency` (3-letter code, no hard-coded USD), `pay_period`. `compensation_max < compensation_min` is rejected in `clean()`.
 
@@ -136,14 +136,45 @@ Fields:
 
 **`certification`'s `on_delete=PROTECT`, not `CASCADE`, is the one deliberately different choice among the five source FKs.** `Certification` is the only one of the five source models ever explicitly deleted anywhere in this codebase (`students/web_views.py::SectionDeleteView`); the other four are never deleted by any existing code path, so plain `CASCADE` is the honest, simplest choice for them. `PROTECT` means a certification with *any* verification history — active or revoked — can no longer be deleted at all; `SectionDeleteView` catches the resulting `ProtectedError` and shows a friendly message instead of a 500.
 
+### Employer Talent Intelligence (Milestone 3.2) — no new table
+
+Deliberately **not** a new model, and no schema change of any kind. `students/intelligence.py::build_evidence_matrix`/`build_comparison` read `Opportunity.required_skills`/`preferred_skills` (existing since Phase 2.3, previously unused for matching — see above) and `students/evidence.py::build_evidence_profile`'s already-computed result on every request; nothing is copied into a new table, and there is no write path at all. `EvidenceState` (`none`/`claimed`/`demonstrated`/`employer_confirmed`/`independently_verified`) is a plain Python class of string constants, exactly the same "Option A" pattern `EvidenceSource` (Milestone 3.0) and `EvidenceVerification.Level` (Milestone 3.1) already established — not a database column anywhere.
+
+### Notification (`notifications.Notification`, Milestone 3.3)
+
+A durable, informational record — never re-derived from a live join at read time. See ARCHITECTURE.md's "Notifications" for the full design rationale (idempotency, transaction placement, privacy).
+
+Fields:
+- `recipient` (FK to `User`, `CASCADE`, `related_name="notifications"`) — the one privacy boundary every query in this app filters on.
+- `notification_type` — one of fifteen `TextChoices` values (see API.md for the full list), grouped into four coarser `Category` values (`applications`/`assessments`/`experiences`/`evaluations_evidence`) purely for `NotificationPreference` opt-out purposes.
+- `title` (max 200 chars), `message` (max 500 chars) — plain text, computed once at creation time from real domain objects, never re-derived later.
+- `url` (max 300 chars, blank allowed) — always server-generated via `django.urls.reverse()` at creation time, never accepted from a client; structurally cannot become an open redirect.
+- `target_type`/`target_id` (informational only, same pattern as `core.AuditLog`'s own fields — never a live FK).
+- `actor` (FK to `User`, nullable, `SET_NULL`, `related_name="+"`) — populated for internal/audit purposes, never serialized to the recipient this phase (see API.md).
+- `event_key` (max 200 chars) — the idempotency key, always set by `notifications/services.py`, e.g. `"application:42:submitted"`.
+- `read_at` (nullable) — explicit read-state timestamp, not a bare boolean, so "when" is preserved, not just "whether."
+- `created_at` (auto).
+
+**`UniqueConstraint(fields=["recipient", "event_key"])`** — the real idempotency guard; a retried business operation cannot produce two notifications for the same recipient and event, backstopping the service layer's own idempotent read-before-write check for a genuine concurrent race.
+
+**Two indexes, chosen by inspecting actual query shapes, not added speculatively:**
+- `Index(fields=["recipient", "-created_at"])` — the shape every list/ordering query in this app issues.
+- A **partial** index, `Index(fields=["recipient", "-created_at"], condition=Q(read_at__isnull=True))` — covering only unread rows, matching the unread-count/unread-filtered-list query pattern specifically. Supported on both SQLite (used here) and Postgres.
+
+`Meta.ordering = ["-created_at", "-id"]` — `-id` is a deliberate tiebreaker; `created_at` alone is not reliably unique enough to guarantee "newest first" under e.g. `bulk_create`.
+
+### NotificationPreference (`notifications.NotificationPreference`, Milestone 3.3)
+
+One row per user (`user`, `OneToOneField`, `CASCADE`), auto-created on first access. Four booleans (`applications_enabled`/`assessments_enabled`/`experiences_enabled`/`evaluations_evidence_enabled`), all defaulting `True` — an essential transactional notification is never silently off by default; a user has to actively opt out.
+
 ## Planned Entities (not yet implemented)
 
-- **Employer Talent Intelligence** (Phase 3.2, renumbered from 3.1) — described in [PRODUCT.md](PRODUCT.md), building on both the Evidence Profile (3.0) and Evidence Verification (3.1) as its foundation; no schema decided yet.
-- **Notifications** — application/status/message notifications.
+- **Intelligent Matching** (renumbered to Phase 3.4) — described in [PRODUCT.md](PRODUCT.md), building on the Evidence Profile (3.0), Evidence Verification (3.1), and Employer Talent Intelligence (3.2) as its foundation; no schema decided yet, and no AI/ML matching exists anywhere in this codebase before that milestone.
+- **Notification delivery beyond in-app** (email/push) — `Notification`'s shape was deliberately designed to make this additive later (a delivery layer consuming existing records), but no such layer exists yet; see ARCHITECTURE.md's "Notifications."
 
 ## Integrity Rules (already applied where relevant, and to carry forward)
 
-- Stable primary keys, explicit foreign keys with `on_delete` chosen deliberately (`CASCADE` for `Employer.owner` since a profile has no meaning without its user; `SET_NULL` for `AuditLog.actor`/`Employer.verified_by` so a deleted admin doesn't corrupt history; `PROTECT` for `EvidenceVerification.certification`, Milestone 3.1, so a verification's audit trail can never be silently destroyed by a later delete of its source).
+- Stable primary keys, explicit foreign keys with `on_delete` chosen deliberately (`CASCADE` for `Employer.owner` since a profile has no meaning without its user; `SET_NULL` for `AuditLog.actor`/`Employer.verified_by`/`Notification.actor` so a deleted admin/actor doesn't corrupt history; `PROTECT` for `EvidenceVerification.certification`, Milestone 3.1, so a verification's audit trail can never be silently destroyed by a later delete of its source; `CASCADE` for `Notification.recipient`, Milestone 3.3, since a notification has no meaning without the user it was written for).
 - Controlled status values via `TextChoices`, validated transitions in the service layer — not left to the database or the client.
 - UTC timestamps throughout (`USE_TZ = True`).
 - Indexes on fields used in admin filtering (`verification_status`) and audit lookups (`target_type`/`target_id`, `action`).

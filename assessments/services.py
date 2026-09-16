@@ -3,6 +3,7 @@ from django.utils import timezone
 
 from applications.models import Application
 from core.models import AuditLog
+from notifications.services import notify_assessment_completed, notify_assessment_result_available
 
 from .models import Assessment, AssessmentAttempt, AssessmentQuestion, AssessmentResponse
 
@@ -138,6 +139,12 @@ def start_attempt(assessment: Assessment, application: Application, student) -> 
 
 
 def _finalize_if_fully_graded(attempt: AssessmentAttempt):
+    """The single source of truth for "grading actually finished" —
+    called from both `submit_attempt` (fully auto-graded assessments
+    finish here immediately) and `review_response` (the last manually-
+    reviewed question finishes it here instead). The result notification
+    is fired from exactly this one place rather than duplicated in both
+    callers, so it can never fire twice or be forgotten in one of them."""
     if attempt.responses.filter(review_status=ReviewStatus.PENDING).exists():
         return
     score = sum(r.points_awarded or 0 for r in attempt.responses.all())
@@ -151,6 +158,7 @@ def _finalize_if_fully_graded(attempt: AssessmentAttempt):
     attempt.passed = passed
     attempt.graded_at = timezone.now()
     attempt.save(update_fields=["score", "max_score", "passed", "graded_at"])
+    notify_assessment_result_available(attempt)
 
 
 @transaction.atomic
@@ -241,6 +249,7 @@ def submit_attempt(attempt: AssessmentAttempt, answers: list) -> AssessmentAttem
         target_id=str(attempt.pk),
         metadata={},
     )
+    notify_assessment_completed(attempt)
 
     _finalize_if_fully_graded(attempt)
     return attempt

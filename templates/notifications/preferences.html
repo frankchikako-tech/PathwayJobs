@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Notification Preferences — PathwayJobs{% endblock %}
+{% block content %}
+
+<p><a href="{% url 'notification-list' %}">&larr; Back to notifications</a></p>
+
+<h1>Notification Preferences</h1>
+<p style="color:#777;">Choose which categories of updates you want to receive. Turning a category off does not delete past notifications in that category.</p>
+
+<form method="post" class="card">
+    {% csrf_token %}
+    {% for field in form %}
+    <label style="display:block; margin-bottom:0.75rem;">
+        {{ field }} {{ field.label }}
+        {% if field.errors %}<span style="color:var(--color-error, #b00020);">{{ field.errors|join:", " }}</span>{% endif %}
+    </label>
+    {% endfor %}
+    <button class="btn" type="submit">Save Preferences</button>
+</form>
+
+{% endblock %}

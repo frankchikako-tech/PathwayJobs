@@ -18,6 +18,7 @@ urlpatterns = [
     path("api/", include("assessments.api_urls")),
     path("api/", include("experiences.api_urls")),
     path("api/", include("verification.urls")),
+    path("api/", include("notifications.api_urls")),
     # Server-rendered web UI (session auth) — separate from the token-
     # authenticated JSON API above, same User/Employer models underneath.
     path("", home, name="home"),
@@ -35,6 +36,7 @@ urlpatterns = [
     path("", include("students.urls")),
     path("", include("assessments.urls")),
     path("", include("experiences.urls")),
+    path("", include("notifications.urls")),
 ]
 
 if settings.DEBUG:

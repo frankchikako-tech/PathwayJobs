@@ -1,6 +1,6 @@
 # API Reference
 
-Documents only endpoints that actually exist as of Milestone 3.1. Base path for everything below is the app's root URL (e.g. `http://127.0.0.1:8000`). This is the JSON API only — a separate, session-authenticated server-rendered web UI exists at the equivalent non-`/api/` paths (e.g. `/opportunities/`, `/find-opportunities/`, `/applications/`, `/profile/`, `/students/<username>/`, `/students/<username>/evidence/`, `/profile/evidence/`, `/talent/`, `/talent/saved/`, `/opportunities/<id>/assessment/`, `/opportunities/<id>/experience/`, `/experiences/`, `/experiences/<id>/evaluation/`); see [ARCHITECTURE.md](ARCHITECTURE.md). There is no separate web UI for the staff-only Evidence Verification endpoints — same as employer verification (`/api/admin/employers/...`), those are API-only.
+Documents only endpoints that actually exist as of Milestone 3.3. Base path for everything below is the app's root URL (e.g. `http://127.0.0.1:8000`). This is the JSON API only — a separate, session-authenticated server-rendered web UI exists at the equivalent non-`/api/` paths (e.g. `/opportunities/`, `/find-opportunities/`, `/applications/`, `/profile/`, `/students/<username>/`, `/students/<username>/evidence/`, `/profile/evidence/`, `/talent/`, `/talent/saved/`, `/opportunities/<id>/assessment/`, `/opportunities/<id>/experience/`, `/experiences/`, `/experiences/<id>/evaluation/`, `/opportunities/<id>/candidates/<id>/intelligence/`, `/opportunities/<id>/compare/`, `/notifications/`, `/notifications/preferences/`); see [ARCHITECTURE.md](ARCHITECTURE.md). There is no separate web UI for the staff-only Evidence Verification endpoints — same as employer verification (`/api/admin/employers/...`), those are API-only.
 
 Authentication: `Authorization: Token <token>` header, obtained from register/login. All endpoints below except register/login require authentication.
 
@@ -374,6 +374,47 @@ Staff-role only. Body: `{"source_type": "assessment_attempt"|"experience_partici
 
 Staff-role only — universally, even for a record an employer originally created via the confirm-evidence action above; no actor other than staff is ever granted a revoke action in this phase. Body: `{"reason": "..."}`, required (`400 Bad Request` if blank/missing). Sets `status=revoked`, `revoked_by`/`revoked_at`/`revocation_reason`; the original record (and its original `notes`/`verified_by`/`verified_at`) is never deleted or overwritten. Revoking an already-revoked record is a no-op (the first revocation's reason/timestamp win). Re-verifying the same source afterward (a fresh call to `POST /api/admin/verifications/verify/`) creates a **new** record rather than reactivating the old one — both remain permanently queryable by staff.
 
+## Employer Talent Intelligence (`/api/employers/me/opportunities/<id>/candidates/<student_id>/intelligence/`, `/api/employers/me/opportunities/<id>/compare/`, Milestone 3.2)
+
+Employer-only, nested under their own opportunity — matches one candidate's evidence (or a handful of candidates', side-by-side) against that opportunity's `required_skills`/`preferred_skills`. No score, no ranking, no AI — see ARCHITECTURE.md's "Employer Talent Intelligence".
+
+### `GET /api/employers/me/opportunities/<id>/candidates/<student_id>/intelligence/`
+
+Employer-role only, ownership-scoped to the caller's own opportunity (`404` for another employer's). The candidate must have a real `Application` to *this* opportunity — the same condition the existing candidate-review page already requires — a real student who never applied also `404`s, never confirming their existence. Response:
+
+- **`requirements`** — one row per `required_skills`/`preferred_skills` skill (required first): `skill_name`, `priority` (`required`/`preferred`), `state` (`none`/`claimed`/`demonstrated`/`employer_confirmed`/`independently_verified`), `state_label`, and `items` — every concrete evidence record supporting that skill (`source`, `source_label`, `title`, `state`, `state_label`, `detail`, `date`, `verification_level`, `verification_label`), never collapsed away even when several exist for one skill.
+- **`evidence_sources`** — plain counts: `assessments`, `experiences`, `work_samples`, `evaluations`, `certifications`, `independently_verified_certifications`. Certifications never appear in `requirements` — they carry no skill relationship in this data model at all.
+- **`investigate`** — a small list of deterministic, rule-based decision-support strings (e.g. "PathwayJobs currently has no evidence for X — consider a practical assessment or an interview question"). Never AI-generated, never phrased as a verdict on the candidate.
+- **`summary`** — `required_total`/`required_with_evidence`/`required_claimed_only`/`required_without_evidence`/`preferred_total`/`preferred_with_evidence`. Plain counts only — no percentage, no fit score, no aggregate of any kind.
+
+### `POST /api/employers/me/opportunities/<id>/compare/`
+
+Employer-role only, same ownership scoping. Body: `{"student_ids": [12, 18, 25]}` — 1 to 5 entries (`400 Bad Request` outside that range), duplicates silently deduplicated. Every candidate is individually re-validated against the same eligibility rule as the single-candidate endpoint; **if any one is ineligible, the entire request is rejected** with one generic `400 Bad Request` (`"One or more selected candidates are not available for comparison."`) rather than silently dropping it and returning a partial result, which would let a caller infer which IDs were valid applicants. Response: `{"opportunity_id", "opportunity_title", "candidates": [<the same shape as the single-candidate response above>, ...]}`, one entry per candidate, same requirement order for every candidate so a client can pivot into a side-by-side table directly.
+
+## Notifications (`/api/notifications/...`, Milestone 3.3)
+
+Shared by every authenticated role (`IsAuthenticated`, not `IsStudentRole`/`IsEmployerRole`) — one API for both students and employers, since both receive notifications. Every endpoint is scoped to `request.user` as recipient; a notification ID belonging to a different user always `404`s, never `403`, the same "never confirm existence" convention used everywhere else in this API.
+
+### `GET /api/notifications/`
+
+Paginated, newest first. `?unread=true` filters to unread only; `?type=<notification_type>` filters by type (see the full type list below). `?page_size=<n>` may request a larger page than the default (20), but is capped at 50 regardless of what's requested — `?page_size=100000` still returns 50 rows.
+
+Each item: `{"id", "notification_type", "title", "message", "is_read", "created_at", "url", "actor"}`. `title`/`message` are the plain stored strings, immutable once created — see ARCHITECTURE.md's "Notifications" for why. `url` is always a same-origin, server-generated relative path (or `""`), never anything a client could turn into an open redirect. `actor` is always `null` this phase — reserved on the model but deliberately never resolved to an identity in the API yet (see ARCHITECTURE.md's "Actor privacy"). Internal fields (`event_key`, `target_type`, `target_id`) are never serialized.
+
+Notification types: `application_submitted`, `application_status_changed`, `assessment_available`, `assessment_result_available`, `experience_application_accepted`, `experience_task_reviewed`, `experience_completed`, `experience_cancelled`, `employer_evaluation_submitted`, `evidence_independently_verified`, `evidence_verification_revoked` (student-facing); `new_application`, `application_withdrawn`, `assessment_completed`, `experience_task_submitted` (employer-facing).
+
+### `GET /api/notifications/unread-count/`
+
+`{"unread_count": <int>}` — a single efficient `COUNT` query regardless of how many notifications the recipient has (verified at 1,000+ rows for one user).
+
+### `POST /api/notifications/<id>/read/`
+
+Marks one of the caller's own notifications read (idempotent — marking an already-read notification again is a safe no-op, `read_at` never changes). `404 Not Found` for another user's notification ID.
+
+### `POST /api/notifications/read-all/`
+
+Marks every one of the caller's own unread notifications read in a single bulk database update (never a per-row loop — verified at 1,000+ unread rows for one user). Response: `{"marked_read": <count>}`. Never touches another user's notifications, even if they share the same request.
+
 ## Not Yet Implemented
 
-Employer Talent Intelligence (renumbered to Phase 3.2), Intelligent Matching (renumbered to Phase 3.3), evaluation amendment/versioning, structured training programs/modules, AI/ML-assisted grading/matching/verification, candidate ranking, "talent score"/"trust score"/leaderboards, a global "verified student" flag, real external credential-issuer integrations (`issuer_confirmation`/`external_source` verification methods are defined but rejected — see "Evidence Verification" above), timed or multi-attempt assessments, file-upload task submissions, messaging/notifications, and the broader admin/analytics endpoints described in the Phase 2 roadmap do not exist yet — do not write client code against them until they appear here.
+Intelligent Matching (renumbered to Phase 3.4), evaluation amendment/versioning, structured training programs/modules, AI/ML-assisted grading/matching/verification/notification-generation, candidate ranking, match percentage/fit score, "talent score"/"trust score"/leaderboards, a global "verified student" flag, real external credential-issuer integrations (`issuer_confirmation`/`external_source` verification methods are defined but rejected — see "Evidence Verification" above), timed or multi-attempt assessments, file-upload task submissions, messaging/chat, email/push notification delivery (in-app only exists — see "Notifications" above), and the broader admin/analytics endpoints described in the Phase 2 roadmap do not exist yet — do not write client code against them until they appear here.

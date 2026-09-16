@@ -27,6 +27,11 @@
                         <li><a href="{% url 'my-applications' %}">My Applications</a></li>
                         <li><a href="{% url 'my-experiences' %}">My Experiences</a></li>
                     {% endif %}
+                    <li>
+                        <a href="{% url 'notification-list' %}">
+                            Notifications{% if unread_notification_count %} ({{ unread_notification_count }}){% endif %}
+                        </a>
+                    </li>
                     <li class="nav-user">Signed in as {{ user.username }} ({{ user.get_role_display }})</li>
                     <li>
                         <form method="post" action="{% url 'logout' %}" class="inline-form">
