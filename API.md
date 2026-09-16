@@ -50,24 +50,24 @@ Admin-role only. Full detail view of any employer by ID.
 
 ### `POST /api/admin/employers/<id>/<action>/`
 
-Admin-role only. `action` is one of `verify`, `reject`, `suspend`, `restore`.
+Admin-role only. `action` is one of `verify`, `reject`, `suspend`, `restore`. Optional form field `reason` — **required (non-empty after trimming) for `suspend`** (Milestone 3.4), ignored for the other three actions; stored in the resulting `AuditLog` entry's `metadata`, never on the `Employer` record itself.
 
 - `200 OK` with the updated employer on a valid transition.
 - `409 Conflict` if the transition isn't allowed from the employer's current state (e.g. calling `suspend` on a `pending` employer — it must be `verified` first).
-- `400 Bad Request` if `action` isn't one of the four above.
+- `400 Bad Request` if `action` isn't one of the four above, or if `suspend` is called with no reason.
 - `403 Forbidden` for any non-admin caller, including the employer's own owner.
 
-Valid transitions (see [ARCHITECTURE.md](ARCHITECTURE.md) for the full state diagram): `pending → verified|rejected`, `verified → suspended`, `suspended → verified`, `rejected → pending`.
+Valid transitions (see [ARCHITECTURE.md](ARCHITECTURE.md) for the full state diagram): `pending → verified|rejected`, `verified → suspended`, `suspended → verified`, `rejected → pending`. A `suspended` employer's `can_post_opportunities()` becomes `False` (Milestone 3.4, see "Admin Operations" below) — it is enforced when publishing/reopening an opportunity and when accessing talent discovery, not just displayed.
 
 ## Opportunities (`/api/opportunities/`, `/api/employers/me/opportunities/`)
 
 ### `GET /api/opportunities/`
 
-Public. Only ever returns `status=published` opportunities — drafts/paused/closed/archived are structurally excluded, not filtered client-side. Query params: `q` (searches title/description/employer name/skills), `type` (`job`/`internship`), `work_mode` (`remote`/`hybrid`/`onsite`), `location` (exact match), `sort` (`recent` default, or `deadline`). Paginated (`count`/`next`/`previous`/`results`, page size from `REST_FRAMEWORK.PAGE_SIZE`).
+Public. Only ever returns `status=published` opportunities not disabled by staff (`is_disabled_by_staff=False`, Milestone 3.4) — drafts/paused/closed/archived/staff-disabled are structurally excluded, not filtered client-side. Query params: `q` (searches title/description/employer name/skills), `type` (`job`/`internship`), `work_mode` (`remote`/`hybrid`/`onsite`), `location` (exact match), `sort` (`recent` default, or `deadline`). Paginated (`count`/`next`/`previous`/`results`, page size from `REST_FRAMEWORK.PAGE_SIZE`).
 
 ### `GET /api/opportunities/<id>/`
 
-Public. `404 Not Found` for anything not `status=published` — a draft ID returns 404 regardless of caller, same as a nonexistent ID (this is deliberate: it never confirms a draft exists).
+Public. `404 Not Found` for anything not `status=published`, or staff-disabled — a draft ID and a disabled published opportunity both return 404 regardless of caller, same as a nonexistent ID (this is deliberate: it never confirms one exists).
 
 ### `GET` / `POST /api/employers/me/opportunities/`
 
@@ -85,6 +85,7 @@ Employer-role only, same ownership scoping (`404` for another employer's `<id>`)
 
 - `200 OK` with the updated opportunity on a valid transition.
 - `400 Bad Request` with `{"detail": "Cannot publish yet.", "missing_fields": [...]}` if `publish` is attempted while required fields are missing.
+- `403 Forbidden` if `publish`/`reopen` is attempted while the owning employer isn't `verified` (pending/rejected/suspended) — Milestone 3.4; this was a pre-existing gap where `Employer.can_post_opportunities()` was defined but never actually enforced.
 - `409 Conflict` if the transition isn't allowed from the current status (e.g. `archive` from `draft` is fine, but `publish` from `archived` is not).
 - `400 Bad Request` if `action` isn't one of the five above.
 - `403 Forbidden` for a non-employer caller; `401 Unauthorized` if unauthenticated.
@@ -178,7 +179,7 @@ A third, separate authorization path over student profile data — see ARCHITECT
 
 ### `GET /api/talent/`
 
-Employer-role only (`403` otherwise). Returns discoverable candidates only — `StudentProfile.visibility=public` AND `is_discoverable=true` AND an active user account; nothing here is reachable by browsing another way. Paginated (`count`/`next`/`previous`/`results`, plus `skill_match` and `sort` echoed back). Query params:
+Employer-role only (`403` otherwise); also `403` if the caller's employer is currently `suspended` (Milestone 3.4 — "block new recruitment-action initiation" for a suspended employer; a merely-pending employer is unaffected). Returns discoverable candidates only — `StudentProfile.visibility=public` AND `is_discoverable=true` AND an active user account; nothing here is reachable by browsing another way. Paginated (`count`/`next`/`previous`/`results`, plus `skill_match` and `sort` echoed back). Query params:
 
 - `q` — deterministic keyword search across headline/about/skill names/education fields/project and experience titles/certification names. Plain `icontains`, no ranking.
 - `skills` — comma-separated skill names.
@@ -192,7 +193,7 @@ Each result is a lightweight candidate card (`TalentCardSerializer`): `username`
 
 ### `POST /api/talent/<username>/save/`
 
-Employer-role only. Idempotent — saving an already-saved candidate is a no-op, not an error. `201 Created` (`{"saved": true}`) the first time, `200 OK` (`{"saved": true}`) if already saved. `400 Bad Request` if the caller has no company profile yet (`SavedCandidate.employer` is a required FK — see ARCHITECTURE.md's live-testing bug note). `404 Not Found` if `<username>` isn't a student.
+Employer-role only; also `403` for a suspended employer, same as discovery above. Idempotent — saving an already-saved candidate is a no-op, not an error. `201 Created` (`{"saved": true}`) the first time, `200 OK` (`{"saved": true}`) if already saved. `400 Bad Request` if the caller has no company profile yet (`SavedCandidate.employer` is a required FK — see ARCHITECTURE.md's live-testing bug note). `404 Not Found` if `<username>` isn't a student.
 
 ### `POST /api/talent/<username>/unsave/`
 
@@ -401,7 +402,7 @@ Paginated, newest first. `?unread=true` filters to unread only; `?type=<notifica
 
 Each item: `{"id", "notification_type", "title", "message", "is_read", "created_at", "url", "actor"}`. `title`/`message` are the plain stored strings, immutable once created — see ARCHITECTURE.md's "Notifications" for why. `url` is always a same-origin, server-generated relative path (or `""`), never anything a client could turn into an open redirect. `actor` is always `null` this phase — reserved on the model but deliberately never resolved to an identity in the API yet (see ARCHITECTURE.md's "Actor privacy"). Internal fields (`event_key`, `target_type`, `target_id`) are never serialized.
 
-Notification types: `application_submitted`, `application_status_changed`, `assessment_available`, `assessment_result_available`, `experience_application_accepted`, `experience_task_reviewed`, `experience_completed`, `experience_cancelled`, `employer_evaluation_submitted`, `evidence_independently_verified`, `evidence_verification_revoked` (student-facing); `new_application`, `application_withdrawn`, `assessment_completed`, `experience_task_submitted` (employer-facing).
+Notification types: `application_submitted`, `application_status_changed`, `assessment_available`, `assessment_result_available`, `experience_application_accepted`, `experience_task_reviewed`, `experience_completed`, `experience_cancelled`, `employer_evaluation_submitted`, `evidence_independently_verified`, `evidence_verification_revoked` (student-facing); `new_application`, `application_withdrawn`, `assessment_completed`, `experience_task_submitted`, `employer_account_suspended`, `employer_account_reactivated`, `opportunity_disabled`, `opportunity_restored` (employer-facing, the last four added Milestone 3.4 — see "Admin Operations" below).
 
 ### `GET /api/notifications/unread-count/`
 
@@ -415,6 +416,37 @@ Marks one of the caller's own notifications read (idempotent — marking an alre
 
 Marks every one of the caller's own unread notifications read in a single bulk database update (never a per-row loop — verified at 1,000+ unread rows for one user). Response: `{"marked_read": <count>}`. Never touches another user's notifications, even if they share the same request.
 
+## Admin Operations (`/api/admin/...`, Milestone 3.4)
+
+Admin-role only throughout (`IsAdminRole` — `401 Unauthorized` anonymous, `403 Forbidden` authenticated non-admin). Reuses the same `/api/admin/employers/...` endpoints documented above (now with the `reason` parameter) and Milestone 3.1's `/api/admin/verifications/...` unchanged — this section covers only what's new.
+
+### `GET /api/admin/dashboard/`
+
+Bounded aggregate counts only — every number is a single `.aggregate()`/`.count()` query, never a per-row Python loop, and the response shape stays the same size regardless of how many users/opportunities/applications exist. Returns `{"health": {...}, "needs_attention": {...}}`:
+
+- `health`: one object per domain (`users`, `employers`, `opportunities`, `applications`, `experience_participations`, `evidence_verifications`, `notifications`), each a dict of named counts (e.g. `users.total`/`users.students`/`users.suspended`/`users.new_last_7d`), plus `generated_at`.
+- `needs_attention`: a small fixed set of "who needs staff attention right now" counts (`employers_pending_verification`, `employers_suspended`, `opportunities_disabled`, `users_suspended`).
+
+### `GET /api/admin/users/`
+
+Paginated (25/page, capped at 100 via `?page_size=`). Optional `?role=student|employer|admin`, `?active=true|false`, `?q=<username-or-email-substring>` filters. Each row: `{"id", "username", "email", "role", "is_active", "date_joined"}` — never `password` or any other sensitive `AbstractUser` field.
+
+### `POST /api/admin/users/<id>/<action>/`
+
+`action` is `suspend` or `reactivate`. `suspend` requires a non-empty `reason` (`400` without one) and is refused (`400`) against the caller's own account or any account with `role=admin` — both are lockout-safety guards, not part of the underlying `is_active` mechanism itself. `409 Conflict` suspending an already-suspended account or reactivating one that isn't suspended. On success, returns the updated user row. Suspension takes effect on the account's *next* request (both token and session auth reject an inactive user automatically — see ARCHITECTURE.md's "Admin Operations") — an already-open session/held token stops working immediately, not just on next login.
+
+### `GET /api/admin/opportunities/`
+
+Paginated (25/page). Optional `?disabled=true|false`, `?status=<status>`, `?q=<title-or-employer-substring>` filters. Each row includes `application_count` (an annotated aggregate, not a per-row query) and `employer_name`/`disabled_by_username` — never application/applicant details or any student personal information.
+
+### `POST /api/admin/opportunities/<id>/<action>/`
+
+`action` is `disable` or `restore`. `disable` requires a non-empty `reason` (`400` without one), stored only in the resulting `AuditLog` entry — never on the opportunity itself. `409 Conflict` disabling an already-disabled opportunity or restoring one that isn't disabled. A disabled opportunity is immediately excluded from every public discovery surface (list, search, detail, apply — web and API alike) while every historical application/assessment/experience record on it remains fully intact and readable by its own employer; `status` (draft/published/paused/closed/archived) is untouched by either action.
+
+### `GET /api/admin/audit/`
+
+Paginated (25/page). Optional `?action=<action>`, `?actor=<user id>`, `?target_type=<type>` filters. Each row: `{"id", "actor_username", "action", "target_type", "target_id", "metadata", "created_at"}`. Append-only — `PATCH`/`DELETE`/`PUT` against this endpoint return `405 Method Not Allowed`; there is no write path here at all. Never reachable by any non-admin role.
+
 ## Not Yet Implemented
 
-Intelligent Matching (renumbered to Phase 3.4), evaluation amendment/versioning, structured training programs/modules, AI/ML-assisted grading/matching/verification/notification-generation, candidate ranking, match percentage/fit score, "talent score"/"trust score"/leaderboards, a global "verified student" flag, real external credential-issuer integrations (`issuer_confirmation`/`external_source` verification methods are defined but rejected — see "Evidence Verification" above), timed or multi-attempt assessments, file-upload task submissions, messaging/chat, email/push notification delivery (in-app only exists — see "Notifications" above), and the broader admin/analytics endpoints described in the Phase 2 roadmap do not exist yet — do not write client code against them until they appear here.
+Intelligent Matching, evaluation amendment/versioning, structured training programs/modules, AI/ML-assisted grading/matching/verification/notification-generation, candidate ranking, match percentage/fit score, "talent score"/"trust score"/leaderboards, a global "verified student" flag, real external credential-issuer integrations (`issuer_confirmation`/`external_source` verification methods are defined but rejected — see "Evidence Verification" above), timed or multi-attempt assessments, file-upload task submissions, messaging/chat, email/push notification delivery (in-app only exists — see "Notifications" above), a `ModerationReport`/abuse-reporting mechanism (deliberately deferred this milestone — see ARCHITECTURE.md's "Admin Operations"), and any AI moderation/fraud detection/automated account or opportunity bans do not exist yet — do not write client code against them until they appear here.

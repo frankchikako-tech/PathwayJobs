@@ -1,6 +1,7 @@
 from django.utils import timezone
 
 from core.models import AuditLog
+from notifications.services import notify_opportunity_disabled, notify_opportunity_restored
 
 from .models import Opportunity
 
@@ -37,16 +38,30 @@ class NotPublishableError(Exception):
         super().__init__("Opportunity is missing required fields for publishing.")
 
 
+class EmployerNotEligibleError(Exception):
+    """Raised when publishing would require an employer that
+    Employer.can_post_opportunities() rejects (not verified, or
+    suspended) — that method existed since Phase 2.1 but was never
+    actually enforced at this, its intended call site, until Phase 3.4."""
+
+    pass
+
+
 def transition_opportunity_status(opportunity: Opportunity, new_status: str, actor) -> Opportunity:
     current = opportunity.status
     allowed = ALLOWED_TRANSITIONS.get(current, set())
     if new_status not in allowed:
         raise InvalidTransitionError(f"Cannot move opportunity from '{current}' to '{new_status}'.")
 
-    if new_status == Status.PUBLISHED and current == Status.DRAFT:
-        missing = opportunity.missing_fields_for_publish()
-        if missing:
-            raise NotPublishableError(missing)
+    if new_status == Status.PUBLISHED:
+        if not opportunity.employer.can_post_opportunities():
+            raise EmployerNotEligibleError(
+                "Your company must be verified (and not suspended) before publishing opportunities."
+            )
+        if current == Status.DRAFT:
+            missing = opportunity.missing_fields_for_publish()
+            if missing:
+                raise NotPublishableError(missing)
 
     opportunity.status = new_status
     update_fields = ["status", "updated_at"]
@@ -67,4 +82,60 @@ def transition_opportunity_status(opportunity: Opportunity, new_status: str, act
         target_id=str(opportunity.pk),
         metadata={"from": current, "to": new_status},
     )
+    return opportunity
+
+
+class AlreadyDisabledError(Exception):
+    pass
+
+
+class NotDisabledError(Exception):
+    pass
+
+
+def disable_opportunity(opportunity: Opportunity, actor, reason: str) -> Opportunity:
+    """Staff-only moderation action, orthogonal to `status` above (see the
+    field's docstring in models.py). Excludes the opportunity from public
+    discovery immediately (queries.published_queryset filters on this
+    field) while leaving `status` and every historical application/
+    assessment/experience record untouched."""
+    reason = (reason or "").strip()
+    if not reason:
+        raise ValueError("A reason is required to disable an opportunity.")
+    if opportunity.is_disabled_by_staff:
+        raise AlreadyDisabledError("This opportunity is already disabled.")
+
+    opportunity.is_disabled_by_staff = True
+    opportunity.disabled_at = timezone.now()
+    opportunity.disabled_by = actor
+    opportunity.save(update_fields=["is_disabled_by_staff", "disabled_at", "disabled_by"])
+
+    AuditLog.objects.create(
+        actor=actor,
+        action="opportunity.disabled",
+        target_type="Opportunity",
+        target_id=str(opportunity.pk),
+        metadata={"reason": reason},
+    )
+    notify_opportunity_disabled(opportunity)
+    return opportunity
+
+
+def restore_opportunity(opportunity: Opportunity, actor) -> Opportunity:
+    if not opportunity.is_disabled_by_staff:
+        raise NotDisabledError("This opportunity is not currently disabled.")
+
+    opportunity.is_disabled_by_staff = False
+    opportunity.disabled_at = None
+    opportunity.disabled_by = None
+    opportunity.save(update_fields=["is_disabled_by_staff", "disabled_at", "disabled_by"])
+
+    AuditLog.objects.create(
+        actor=actor,
+        action="opportunity.restored",
+        target_type="Opportunity",
+        target_id=str(opportunity.pk),
+        metadata={},
+    )
+    notify_opportunity_restored(opportunity)
     return opportunity

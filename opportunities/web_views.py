@@ -23,6 +23,7 @@ from .queries import filter_opportunities, order_opportunities, published_querys
 from .services import (
     ACTION_TARGET_STATUS,
     ALLOWED_TRANSITIONS,
+    EmployerNotEligibleError,
     InvalidTransitionError,
     NotPublishableError,
     transition_opportunity_status,
@@ -160,6 +161,8 @@ class OpportunityActionView(EmployerRoleRequiredMixin, View):
             )
         except NotPublishableError as exc:
             messages.error(request, "Cannot publish yet: " + " ".join(exc.missing_fields))
+        except EmployerNotEligibleError as exc:
+            messages.error(request, str(exc))
         except InvalidTransitionError as exc:
             messages.error(request, str(exc))
         return redirect("opportunity-list")
@@ -203,11 +206,7 @@ class PublicOpportunityListView(View):
 
 class PublicOpportunityDetailView(View):
     def get(self, request, pk):
-        opportunity = get_object_or_404(
-            Opportunity.objects.select_related("employer"),
-            pk=pk,
-            status=Opportunity.Status.PUBLISHED,
-        )
+        opportunity = get_object_or_404(published_queryset(), pk=pk)
         existing_application = None
         if request.user.is_authenticated and request.user.role == "student":
             existing_application = Application.objects.filter(

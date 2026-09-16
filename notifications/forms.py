@@ -11,10 +11,12 @@ class NotificationPreferenceForm(forms.ModelForm):
             "assessments_enabled",
             "experiences_enabled",
             "evaluations_evidence_enabled",
+            "account_enabled",
         ]
         widgets = {
             "applications_enabled": forms.CheckboxInput(),
             "assessments_enabled": forms.CheckboxInput(),
             "experiences_enabled": forms.CheckboxInput(),
             "evaluations_evidence_enabled": forms.CheckboxInput(),
+            "account_enabled": forms.CheckboxInput(),
         }

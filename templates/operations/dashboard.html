@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Staff Operations — PathwayJobs{% endblock %}
+{% block content %}
+
+<h1>Platform Operations</h1>
+<p style="color:#777;">Generated {{ health.generated_at|date:"M j, Y g:i A" }}.</p>
+
+<section class="card" aria-labelledby="attention-heading">
+    <h2 id="attention-heading" class="section-title">Needs attention</h2>
+    <div class="stat-grid">
+        <div class="stat-tile">
+            <span class="stat-value">{{ needs_attention.employers_pending_verification }}</span>
+            <span class="stat-label"><a href="{% url 'staff-employers' %}?status=pending">Pending employer verification</a></span>
+        </div>
+        <div class="stat-tile">
+            <span class="stat-value">{{ needs_attention.employers_suspended }}</span>
+            <span class="stat-label"><a href="{% url 'staff-employers' %}?status=suspended">Suspended employers</a></span>
+        </div>
+        <div class="stat-tile">
+            <span class="stat-value">{{ needs_attention.opportunities_disabled }}</span>
+            <span class="stat-label"><a href="{% url 'staff-opportunities' %}?disabled=true">Disabled opportunities</a></span>
+        </div>
+        <div class="stat-tile">
+            <span class="stat-value">{{ needs_attention.users_suspended }}</span>
+            <span class="stat-label"><a href="{% url 'staff-users' %}?active=false">Suspended users</a></span>
+        </div>
+    </div>
+</section>
+
+<section class="card" aria-labelledby="users-heading">
+    <h2 id="users-heading" class="section-title">Users</h2>
+    <div class="stat-grid">
+        <div class="stat-tile"><span class="stat-value">{{ health.users.total }}</span><span class="stat-label">Total</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ health.users.students }}</span><span class="stat-label">Students</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ health.users.employers }}</span><span class="stat-label">Employers</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ health.users.admins }}</span><span class="stat-label">Staff</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ health.users.suspended }}</span><span class="stat-label">Suspended</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ health.users.new_last_7d }}</span><span class="stat-label">New (7d)</span></div>
+    </div>
+</section>
+
+<section class="card" aria-labelledby="employers-heading">
+    <h2 id="employers-heading" class="section-title">Employers</h2>
+    <div class="stat-grid">
+        <div class="stat-tile"><span class="stat-value">{{ health.employers.total }}</span><span class="stat-label">Total</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ health.employers.pending }}</span><span class="stat-label">Pending</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ health.employers.verified }}</span><span class="stat-label">Verified</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ health.employers.rejected }}</span><span class="stat-label">Rejected</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ health.employers.suspended }}</span><span class="stat-label">Suspended</span></div>
+    </div>
+</section>
+
+<section class="card" aria-labelledby="opportunities-heading">
+    <h2 id="opportunities-heading" class="section-title">Opportunities</h2>
+    <div class="stat-grid">
+        <div class="stat-tile"><span class="stat-value">{{ health.opportunities.total }}</span><span class="stat-label">Total</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ health.opportunities.published }}</span><span class="stat-label">Published</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ health.opportunities.disabled_by_staff }}</span><span class="stat-label">Disabled by staff</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ health.opportunities.new_last_30d }}</span><span class="stat-label">New (30d)</span></div>
+    </div>
+</section>
+
+<section class="card" aria-labelledby="activity-heading">
+    <h2 id="activity-heading" class="section-title">Activity</h2>
+    <div class="stat-grid">
+        <div class="stat-tile"><span class="stat-value">{{ health.applications.total }}</span><span class="stat-label">Applications</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ health.applications.new_last_7d }}</span><span class="stat-label">Applications (7d)</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ health.experience_participations.in_progress }}</span><span class="stat-label">Experiences in progress</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ health.experience_participations.completed }}</span><span class="stat-label">Experiences completed</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ health.evidence_verifications.active }}</span><span class="stat-label">Active verifications</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ health.evidence_verifications.revoked }}</span><span class="stat-label">Revoked verifications</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ health.notifications.total }}</span><span class="stat-label">Notifications sent</span></div>
+        <div class="stat-tile"><span class="stat-value">{{ health.notifications.new_last_24h }}</span><span class="stat-label">Notifications (24h)</span></div>
+    </div>
+</section>
+
+<section class="card" aria-labelledby="recent-audit-heading">
+    <h2 id="recent-audit-heading" class="section-title">Recent staff actions</h2>
+    {% if recent_audit %}
+        <table class="data-table">
+            <thead>
+                <tr><th scope="col">Date</th><th scope="col">Actor</th><th scope="col">Action</th><th scope="col">Target</th></tr>
+            </thead>
+            <tbody>
+                {% for entry in recent_audit %}
+                    <tr>
+                        <td>{{ entry.created_at|date:"M j, Y g:i A" }}</td>
+                        <td>{{ entry.actor.username|default:"—" }}</td>
+                        <td>{{ entry.action }}</td>
+                        <td>{{ entry.target_type }} #{{ entry.target_id }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <p style="margin-top:0.75rem;"><a class="btn" href="{% url 'staff-audit-log' %}">View full audit log</a></p>
+    {% else %}
+        <div class="empty-state"><p>No staff actions recorded yet.</p></div>
+    {% endif %}
+</section>
+
+{% endblock %}

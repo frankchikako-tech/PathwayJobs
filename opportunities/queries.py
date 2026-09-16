@@ -11,9 +11,13 @@ from .models import Opportunity
 
 
 def published_queryset():
-    return Opportunity.objects.filter(status=Opportunity.Status.PUBLISHED).select_related(
-        "employer"
-    )
+    """The single source of public discovery — web and API, list and
+    detail, all route through this. Staff-disabled opportunities are
+    excluded here (not just hidden in a template) so there is no forgotten
+    API or web path that can still surface one."""
+    return Opportunity.objects.filter(
+        status=Opportunity.Status.PUBLISHED, is_disabled_by_staff=False
+    ).select_related("employer")
 
 
 def filter_opportunities(queryset, params):

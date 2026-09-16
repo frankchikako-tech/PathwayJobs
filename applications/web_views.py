@@ -86,7 +86,9 @@ class ApplyView(StudentRoleRequiredMixin, View):
     in applications/services.py regardless of what the template showed."""
 
     def _get_opportunity(self, pk):
-        return get_object_or_404(Opportunity, pk=pk, status=Opportunity.Status.PUBLISHED)
+        return get_object_or_404(
+            Opportunity, pk=pk, status=Opportunity.Status.PUBLISHED, is_disabled_by_staff=False
+        )
 
     def get(self, request, pk):
         opportunity = self._get_opportunity(pk)

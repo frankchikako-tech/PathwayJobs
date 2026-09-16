@@ -1,5 +1,6 @@
 from datetime import date
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 
@@ -180,6 +181,24 @@ class Opportunity(models.Model):
     published_at = models.DateTimeField(null=True, blank=True)
     closed_at = models.DateTimeField(null=True, blank=True)
 
+    # Orthogonal staff-moderation gate (Phase 3.4), deliberately separate
+    # from `status` above: `status` is the employer's own lifecycle
+    # (draft/published/paused/closed/archived) and staff moderation must
+    # never repurpose one of those values, or a restored opportunity could
+    # come back in the wrong lifecycle state. Same pattern as
+    # StudentProfile.visibility vs is_discoverable (Phase 2.6). The
+    # moderation reason itself lives only in AuditLog.metadata, never
+    # duplicated here.
+    is_disabled_by_staff = models.BooleanField(default=False)
+    disabled_at = models.DateTimeField(null=True, blank=True)
+    disabled_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+
     class Meta:
         ordering = ["-created_at"]
         indexes = [
@@ -188,6 +207,7 @@ class Opportunity(models.Model):
             models.Index(fields=["work_mode"]),
             models.Index(fields=["published_at"]),
             models.Index(fields=["application_deadline"]),
+            models.Index(fields=["is_disabled_by_staff"]),
         ]
         verbose_name_plural = "opportunities"
 

@@ -64,6 +64,10 @@ class Employer(models.Model):
     def is_verified(self):
         return self.verification_status == self.VerificationStatus.VERIFIED
 
+    @property
+    def is_suspended(self):
+        return self.verification_status == self.VerificationStatus.SUSPENDED
+
     def can_post_opportunities(self):
         """Only verified employers may post. Enforced again at the
         opportunities-app layer once that app exists — this method is the

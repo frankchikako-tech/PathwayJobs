@@ -63,7 +63,7 @@ def eligibility_reasons(opportunity, student):
     product decision, the number of openings is not an application-slot
     limit (see ARCHITECTURE.md)."""
     reasons = []
-    if opportunity.status != opportunity.Status.PUBLISHED:
+    if opportunity.status != opportunity.Status.PUBLISHED or opportunity.is_disabled_by_staff:
         reasons.append("This opportunity is not open for applications.")
     elif opportunity.is_expired:
         reasons.append("The application deadline has passed.")

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Staff — Opportunities — PathwayJobs{% endblock %}
+{% block content %}
+
+<h1>Opportunities</h1>
+<p><a href="{% url 'staff-dashboard' %}">&larr; Operations overview</a></p>
+
+<form method="get" class="card filter-bar" role="search" aria-label="Filter opportunities">
+    <input type="text" name="q" value="{{ q }}" placeholder="Search title or employer">
+    <select name="status">
+        <option value="">All statuses</option>
+        {% for value, label in statuses %}
+            <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+    </select>
+    <select name="disabled">
+        <option value="">All</option>
+        <option value="true" {% if disabled == "true" %}selected{% endif %}>Disabled by staff</option>
+        <option value="false" {% if disabled == "false" %}selected{% endif %}>Not disabled</option>
+    </select>
+    <button class="btn" type="submit">Filter</button>
+</form>
+
+{% if page_obj.object_list %}
+<div class="card" style="overflow-x:auto;">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th scope="col">Title</th>
+                <th scope="col">Employer</th>
+                <th scope="col">Status</th>
+                <th scope="col">Applications</th>
+                <th scope="col">Moderation</th>
+                <th scope="col">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for opportunity in page_obj %}
+            <tr>
+                <td>{{ opportunity.title }}</td>
+                <td>{{ opportunity.employer.name }}</td>
+                <td><span class="status-badge status-{{ opportunity.status }}">{{ opportunity.get_status_display }}</span></td>
+                <td>{{ opportunity.application_count }}</td>
+                <td>
+                    {% if opportunity.is_disabled_by_staff %}
+                        <span class="status-badge status-suspended">Disabled</span>
+                    {% else %}
+                        <span class="status-badge status-verified">Active</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if opportunity.is_disabled_by_staff %}
+                        <form method="post" action="{% url 'staff-opportunity-action' opportunity.pk 'restore' %}" class="inline-form">
+                            {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <button class="btn" type="submit">Restore</button>
+                        </form>
+                    {% else %}
+                        <form method="post" action="{% url 'staff-opportunity-action' opportunity.pk 'disable' %}" class="inline-form">
+                            {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <input type="text" name="reason" placeholder="Reason (required)" required>
+                            <button class="btn btn-danger" type="submit" onclick="return confirm('Disable {{ opportunity.title }}?');">Disable</button>
+                        </form>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<nav class="pagination" aria-label="Pagination">
+    {% if page_obj.has_previous %}
+        <a class="btn" href="?q={{ q }}&status={{ status }}&disabled={{ disabled }}&page={{ page_obj.previous_page_number }}">Previous</a>
+    {% endif %}
+    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+        <a class="btn" href="?q={{ q }}&status={{ status }}&disabled={{ disabled }}&page={{ page_obj.next_page_number }}">Next</a>
+    {% endif %}
+</nav>
+{% else %}
+<div class="card empty-state">
+    <p>No opportunities match these filters.</p>
+</div>
+{% endif %}
+{% endblock %}

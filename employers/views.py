@@ -81,10 +81,13 @@ class EmployerVerificationActionView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         employer = get_object_or_404(Employer, pk=pk)
+        reason = (request.data.get("reason") or "").strip()
         try:
             transition_employer_status(
-                employer, self.ACTION_TARGET_STATUS[action], actor=request.user
+                employer, self.ACTION_TARGET_STATUS[action], actor=request.user, reason=reason
             )
         except InvalidTransitionError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_409_CONFLICT)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         return Response(EmployerSerializer(employer).data)

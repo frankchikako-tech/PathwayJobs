@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Staff — Employers — PathwayJobs{% endblock %}
+{% block content %}
+
+<h1>Employers</h1>
+<p><a href="{% url 'staff-dashboard' %}">&larr; Operations overview</a></p>
+
+<form method="get" class="card filter-bar" role="search" aria-label="Filter employers">
+    <input type="text" name="q" value="{{ q }}" placeholder="Search name or owner email">
+    <select name="status">
+        <option value="">All statuses</option>
+        {% for value, label in statuses %}
+            <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+    </select>
+    <button class="btn" type="submit">Filter</button>
+</form>
+
+{% if page_obj.object_list %}
+<div class="card" style="overflow-x:auto;">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th scope="col">Company</th>
+                <th scope="col">Owner</th>
+                <th scope="col">Status</th>
+                <th scope="col">Created</th>
+                <th scope="col">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for employer in page_obj %}
+            <tr>
+                <td>{{ employer.name }}</td>
+                <td>{{ employer.owner.email }}</td>
+                <td><span class="status-badge status-{{ employer.verification_status }}">{{ employer.get_verification_status_display }}</span></td>
+                <td>{{ employer.created_at|date:"M j, Y" }}</td>
+                <td>
+                    {% if employer.verification_status == "pending" %}
+                        <form method="post" action="{% url 'staff-employer-action' employer.pk 'verify' %}" class="inline-form">
+                            {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <button class="btn" type="submit">Verify</button>
+                        </form>
+                        <form method="post" action="{% url 'staff-employer-action' employer.pk 'reject' %}" class="inline-form">
+                            {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <button class="btn btn-danger" type="submit">Reject</button>
+                        </form>
+                    {% elif employer.verification_status == "verified" %}
+                        <form method="post" action="{% url 'staff-employer-action' employer.pk 'suspend' %}" class="inline-form">
+                            {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <input type="text" name="reason" placeholder="Reason (required)" required>
+                            <button class="btn btn-danger" type="submit" onclick="return confirm('Suspend {{ employer.name }}?');">Suspend</button>
+                        </form>
+                    {% elif employer.verification_status == "suspended" %}
+                        <form method="post" action="{% url 'staff-employer-action' employer.pk 'restore' %}" class="inline-form">
+                            {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <button class="btn" type="submit">Restore</button>
+                        </form>
+                    {% else %}
+                        <span style="color:#777;">—</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<nav class="pagination" aria-label="Pagination">
+    {% if page_obj.has_previous %}
+        <a class="btn" href="?q={{ q }}&status={{ status }}&page={{ page_obj.previous_page_number }}">Previous</a>
+    {% endif %}
+    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+        <a class="btn" href="?q={{ q }}&status={{ status }}&page={{ page_obj.next_page_number }}">Next</a>
+    {% endif %}
+</nav>
+{% else %}
+<div class="card empty-state">
+    <p>No employers match these filters.</p>
+</div>
+{% endif %}
+{% endblock %}

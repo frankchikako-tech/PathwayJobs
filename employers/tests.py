@@ -190,7 +190,8 @@ class TestSuspendedEmployerBehavior:
         admin_client.post(reverse("employer-admin-action", args=[employer_id, "verify"]))
 
         response = admin_client.post(
-            reverse("employer-admin-action", args=[employer_id, "suspend"])
+            reverse("employer-admin-action", args=[employer_id, "suspend"]),
+            {"reason": "Repeated policy violations reported by students."},
         )
         assert response.status_code == status.HTTP_200_OK
         employer = Employer.objects.get(pk=employer_id)

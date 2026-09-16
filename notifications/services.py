@@ -307,3 +307,69 @@ def notify_evidence_verification_revoked(student, verification):
         target_type="EvidenceVerification",
         target_id=str(verification.pk),
     )
+
+
+# --- Operations / moderation (Phase 3.4) ---
+#
+# Sent only to the directly affected employer — never to students, never
+# to other employers. Titles/messages are deliberately generic: the
+# internal staff moderation reason (stored in core.AuditLog.metadata)
+# never appears here. Event keys dedupe on reaching the same state, same
+# convention as notify_application_status_changed above — a second,
+# later suspend-then-restore cycle gets its own notification because the
+# key changes with the state, not the occurrence count.
+
+
+def notify_employer_suspended(employer):
+    return create_notification(
+        recipient=employer.owner,
+        notification_type=NotificationType.EMPLOYER_ACCOUNT_SUSPENDED,
+        title="Company account suspended",
+        message="Your company's PathwayJobs account has been suspended by staff.",
+        event_key=f"employer:{employer.pk}:suspended",
+        url=reverse("company-profile-edit"),
+        target_type="Employer",
+        target_id=str(employer.pk),
+    )
+
+
+def notify_employer_reactivated(employer):
+    return create_notification(
+        recipient=employer.owner,
+        notification_type=NotificationType.EMPLOYER_ACCOUNT_REACTIVATED,
+        title="Company account reactivated",
+        message="Your company's PathwayJobs account has been reactivated.",
+        event_key=f"employer:{employer.pk}:reactivated",
+        url=reverse("company-profile-edit"),
+        target_type="Employer",
+        target_id=str(employer.pk),
+    )
+
+
+def notify_opportunity_disabled(opportunity):
+    return create_notification(
+        recipient=opportunity.employer.owner,
+        notification_type=NotificationType.OPPORTUNITY_DISABLED,
+        title="Opportunity disabled by staff",
+        message=(
+            f"'{opportunity.title}' has been disabled by PathwayJobs staff and is no longer "
+            "publicly visible."
+        ),
+        event_key=f"opportunity:{opportunity.pk}:disabled",
+        url=reverse("opportunity-list"),
+        target_type="Opportunity",
+        target_id=str(opportunity.pk),
+    )
+
+
+def notify_opportunity_restored(opportunity):
+    return create_notification(
+        recipient=opportunity.employer.owner,
+        notification_type=NotificationType.OPPORTUNITY_RESTORED,
+        title="Opportunity restored",
+        message=f"'{opportunity.title}' has been restored and is publicly visible again.",
+        event_key=f"opportunity:{opportunity.pk}:restored",
+        url=reverse("opportunity-list"),
+        target_type="Opportunity",
+        target_id=str(opportunity.pk),
+    )

@@ -377,6 +377,11 @@ textarea:focus {
     opacity: 0.9;
 }
 
+.btn-danger {
+    background: var(--color-danger);
+    border-color: var(--color-danger);
+}
+
 .btn[disabled],
 .btn-disabled {
     background: var(--color-bg-subtle);

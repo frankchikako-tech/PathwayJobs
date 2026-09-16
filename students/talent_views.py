@@ -17,6 +17,9 @@ def _require_employer(request):
     return getattr(request.user, "employer_profile", None)
 
 
+SUSPENDED_DETAIL = "Your company's account is suspended. Contact PathwayJobs staff for details."
+
+
 class TalentDiscoveryAPIView(APIView):
     """GET /api/talent/ — employer-role only. Query params: q, skills
     (comma-separated names), skill_match (any|default / all), work_mode,
@@ -32,6 +35,9 @@ class TalentDiscoveryAPIView(APIView):
     permission_classes = [IsEmployerRole]
 
     def get(self, request):
+        employer = _require_employer(request)
+        if employer is not None and employer.is_suspended:
+            return Response({"detail": SUSPENDED_DETAIL}, status=status.HTTP_403_FORBIDDEN)
         profiles, skill_match, sort = filter_and_sort_talent(request.query_params)
 
         paginator = PageNumberPagination()
@@ -51,6 +57,8 @@ class SaveCandidateAPIView(APIView):
         employer = _require_employer(request)
         if employer is None:
             raise ValidationError("Create a company profile before saving candidates.")
+        if employer.is_suspended:
+            return Response({"detail": SUSPENDED_DETAIL}, status=status.HTTP_403_FORBIDDEN)
         student = get_object_or_404(User, username=username, role=User.Role.STUDENT)
         _, created = SavedCandidate.objects.get_or_create(employer=employer, student=student)
         return Response(

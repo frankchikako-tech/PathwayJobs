@@ -39,6 +39,13 @@ class Notification(models.Model):
         APPLICATION_WITHDRAWN = "application_withdrawn", "Application withdrawn"
         ASSESSMENT_COMPLETED = "assessment_completed", "Assessment completed"
         EXPERIENCE_TASK_SUBMITTED = "experience_task_submitted", "Task submitted"
+        # Account & moderation (Phase 3.4) — sent to the affected employer
+        # only, never exposing internal staff moderation notes; see
+        # operations/services.py for where these are triggered.
+        EMPLOYER_ACCOUNT_SUSPENDED = "employer_account_suspended", "Company account suspended"
+        EMPLOYER_ACCOUNT_REACTIVATED = "employer_account_reactivated", "Company account reactivated"
+        OPPORTUNITY_DISABLED = "opportunity_disabled", "Opportunity disabled by staff"
+        OPPORTUNITY_RESTORED = "opportunity_restored", "Opportunity restored"
 
     # Notification "categories" — coarser than NotificationType, used only
     # by NotificationPreference (below) to keep the opt-out surface small
@@ -49,6 +56,7 @@ class Notification(models.Model):
         ASSESSMENTS = "assessments", "Assessments"
         EXPERIENCES = "experiences", "Experiences"
         EVALUATIONS_EVIDENCE = "evaluations_evidence", "Evaluations & evidence"
+        ACCOUNT = "account", "Account & moderation"
 
     CATEGORY_FOR_TYPE = {
         NotificationType.APPLICATION_SUBMITTED: Category.APPLICATIONS,
@@ -66,6 +74,10 @@ class Notification(models.Model):
         NotificationType.EMPLOYER_EVALUATION_SUBMITTED: Category.EVALUATIONS_EVIDENCE,
         NotificationType.EVIDENCE_INDEPENDENTLY_VERIFIED: Category.EVALUATIONS_EVIDENCE,
         NotificationType.EVIDENCE_VERIFICATION_REVOKED: Category.EVALUATIONS_EVIDENCE,
+        NotificationType.EMPLOYER_ACCOUNT_SUSPENDED: Category.ACCOUNT,
+        NotificationType.EMPLOYER_ACCOUNT_REACTIVATED: Category.ACCOUNT,
+        NotificationType.OPPORTUNITY_DISABLED: Category.ACCOUNT,
+        NotificationType.OPPORTUNITY_RESTORED: Category.ACCOUNT,
     }
 
     recipient = models.ForeignKey(
@@ -168,12 +180,14 @@ class NotificationPreference(models.Model):
     assessments_enabled = models.BooleanField(default=True)
     experiences_enabled = models.BooleanField(default=True)
     evaluations_evidence_enabled = models.BooleanField(default=True)
+    account_enabled = models.BooleanField(default=True)
 
     CATEGORY_FIELD = {
         Notification.Category.APPLICATIONS: "applications_enabled",
         Notification.Category.ASSESSMENTS: "assessments_enabled",
         Notification.Category.EXPERIENCES: "experiences_enabled",
         Notification.Category.EVALUATIONS_EVIDENCE: "evaluations_evidence_enabled",
+        Notification.Category.ACCOUNT: "account_enabled",
     }
 
     def allows(self, category):

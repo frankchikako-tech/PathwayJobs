@@ -55,7 +55,9 @@ class TestDashboardAccess:
         employer = Employer.objects.create(owner=employer_user, name="Acme Corp")
         admin = AdminFactory()
         transition_employer_status(employer, Employer.VerificationStatus.VERIFIED, actor=admin)
-        transition_employer_status(employer, Employer.VerificationStatus.SUSPENDED, actor=admin)
+        transition_employer_status(
+            employer, Employer.VerificationStatus.SUSPENDED, actor=admin, reason="Policy violation."
+        )
 
         client.force_login(employer_user)
         response = client.get(reverse("dashboard"))

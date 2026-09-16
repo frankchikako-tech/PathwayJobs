@@ -33,6 +33,12 @@ class TalentDiscoveryView(EmployerRoleRequiredMixin, View):
 
     def get(self, request):
         employer = _require_employer(request)
+        if employer is not None and employer.is_suspended:
+            messages.error(
+                request,
+                "Your company's account is suspended. Contact PathwayJobs staff for details.",
+            )
+            return redirect("dashboard")
         profiles, skill_match, sort = filter_and_sort_talent(request.GET)
 
         paginator = Paginator(profiles, RESULTS_PAGE_SIZE)
@@ -74,6 +80,12 @@ class SaveCandidateView(EmployerRoleRequiredMixin, View):
         if employer is None:
             messages.error(request, "Complete your company profile before saving candidates.")
             return redirect("company-profile-edit")
+        if employer.is_suspended:
+            messages.error(
+                request,
+                "Your company's account is suspended. Contact PathwayJobs staff for details.",
+            )
+            return redirect("talent-discover")
         student = get_object_or_404(User, username=username, role=User.Role.STUDENT)
         SavedCandidate.objects.get_or_create(employer=employer, student=student)
         messages.success(request, f"Saved {student.username}.")

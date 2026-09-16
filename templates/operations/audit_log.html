@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Staff — Audit Log — PathwayJobs{% endblock %}
+{% block content %}
+
+<h1>Audit Log</h1>
+<p><a href="{% url 'staff-dashboard' %}">&larr; Operations overview</a></p>
+<p style="color:#777;">Every staff-initiated action, append-only. Nothing here can be edited or deleted.</p>
+
+<form method="get" class="card filter-bar" role="search" aria-label="Filter audit log">
+    <input type="text" name="action" value="{{ action }}" placeholder="Action, e.g. employer.suspended">
+    <input type="text" name="target_type" value="{{ target_type }}" placeholder="Target type, e.g. Opportunity">
+    <button class="btn" type="submit">Filter</button>
+</form>
+
+{% if page_obj.object_list %}
+<div class="card" style="overflow-x:auto;">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th scope="col">Date</th>
+                <th scope="col">Actor</th>
+                <th scope="col">Action</th>
+                <th scope="col">Target</th>
+                <th scope="col">Details</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for entry in page_obj %}
+            <tr>
+                <td>{{ entry.created_at|date:"M j, Y g:i A" }}</td>
+                <td>{{ entry.actor.username|default:"—" }}</td>
+                <td>{{ entry.action }}</td>
+                <td>{{ entry.target_type }} #{{ entry.target_id }}</td>
+                <td>
+                    {% for key, value in entry.metadata.items %}
+                        <div><strong>{{ key }}:</strong> {{ value }}</div>
+                    {% endfor %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<nav class="pagination" aria-label="Pagination">
+    {% if page_obj.has_previous %}
+        <a class="btn" href="?action={{ action }}&target_type={{ target_type }}&page={{ page_obj.previous_page_number }}">Previous</a>
+    {% endif %}
+    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+        <a class="btn" href="?action={{ action }}&target_type={{ target_type }}&page={{ page_obj.next_page_number }}">Next</a>
+    {% endif %}
+</nav>
+{% else %}
+<div class="card empty-state">
+    <p>No audit entries match these filters.</p>
+</div>
+{% endif %}
+{% endblock %}

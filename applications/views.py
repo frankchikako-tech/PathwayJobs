@@ -32,7 +32,9 @@ class ApplyAPIView(APIView):
     permission_classes = [IsStudentRole]
 
     def post(self, request, pk):
-        opportunity = get_object_or_404(Opportunity, pk=pk, status=Opportunity.Status.PUBLISHED)
+        opportunity = get_object_or_404(
+            Opportunity, pk=pk, status=Opportunity.Status.PUBLISHED, is_disabled_by_staff=False
+        )
         serializer = ApplicationCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:

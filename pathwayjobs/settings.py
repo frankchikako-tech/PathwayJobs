@@ -7,6 +7,7 @@ import tempfile
 from pathlib import Path
 
 import environ
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -43,6 +44,7 @@ INSTALLED_APPS = [
     "experiences",
     "verification",
     "notifications",
+    "operations",
 ]
 
 MIDDLEWARE = [
@@ -78,15 +80,51 @@ WSGI_APPLICATION = "pathwayjobs.wsgi.application"
 
 
 # Database
-# Defaults to local SQLite (fast, zero-install, used for dev/test in this
-# environment since no Postgres server is available). Set DATABASE_URL to
-# point at Postgres in staging/production, e.g.:
-#   DATABASE_URL=postgres://user:password@host:5432/pathwayjobs
-# No code changes are required to switch — the ORM usage in this project is
-# deliberately kept database-agnostic (no raw/Postgres-specific SQL).
+# Defaults to local SQLite (fast, zero-install) when DATABASE_URL is unset
+# — but only in DEBUG (local dev/test). Set DATABASE_URL to point at
+# Postgres in staging/production, e.g.:
+#   DATABASE_URL=postgres://user:password@host:5432/pathwayjobs?sslmode=require
+# No ENGINE/code change is required to switch: django-environ parses the
+# "postgres://" scheme into `django.db.backends.postgresql`, which Django
+# 5 drives with whichever of psycopg (v3, this project's driver — see
+# requirements.txt) or psycopg2 is installed, and query-string parameters
+# like `sslmode`/`connect_timeout` are already passed through into
+# DATABASES["default"]["OPTIONS"] by django-environ itself — nothing here
+# needs to parse the URL by hand. The ORM usage in this project is
+# deliberately kept database-agnostic (no raw/Postgres-specific SQL), so
+# no query code changes are required either.
+#
+# Production must never silently run on SQLite: if DEBUG=False and
+# DATABASE_URL is unset, fail loudly at startup rather than quietly
+# falling back to a file database no production deployment should ever
+# use. This is deliberately not caught anywhere — an ImproperlyConfigured
+# at import time is the correct failure mode here, the same "fail clearly
+# instead of silently doing the wrong thing" principle this project
+# already applies to other production-only settings below.
+if not DEBUG and not env("DATABASE_URL", default=""):
+    raise ImproperlyConfigured(
+        "DATABASE_URL must be set when DEBUG=False. Production must never silently "
+        "fall back to SQLite — set DATABASE_URL to a PostgreSQL URL, e.g. "
+        "postgres://user:password@host:5432/pathwayjobs?sslmode=require."
+    )
+
 DATABASES = {
     "default": env.db("DATABASE_URL", default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}"),
 }
+
+# Persistent connections rather than one per request — a standard,
+# infrastructure-free Django setting (no PgBouncer/external pooler
+# involved), deliberately scoped to `not DEBUG` only: this project's
+# SQLite dev/test workflow keeps Django's own default (0, a new
+# connection every request), completely unchanged from before this
+# setting existed. Only a real (Postgres) production deployment gets
+# persistent connections, tunable via env rather than hardcoded.
+if not DEBUG:
+    DATABASES["default"]["CONN_MAX_AGE"] = env.int("CONN_MAX_AGE", default=60)
+    # Pairs with CONN_MAX_AGE > 0: pings a reused persistent connection
+    # before handing it to a request, rather than surfacing a stale-
+    # connection error to the caller.
+    DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
 
 AUTH_USER_MODEL = "accounts.User"
 

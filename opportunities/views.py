@@ -11,6 +11,7 @@ from .queries import filter_opportunities, order_opportunities, published_querys
 from .serializers import OpportunitySerializer, PublicOpportunitySerializer
 from .services import (
     ACTION_TARGET_STATUS,
+    EmployerNotEligibleError,
     InvalidTransitionError,
     NotPublishableError,
     transition_opportunity_status,
@@ -100,6 +101,8 @@ class OpportunityActionAPIView(APIView):
                 {"detail": "Cannot publish yet.", "missing_fields": exc.missing_fields},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        except EmployerNotEligibleError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_403_FORBIDDEN)
         except InvalidTransitionError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_409_CONFLICT)
         return Response(OpportunitySerializer(opportunity).data)
