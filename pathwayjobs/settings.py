@@ -204,6 +204,15 @@ MEDIA_ROOT = BASE_DIR / "media"
 # streaming the file. See ARCHITECTURE.md.
 PROTECTED_MEDIA_ROOT = BASE_DIR / "protected_media"
 
+# Transactional email (Resend) — currently just the registration welcome
+# email, see accounts/emails.py. Empty by default: nothing sets this in
+# .env during local dev, so sending is a no-op there (never a real
+# network call, and never a reason registration itself could fail) — the
+# same "disabled until explicitly configured" pattern DATABASE_URL uses
+# above. Defined here (before the pytest test-mode block immediately
+# below) so a real key present in .env can still be forced off for tests.
+RESEND_API_KEY = env("RESEND_API_KEY", default="")
+
 # Test-only speedups. `"pytest" in sys.modules` is a reliable test-mode
 # check because pytest is already imported by the time Django settings load
 # under pytest-django, but nothing in a normal runserver/deploy process
@@ -215,6 +224,12 @@ if "pytest" in sys.modules:
     _test_media_root = Path(tempfile.mkdtemp(prefix="pathwayjobs_test_media_"))
     MEDIA_ROOT = _test_media_root / "media"
     PROTECTED_MEDIA_ROOT = _test_media_root / "protected_media"
+    # A real RESEND_API_KEY in .env must never cause a test run to make
+    # real network calls to a third-party API — forced empty here rather
+    # than relying on every call site (accounts/emails.py, and anything
+    # sending email in the future) to remember to check for test mode
+    # itself.
+    RESEND_API_KEY = ""
 
     # The real cost: Django's default PBKDF2 hasher runs ~870k iterations
     # by design (it's supposed to be slow — that's the whole point for real

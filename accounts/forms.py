@@ -3,6 +3,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 
 from . import services
+from .emails import send_welcome_email
 from .models import User
 
 
@@ -25,6 +26,7 @@ class EmployerRegistrationForm(forms.ModelForm):
         user.set_password(self.cleaned_data["password"])
         if commit:
             user.save()
+            send_welcome_email(user.email, user.full_name)
         return user
 
 

@@ -2,6 +2,7 @@ from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 
 from . import services
+from .emails import send_welcome_email
 from .models import User
 
 
@@ -21,6 +22,7 @@ class EmployerRegisterSerializer(serializers.ModelSerializer):
         user = User(**validated_data, role=User.Role.EMPLOYER)
         user.set_password(password)
         user.save()
+        send_welcome_email(user.email, user.full_name)
         return user
 
 
