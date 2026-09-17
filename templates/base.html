@@ -5,6 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}PathwayJobs{% endblock %}</title>
     <meta name="description" content="{% block meta_description %}PathwayJobs — find opportunities, build real experience, and get hired.{% endblock %}">
+    <!--
+      Sets data-theme on <html> synchronously, before anything paints —
+      the only way to avoid a flash of the wrong theme on load. Reads
+      the same localStorage key theme.js writes; if the user has never
+      chosen (or storage is unavailable — private browsing, blocked
+      cookies), this does nothing and the CSS's own
+      `@media (prefers-color-scheme: dark)` block below decides,
+      exactly matching what theme.js reports as the current state.
+    -->
+    <script>
+        (function () {
+            try {
+                var stored = localStorage.getItem("pathwayjobs-theme");
+                if (stored === "light" || stored === "dark") {
+                    document.documentElement.setAttribute("data-theme", stored);
+                }
+            } catch (e) {}
+        })();
+    </script>
     <link rel="stylesheet" href="{% static 'css/main.css' %}">
 </head>
 <body>
@@ -12,6 +31,10 @@
     <header class="site-header">
         <nav class="site-nav" aria-label="Primary">
             <a class="brand" href="{% url 'home' %}">PathwayJobs</a>
+
+            <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Change color theme">
+                <span id="theme-toggle-label">Theme</span>
+            </button>
 
             <input type="checkbox" id="nav-toggle-input">
             <label class="nav-toggle" for="nav-toggle-input" aria-controls="primary-navigation">
@@ -104,5 +127,7 @@
             <p class="text-muted text-xs u-mb-0">&copy; {% now "Y" %} PathwayJobs</p>
         </div>
     </footer>
+
+    <script src="{% static 'js/theme.js' %}" defer></script>
 </body>
 </html>

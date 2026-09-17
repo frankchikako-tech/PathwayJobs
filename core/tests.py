@@ -1,4 +1,5 @@
 import pytest
+from django.contrib.staticfiles.storage import staticfiles_storage
 from django.template.loader import render_to_string
 from django.test import override_settings
 from django.urls import reverse
@@ -65,3 +66,47 @@ class TestFooter:
         response = client.get(reverse("student-dashboard"))
         assert response.status_code == 200
         assert "site-footer" in response.content.decode()
+
+
+@pytest.mark.django_db
+class TestThemeToggle:
+    """Phase 4.2 — dark mode. The toggle itself is a plain server-
+    rendered button (no theme decided server-side — persistence is
+    client-only, via theme.js/localStorage), so what's actually testable
+    through Django is: the button and its accessible label render, the
+    anti-flash inline script and theme.js are both present, and the CSS
+    file itself defines the dark-theme token overrides."""
+
+    def test_theme_toggle_renders_with_accessible_label(self, client):
+        response = client.get(reverse("home"))
+        content = response.content.decode()
+        assert 'id="theme-toggle"' in content
+        assert "Change color theme" in content
+
+    def test_theme_script_referenced(self, client):
+        response = client.get(reverse("home"))
+        content = response.content.decode()
+        # WhiteNoise's manifest storage serves a content-hashed filename
+        # (theme.<hash>.js), never the literal "theme.js" — check for the
+        # resolved URL the {% static %} tag actually produced.
+        assert staticfiles_storage.url("js/theme.js") in content
+
+    def test_anti_flash_inline_script_present(self, client):
+        response = client.get(reverse("home"))
+        content = response.content.decode()
+        assert "pathwayjobs-theme" in content
+        assert "<script>" in content
+
+    def test_theme_js_static_file_serves(self, client):
+        # WhiteNoise serves static files as a streaming response (no
+        # plain `.content`), collected here the same way.
+        response = client.get(staticfiles_storage.url("js/theme.js"))
+        assert response.status_code == 200
+        body = b"".join(response.streaming_content)
+        assert b"pathwayjobs-theme" in body
+
+    def test_css_defines_dark_theme_tokens(self, client):
+        response = client.get(staticfiles_storage.url("css/main.css"))
+        body = b"".join(response.streaming_content).decode()
+        assert '[data-theme="dark"]' in body
+        assert "prefers-color-scheme: dark" in body

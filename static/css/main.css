@@ -48,6 +48,7 @@
     --color-danger: #c0392b;
     --color-danger-subtle: #fdecea;
     --color-danger-border: #f0aca4;
+    --color-danger-solid: #c0392b;
     --color-danger-solid-hover: #a53225;
     --color-neutral: #555b66;
     --color-neutral-subtle: #eef1f5;
@@ -130,6 +131,7 @@
     --color-danger: #ea8377;
     --color-danger-subtle: #35201d;
     --color-danger-border: #603430;
+    --color-danger-solid: #c0392b;
     --color-danger-solid-hover: #b8493c;
     --color-neutral: #aab1bf;
     --color-neutral-subtle: #262a34;
@@ -171,6 +173,7 @@
         --color-danger: #ea8377;
         --color-danger-subtle: #35201d;
         --color-danger-border: #603430;
+        --color-danger-solid: #c0392b;
         --color-danger-solid-hover: #b8493c;
         --color-neutral: #aab1bf;
         --color-neutral-subtle: #262a34;
@@ -254,7 +257,7 @@ img { max-width: 100%; height: auto; }
     position: absolute;
     left: -999px;
     top: 0;
-    background: var(--color-accent);
+    background: var(--color-accent-solid);
     color: #fff;
     padding: var(--space-2) var(--space-4);
     z-index: 200;
@@ -326,6 +329,34 @@ textarea:focus-visible,
     text-decoration: none;
     color: var(--color-text);
     padding: var(--space-2) 0;
+    flex-shrink: 0;
+}
+
+/* Theme toggle — always visible in the header bar (not tucked inside
+   the mobile menu), since switching theme is something a visitor
+   reasonably wants to do before they've looked at anything else.
+   Cycles light/dark/system on click (see static/js/theme.js); the
+   visible text label is the accessible name, not an icon alone
+   (section 25's explicit requirement). */
+.theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--tap-target);
+    padding: 0 var(--space-3);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-pill);
+    background: var(--color-bg);
+    color: var(--color-text);
+    font: inherit;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.theme-toggle:hover {
+    border-color: var(--color-accent);
 }
 
 .nav-toggle {
@@ -439,7 +470,7 @@ textarea:focus-visible,
     height: 1.25rem;
     padding: 0 0.3rem;
     margin-left: var(--space-2);
-    background: var(--color-accent);
+    background: var(--color-accent-solid);
     color: #fff;
     border-radius: var(--radius-pill);
     font-size: var(--text-xs);
@@ -622,6 +653,14 @@ textarea:focus-visible,
 
 .card > *:last-child { margin-bottom: 0; }
 
+/* One deliberately warm card variant — the home page hero only. Not a
+   general-purpose utility to scatter across every page (section 14's
+   explicit "avoid making every card a different color"). */
+.card-warm {
+    background: var(--color-warm-subtle);
+    border-color: var(--color-warm);
+}
+
 /* A separated action area within a card (e.g. the apply CTA on an
    opportunity page) — a top border and spacing, never a nested card. */
 .action-panel {
@@ -703,7 +742,7 @@ textarea:focus-visible,
 .status-paused {
     background: var(--color-warning-subtle);
     color: var(--color-warning);
-    border-color: #f0d68a;
+    border-color: var(--color-warning-border);
 }
 
 .status-verified,
@@ -717,7 +756,7 @@ textarea:focus-visible,
 .status-active {
     background: var(--color-success-subtle);
     color: var(--color-success);
-    border-color: #a7d7ae;
+    border-color: var(--color-success-border);
 }
 
 .status-rejected,
@@ -731,7 +770,7 @@ textarea:focus-visible,
 .status-not_supported {
     background: var(--color-danger-subtle);
     color: var(--color-danger);
-    border-color: #f0aca4;
+    border-color: var(--color-danger-border);
 }
 
 .status-draft,
@@ -745,7 +784,7 @@ textarea:focus-visible,
 .badge-neutral {
     background: var(--color-neutral-subtle);
     color: var(--color-neutral);
-    border-color: #c9ced6;
+    border-color: var(--color-neutral-border);
 }
 
 .status-shortlisted,
@@ -755,7 +794,7 @@ textarea:focus-visible,
 .status-open {
     background: var(--color-accent-subtle);
     color: var(--color-accent);
-    border-color: #b6d0f5;
+    border-color: var(--color-open-border);
 }
 
 /* ==========================================================================
@@ -785,8 +824,8 @@ textarea:focus-visible,
 }
 
 .btn {
-    background: var(--color-accent);
-    border-color: var(--color-accent);
+    background: var(--color-accent-solid);
+    border-color: var(--color-accent-solid);
     color: #fff;
 }
 
@@ -811,7 +850,7 @@ textarea:focus-visible,
 .btn-tertiary:hover { text-decoration: underline; }
 
 .btn-danger {
-    background: #fff;
+    background: var(--color-bg);
     border-color: var(--color-danger);
     color: var(--color-danger);
 }
@@ -819,12 +858,12 @@ textarea:focus-visible,
 .btn-danger:hover { background: var(--color-danger-subtle); }
 
 .btn-danger-solid {
-    background: var(--color-danger);
-    border-color: var(--color-danger);
+    background: var(--color-danger-solid);
+    border-color: var(--color-danger-solid);
     color: #fff;
 }
 
-.btn-danger-solid:hover { background: #a53225; }
+.btn-danger-solid:hover { background: var(--color-danger-solid-hover); }
 
 .btn-sm {
     min-height: 36px;
@@ -1108,7 +1147,7 @@ table.data-table {
 }
 
 .progress-fill {
-    background: var(--color-accent);
+    background: var(--color-accent-solid);
     height: 100%;
 }
 
@@ -1202,7 +1241,7 @@ table.data-table {
 }
 
 .message-row--mine .message-bubble {
-    background: var(--color-accent);
+    background: var(--color-accent-solid);
     color: #fff;
 }
 
@@ -1213,7 +1252,7 @@ table.data-table {
 
 .message-bubble--flagged {
     background: var(--color-warning-subtle);
-    border: 1px solid #f0d68a;
+    border: 1px solid var(--color-warning-border);
 }
 
 .message-meta {
@@ -1245,7 +1284,11 @@ table.data-table {
 
 .site-footer {
     margin-top: var(--space-7);
-    background: var(--color-bg-raised);
+    /* The one deliberate warm-tinted section on the page (section 12/14
+       of the Phase 4.2 brief) — grounds the bottom of every page with a
+       little visual warmth without turning any content card a
+       different color. */
+    background: var(--color-warm-subtle);
     border-top: 1px solid var(--color-border);
 }
 
