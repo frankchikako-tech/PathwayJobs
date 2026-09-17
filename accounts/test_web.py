@@ -6,15 +6,43 @@ from core.factories import StudentFactory
 
 
 @pytest.mark.django_db
+class TestWebRegistrationRolePicker:
+    def test_no_role_shows_picker(self, client):
+        response = client.get(reverse("register-page"))
+        assert response.status_code == 200
+        assert b"I'm a student" in response.content
+        assert b"I'm an employer" in response.content
+
+    def test_role_student_shows_name_form(self, client):
+        response = client.get(reverse("register-page"), {"role": "student"})
+        assert response.status_code == 200
+        assert b"First name" in response.content
+        assert b"Middle name" in response.content
+        assert b"Last name" in response.content
+        assert b"Confirm password" in response.content
+        assert b'name="username"' not in response.content
+
+    def test_role_employer_shows_username_form(self, client):
+        response = client.get(reverse("register-page"), {"role": "employer"})
+        assert response.status_code == 200
+        assert b'name="username"' in response.content
+
+    def test_invalid_role_shows_picker(self, client):
+        response = client.get(reverse("register-page"), {"role": "admin"})
+        assert response.status_code == 200
+        assert b"I'm a student" in response.content
+
+
+@pytest.mark.django_db
 class TestWebRegistration:
     def test_employer_registration_logs_in_and_redirects_to_profile_setup(self, client):
         response = client.post(
             reverse("register-page"),
             {
+                "role": "employer",
                 "username": "webemployer",
                 "email": "webemployer@example.com",
                 "password": "a-strong-password-1",
-                "role": "employer",
             },
         )
         assert response.status_code == 302
@@ -25,44 +53,167 @@ class TestWebRegistration:
         me = client.get(reverse("home"))
         assert me.wsgi_request.user.is_authenticated
 
-    def test_student_registration_redirects_home(self, client):
+    def test_student_registration_generates_username_and_redirects_home(self, client):
         response = client.post(
             reverse("register-page"),
             {
-                "username": "webstudent",
+                "role": "student",
+                "first_name": "Frank",
+                "middle_name": "Chika",
+                "last_name": "Ukeje",
                 "email": "webstudent@example.com",
                 "password": "a-strong-password-1",
-                "role": "student",
+                "password_confirm": "a-strong-password-1",
             },
         )
         assert response.status_code == 302
         assert response.url == reverse("home")
+        user = User.objects.get(email="webstudent@example.com")
+        assert user.username == "frank_chika_ukeje"
+        assert user.role == "student"
+        assert user.first_name == "Frank"
+        assert user.middle_name == "Chika"
+        assert user.last_name == "Ukeje"
+        me = client.get(reverse("home"))
+        assert me.wsgi_request.user.is_authenticated
+
+    def test_student_registration_without_middle_name(self, client):
+        response = client.post(
+            reverse("register-page"),
+            {
+                "role": "student",
+                "first_name": "Ada",
+                "last_name": "Obi",
+                "email": "ada@example.com",
+                "password": "a-strong-password-1",
+                "password_confirm": "a-strong-password-1",
+            },
+        )
+        assert response.status_code == 302
+        user = User.objects.get(email="ada@example.com")
+        assert user.username == "ada_obi"
+        assert user.middle_name == ""
+
+    def test_student_registration_duplicate_full_name_gets_suffixed_username(self, client):
+        StudentFactory(
+            username="john_david_smith", first_name="John", last_name="Smith"
+        )
+        response = client.post(
+            reverse("register-page"),
+            {
+                "role": "student",
+                "first_name": "John",
+                "middle_name": "David",
+                "last_name": "Smith",
+                "email": "john2@example.com",
+                "password": "a-strong-password-1",
+                "password_confirm": "a-strong-password-1",
+            },
+        )
+        assert response.status_code == 302
+        new_user = User.objects.get(email="john2@example.com")
+        assert new_user.username != "john_david_smith"
+        assert new_user.username.startswith("john_david_smith")
+
+    def test_student_registration_mismatched_passwords_rerenders_with_error(self, client):
+        response = client.post(
+            reverse("register-page"),
+            {
+                "role": "student",
+                "first_name": "Mismatch",
+                "last_name": "Test",
+                "email": "mismatch@example.com",
+                "password": "a-strong-password-1",
+                "password_confirm": "a-different-password-1",
+            },
+        )
+        assert response.status_code == 200
+        assert b"Passwords don" in response.content
+        assert not User.objects.filter(email="mismatch@example.com").exists()
+
+    def test_student_registration_spoofed_username_field_is_ignored(self, client):
+        """StudentRegistrationForm has no `username` field at all — POSTing
+        one anyway must have zero effect; the server still generates it
+        from the name fields."""
+        response = client.post(
+            reverse("register-page"),
+            {
+                "role": "student",
+                "first_name": "Spoof",
+                "last_name": "Attempt",
+                "email": "spoof@example.com",
+                "password": "a-strong-password-1",
+                "password_confirm": "a-strong-password-1",
+                "username": "admin",
+            },
+        )
+        assert response.status_code == 302
+        user = User.objects.get(email="spoof@example.com")
+        assert user.username == "spoof_attempt"
+        assert user.username != "admin"
+
+    def test_student_registration_spoofed_role_field_ignored(self, client):
+        """The name-collecting form always creates a student — POSTing a
+        `role` field inside the form body (distinct from the top-level
+        dispatch `role`) has no way to reach `User.role` at all."""
+        response = client.post(
+            reverse("register-page"),
+            {
+                "role": "student",
+                "first_name": "Still",
+                "last_name": "Student",
+                "email": "stillstudent@example.com",
+                "password": "a-strong-password-1",
+                "password_confirm": "a-strong-password-1",
+            },
+        )
+        assert response.status_code == 302
+        user = User.objects.get(email="stillstudent@example.com")
+        assert user.role == "student"
 
     def test_weak_password_rerenders_form_with_errors(self, client):
         response = client.post(
             reverse("register-page"),
             {
-                "username": "weakwebuser",
+                "role": "student",
+                "first_name": "Weak",
+                "last_name": "Password",
                 "email": "weak@example.com",
                 "password": "123",
-                "role": "student",
+                "password_confirm": "123",
             },
         )
         assert response.status_code == 200
-        assert not User.objects.filter(username="weakwebuser").exists()
+        assert not User.objects.filter(email="weak@example.com").exists()
 
     def test_cannot_register_as_admin_via_web_form(self, client):
         response = client.post(
             reverse("register-page"),
             {
+                "role": "admin",
                 "username": "webadmin",
                 "email": "webadmin@example.com",
                 "password": "a-strong-password-1",
-                "role": "admin",
             },
         )
         assert response.status_code == 200
         assert not User.objects.filter(username="webadmin").exists()
+
+    def test_duplicate_email_rejected_for_student(self, client):
+        StudentFactory(email="dupe@example.com")
+        response = client.post(
+            reverse("register-page"),
+            {
+                "role": "student",
+                "first_name": "Dup",
+                "last_name": "Licate",
+                "email": "dupe@example.com",
+                "password": "a-strong-password-1",
+                "password_confirm": "a-strong-password-1",
+            },
+        )
+        assert response.status_code == 200
+        assert b"already exists" in response.content
 
 
 @pytest.mark.django_db

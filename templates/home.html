@@ -1,17 +1,24 @@
 {% extends "base.html" %}
-{% block title %}PathwayJobs{% endblock %}
+{% block title %}PathwayJobs — build real experience, get hired{% endblock %}
 {% block content %}
 <div class="card">
-    <h1>PathwayJobs</h1>
-    {% if user.is_authenticated %}
-        {% if user.role == "student" %}
-            <p>Student features are coming in a later phase. You're registered and ready for when they ship.</p>
-        {% elif user.role == "admin" %}
-            <p>Signed in as an administrator. Admin moderation tools are part of a later phase.</p>
-        {% endif %}
-    {% else %}
-        <p>A talent pipeline connecting students with employers willing to train, evaluate, and hire.</p>
-        <p><a class="btn" href="{% url 'register-page' %}">Get started</a></p>
-    {% endif %}
+    <h1>Don't just apply for jobs. Build experience that makes you hireable.</h1>
+    <p>PathwayJobs connects students with employers willing to train, evaluate, and hire — through real opportunities, real tasks, and real feedback, not just a resume.</p>
+    <div class="quick-actions u-mt-4">
+        <a class="btn" href="{% url 'register-page' %}">Get started</a>
+        <a class="btn-secondary" href="{% url 'opportunity-browse' %}">Browse opportunities</a>
+    </div>
+</div>
+
+<div class="stack">
+    <section class="card">
+        <h2 class="section-title">For students</h2>
+        <p>Discover opportunities, apply, complete assessments and real-world tasks, and build a record of evidence — verified by the employers you work with — that shows what you can actually do.</p>
+    </section>
+
+    <section class="card">
+        <h2 class="section-title">For employers</h2>
+        <p>Post opportunities, discover students, and see evidence of their skills before you hire — assessment results, completed work, and your own team's evaluations, not just a claim on a resume.</p>
+    </section>
 </div>
 {% endblock %}

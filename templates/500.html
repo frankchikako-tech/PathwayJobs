@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Something went wrong — PathwayJobs</title>
+<!--
+  Deliberately self-contained: no template inheritance, no context
+  processors, no static file. If something is broken badly enough to
+  cause a real 500 (e.g. the database itself is down), a page that
+  depends on any of those to render could fail a second time trying to
+  show the error — Django's own documented guidance for 500.html.
+  Styles are inlined for the same reason.
+-->
+<style>
+  body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #1a1a2e; background: #f5f6f8; }
+  .wrap { max-width: 480px; margin: 4rem auto; padding: 0 1rem; text-align: center; }
+  .code { font-size: 0.9rem; font-weight: 700; color: #5b6270; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  h1 { font-size: 1.4rem; }
+  a { color: #2b6cb0; }
+  .btn { display: inline-block; margin-top: 1rem; padding: 0.6rem 1.1rem; border-radius: 6px; background: #2b6cb0; color: #fff; text-decoration: none; font-weight: 600; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <p class="code">500</p>
+    <h1>Something went wrong on our end</h1>
+    <p>This wasn't caused by anything you did. Please try again in a moment.</p>
+    <a class="btn" href="/">Go to PathwayJobs</a>
+  </div>
+</body>
+</html>

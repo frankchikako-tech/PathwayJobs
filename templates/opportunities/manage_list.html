@@ -39,13 +39,13 @@
                 <td>
                     <div class="quick-actions">
                         {% if opportunity.status != "archived" %}
-                            <a class="btn" style="text-decoration:none;" href="{% url 'opportunity-edit' opportunity.pk %}">Edit</a>
+                            <a class="btn" href="{% url 'opportunity-edit' opportunity.pk %}">Edit</a>
                         {% endif %}
-                        <a class="btn" style="text-decoration:none;" href="{% url 'opportunity-preview' opportunity.pk %}">Preview</a>
-                        <a class="btn" style="text-decoration:none;" href="{% url 'opportunity-applicants' opportunity.pk %}">View Applicants</a>
-                        <a class="btn" style="text-decoration:none;" href="{% url 'assessment-manage' opportunity.pk %}">Assessment</a>
+                        <a class="btn" href="{% url 'opportunity-preview' opportunity.pk %}">Preview</a>
+                        <a class="btn" href="{% url 'opportunity-applicants' opportunity.pk %}">View Applicants</a>
+                        <a class="btn" href="{% url 'assessment-manage' opportunity.pk %}">Assessment</a>
                         {% if opportunity.opportunity_type == "experience" %}
-                            <a class="btn" style="text-decoration:none;" href="{% url 'experience-manage' opportunity.pk %}">Manage Experience</a>
+                            <a class="btn" href="{% url 'experience-manage' opportunity.pk %}">Manage Experience</a>
                         {% endif %}
 
                         {% if opportunity.status == "draft" %}

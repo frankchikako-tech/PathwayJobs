@@ -2,21 +2,23 @@
 {% block title %}Messages — PathwayJobs{% endblock %}
 {% block content %}
 
-<h1>Messages</h1>
+<div class="page-header">
+    <div class="page-header-text"><h1>Messages</h1></div>
+</div>
 
 {% if page_obj.object_list %}
-<div class="card" style="padding:0;">
+<div class="card list-flush">
     {% for conversation in page_obj.object_list %}
-    <article style="padding:0.85rem 1rem; border-bottom:1px solid #e5e5e5; {% if conversation.unread_count %}background:#f5f8ff;{% endif %}">
-        <p style="margin:0 0 0.25rem;">
+    <article class="list-row {% if conversation.unread_count %}list-row--unread{% endif %}">
+        <p class="u-mb-1">
             <strong><a href="{% url 'conversation-detail' conversation.pk %}">{{ conversation.other_participant_display }}</a></strong>
-            {% if conversation.unread_count %}<span class="status-badge">{{ conversation.unread_count }} unread</span>{% endif %}
+            {% if conversation.unread_count %}<span class="status-badge status-open">{{ conversation.unread_count }} unread</span>{% endif %}
         </p>
-        <p style="margin:0 0 0.25rem; color:#555;">{{ conversation.context_label_display }}</p>
+        <p class="text-muted u-mb-1">{{ conversation.context_label_display }}</p>
         {% if conversation.last_message_preview %}
-        <p style="margin:0; color:#777; font-size:0.9rem;">{{ conversation.last_message_preview }}</p>
+        <p class="text-muted text-small u-mb-0">{{ conversation.last_message_preview }}</p>
         {% endif %}
-        <p style="margin:0; color:#999; font-size:0.8rem;">
+        <p class="text-muted text-xs u-mb-0">
             {% if conversation.last_message_at %}{{ conversation.last_message_at|date:"M j, Y, g:i a" }}{% else %}No messages yet{% endif %}
         </p>
     </article>
@@ -24,13 +26,13 @@
 </div>
 
 {% if page_obj.has_other_pages %}
-<nav aria-label="Conversation pages" style="margin-top:1rem;">
+<nav class="pagination" aria-label="Conversation pages">
     {% if page_obj.has_previous %}
-        <a href="?page={{ page_obj.previous_page_number }}">&larr; Newer</a>
+        <a class="btn-secondary" href="?page={{ page_obj.previous_page_number }}">&larr; Newer</a>
     {% endif %}
     <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
     {% if page_obj.has_next %}
-        <a href="?page={{ page_obj.next_page_number }}">Older &rarr;</a>
+        <a class="btn-secondary" href="?page={{ page_obj.next_page_number }}">Older &rarr;</a>
     {% endif %}
 </nav>
 {% endif %}
@@ -38,7 +40,7 @@
 {% else %}
 <div class="card empty-state">
     <p>You don't have any conversations yet.</p>
-    <p style="color:#777;">Messages tied to your applications and experiences will appear here.</p>
+    <p class="text-small">Messages tied to your applications and experiences will appear here.</p>
 </div>
 {% endif %}
 

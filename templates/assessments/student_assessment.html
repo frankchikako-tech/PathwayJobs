@@ -18,7 +18,7 @@
         <p>You've started this assessment but haven't submitted it yet.</p>
         <a class="btn" href="{% url 'assessment-take' application.opportunity_id %}">Continue Assessment</a>
     {% else %}
-        <p><span class="status-badge">{{ attempt.display_status }}</span></p>
+        <p><span class="status-badge status-{{ attempt.display_status|slugify }}">{{ attempt.display_status }}</span></p>
         {% if attempt.graded_at %}
             <p>
                 Score: {{ attempt.score }} / {{ attempt.max_score }}

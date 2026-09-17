@@ -22,8 +22,8 @@
 </form>
 
 {% if page_obj.object_list %}
-<div class="card" style="overflow-x:auto;">
-    <table class="data-table">
+<div class="card">
+    <table class="data-table table-stack">
         <thead>
             <tr>
                 <th scope="col">Title</th>
@@ -37,28 +37,28 @@
         <tbody>
             {% for opportunity in page_obj %}
             <tr>
-                <td>{{ opportunity.title }}</td>
-                <td>{{ opportunity.employer.name }}</td>
-                <td><span class="status-badge status-{{ opportunity.status }}">{{ opportunity.get_status_display }}</span></td>
-                <td>{{ opportunity.application_count }}</td>
-                <td>
+                <td data-label="Title">{{ opportunity.title }}</td>
+                <td data-label="Employer">{{ opportunity.employer.name }}</td>
+                <td data-label="Status"><span class="status-badge status-{{ opportunity.status }}">{{ opportunity.get_status_display }}</span></td>
+                <td data-label="Applications">{{ opportunity.application_count }}</td>
+                <td data-label="Moderation">
                     {% if opportunity.is_disabled_by_staff %}
                         <span class="status-badge status-suspended">Disabled</span>
                     {% else %}
                         <span class="status-badge status-verified">Active</span>
                     {% endif %}
                 </td>
-                <td>
+                <td data-label="Actions">
                     {% if opportunity.is_disabled_by_staff %}
                         <form method="post" action="{% url 'staff-opportunity-action' opportunity.pk 'restore' %}" class="inline-form">
                             {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
-                            <button class="btn" type="submit">Restore</button>
+                            <button class="btn-secondary" type="submit">Restore</button>
                         </form>
                     {% else %}
                         <form method="post" action="{% url 'staff-opportunity-action' opportunity.pk 'disable' %}" class="inline-form">
                             {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
                             <input type="text" name="reason" placeholder="Reason (required)" required>
-                            <button class="btn btn-danger" type="submit" onclick="return confirm('Disable {{ opportunity.title }}?');">Disable</button>
+                            <button class="btn-danger" type="submit" onclick="return confirm('Disable {{ opportunity.title }}?');">Disable</button>
                         </form>
                     {% endif %}
                 </td>
@@ -70,11 +70,11 @@
 
 <nav class="pagination" aria-label="Pagination">
     {% if page_obj.has_previous %}
-        <a class="btn" href="?q={{ q }}&status={{ status }}&disabled={{ disabled }}&page={{ page_obj.previous_page_number }}">Previous</a>
+        <a class="btn-secondary" href="?q={{ q }}&status={{ status }}&disabled={{ disabled }}&page={{ page_obj.previous_page_number }}">Previous</a>
     {% endif %}
     <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
     {% if page_obj.has_next %}
-        <a class="btn" href="?q={{ q }}&status={{ status }}&disabled={{ disabled }}&page={{ page_obj.next_page_number }}">Next</a>
+        <a class="btn-secondary" href="?q={{ q }}&status={{ status }}&disabled={{ disabled }}&page={{ page_obj.next_page_number }}">Next</a>
     {% endif %}
 </nav>
 {% else %}

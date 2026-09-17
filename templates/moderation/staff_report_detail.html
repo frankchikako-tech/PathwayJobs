@@ -5,19 +5,19 @@
 <p><a href="{% url 'staff-moderation' %}">&larr; Moderation queue</a></p>
 
 <article class="card">
-    <h1 style="margin:0 0 0.5rem;">Report #{{ report.pk }}</h1>
+    <h1 class="u-mb-2">Report #{{ report.pk }}</h1>
     <p>
-        <span class="status-badge">{{ report.get_status_display }}</span>
+        <span class="status-badge status-{{ report.status }}">{{ report.get_status_display }}</span>
         &middot; {{ report.get_target_type_display }} &middot; {{ report.get_reason_display }}
     </p>
-    <p style="color:#777; font-size:0.9rem;">
+    <p class="text-muted">
         Reported by {{ report.reporter.username|default:"a deleted account" }} on {{ report.created_at|date:"M j, Y, g:i a" }}
         {% if report.assigned_to %} &middot; Claimed by {{ report.assigned_to.username }}{% endif %}
         {% if report.resolved_by %} &middot; Handled by {{ report.resolved_by.username }} on {{ report.resolved_at|date:"M j, Y" }}{% endif %}
     </p>
     {% if report.description %}
         <h2 class="section-title">Reporter's description</h2>
-        <p style="white-space: pre-wrap;">{{ report.description }}</p>
+        <p class="text-preserve-lines">{{ report.description }}</p>
     {% endif %}
 </article>
 
@@ -26,7 +26,7 @@
     {% if report.target_type == "opportunity" %}
         <p>
             <strong>{{ report.opportunity.title }}</strong> — {{ report.opportunity.employer.name }}<br>
-            <span class="status-badge">{{ report.opportunity.get_status_display }}</span>
+            <span class="status-badge status-{{ report.opportunity.status }}">{{ report.opportunity.get_status_display }}</span>
             {% if report.opportunity.is_disabled_by_staff %}<span class="status-badge status-suspended">Disabled by staff</span>{% endif %}
         </p>
         <p><a href="{% url 'opportunity-detail' report.opportunity.pk %}">View opportunity</a> &middot; <a href="{% url 'staff-opportunities' %}?q={{ report.opportunity.title }}">View in staff opportunities</a></p>
@@ -40,23 +40,23 @@
         <p>
             <strong>{{ report.application.opportunity.title }}</strong><br>
             Applicant: {{ report.application.student.username }} &middot; Employer: {{ report.application.opportunity.employer.name }}<br>
-            <span class="status-badge">{{ report.application.get_status_display }}</span>
+            <span class="status-badge status-{{ report.application.status }}">{{ report.application.get_status_display }}</span>
         </p>
         <p><a href="{% url 'staff-opportunities' %}?q={{ report.application.opportunity.title }}">View opportunity in staff queue</a> &middot; <a href="{% url 'staff-users' %}?q={{ report.application.student.username }}">View applicant in staff users</a></p>
     {% elif report.target_type == "experience_participation" %}
         <p>
             <strong>{{ report.experience_participation.opportunity.title }}</strong><br>
             Student: {{ report.experience_participation.student.username }} &middot; Employer: {{ report.experience_participation.opportunity.employer.name }}<br>
-            <span class="status-badge">{{ report.experience_participation.get_status_display }}</span>
+            <span class="status-badge status-{{ report.experience_participation.status }}">{{ report.experience_participation.get_status_display }}</span>
         </p>
         <p><a href="{% url 'staff-opportunities' %}?q={{ report.experience_participation.opportunity.title }}">View opportunity in staff queue</a> &middot; <a href="{% url 'staff-users' %}?q={{ report.experience_participation.student.username }}">View student in staff users</a></p>
     {% elif report.target_type == "message" or report.target_type == "conversation" %}
-        <p style="color:#777; font-size:0.85rem;">Bounded context only — never the full conversation history. This access has been logged.</p>
-        <div style="display:flex; flex-direction:column; gap:0.5rem;">
+        <p class="text-muted text-small">Bounded context only — never the full conversation history. This access has been logged.</p>
+        <div class="message-thread">
             {% for message in message_context %}
-            <div style="padding:0.5rem 0.75rem; border-radius:8px; background:{% if message.pk == reported_message_id %}#fff3cd{% else %}#f0f0f0{% endif %};">
-                <p style="margin:0; white-space: pre-wrap;">{{ message.body }}</p>
-                <p style="margin:0.15rem 0 0; color:#777; font-size:0.75rem;">
+            <div class="message-row {% if message.pk == reported_message_id %}message-row--flagged{% endif %}">
+                <p class="message-bubble {% if message.pk == reported_message_id %}message-bubble--flagged{% endif %}">{{ message.body }}</p>
+                <p class="message-meta">
                     {{ message.sender.username }} &middot; {{ message.created_at|date:"M j, g:i a" }}
                     {% if message.pk == reported_message_id %} &middot; <strong>Reported message</strong>{% endif %}
                 </p>
@@ -64,9 +64,9 @@
             {% endfor %}
         </div>
         {% if report.target_type == "message" %}
-            <p style="margin-top:0.5rem;">Sender: {{ report.message.sender.username }}</p>
+            <p class="u-mt-2">Sender: {{ report.message.sender.username }}</p>
         {% else %}
-            <p style="margin-top:0.5rem;">Participants: {{ report.conversation.student.username }} &middot; {{ report.conversation.employer.name }}</p>
+            <p class="u-mt-2">Participants: {{ report.conversation.student.username }} &middot; {{ report.conversation.employer.name }}</p>
         {% endif %}
     {% endif %}
 </article>
@@ -102,7 +102,7 @@
     </div>
 
     {% if report.status == "under_review" %}
-    <div class="quick-actions" style="margin-top:1rem;">
+    <div class="quick-actions u-mt-4">
         <form method="post" action="{% url 'staff-moderation-report-action' report.pk 'resolve' %}" class="inline-form">
             {% csrf_token %}
             <input type="text" name="reason" placeholder="Resolution reason (required)" required>
@@ -111,12 +111,12 @@
         <form method="post" action="{% url 'staff-moderation-report-action' report.pk 'dismiss' %}" class="inline-form">
             {% csrf_token %}
             <input type="text" name="reason" placeholder="Dismissal reason (required)" required>
-            <button class="btn btn-disabled" type="submit">Dismiss</button>
+            <button class="btn-secondary" type="submit">Dismiss</button>
         </form>
         <form method="post" action="{% url 'staff-moderation-report-action' report.pk 'escalate' %}" class="inline-form">
             {% csrf_token %}
             <input type="text" name="reason" placeholder="Escalation reason (required)" required>
-            <button class="btn" type="submit">Escalate</button>
+            <button class="btn-secondary" type="submit">Escalate</button>
         </form>
     </div>
     {% endif %}
@@ -125,9 +125,9 @@
 
 <article class="card">
     <h2 class="section-title">Internal notes</h2>
-    <p style="color:#777; font-size:0.85rem;">Visible only to staff — never shown to the reporter or anyone else.</p>
+    <p class="text-muted text-small">Visible only to staff — never shown to the reporter or anyone else.</p>
     {% if report.internal_notes %}
-        <pre style="white-space: pre-wrap; font-family: inherit; background:#f5f6f8; padding:0.75rem; border-radius:8px;">{{ report.internal_notes }}</pre>
+        <pre class="text-preserve-lines action-panel u-mt-0" style="font-family: inherit;">{{ report.internal_notes }}</pre>
     {% else %}
         <p>No notes yet.</p>
     {% endif %}

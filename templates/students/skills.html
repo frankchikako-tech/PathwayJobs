@@ -32,7 +32,7 @@
                 <td>{{ item.get_proficiency_display }}</td>
                 <td>
                     <form method="post" action="{% url 'skill-delete' item.pk %}" onsubmit="return confirm('Remove this skill?');">
-                        {% csrf_token %}<button class="btn" type="submit">Remove</button>
+                        {% csrf_token %}<button class="btn-danger" type="submit">Remove</button>
                     </form>
                 </td>
             </tr>

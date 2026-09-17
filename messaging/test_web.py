@@ -288,10 +288,12 @@ class TestNavigationBadge:
         services.send_message(conversation, application.student, "Hi")
         client.force_login(employer.owner)
         response = client.get(reverse("dashboard"))
-        assert b"Messages (1)" in response.content
+        content = response.content.decode()
+        assert "Messages" in content
+        assert '<span class="nav-badge">1</span>' in content
 
     def test_nav_shows_no_count_when_zero_unread(self, client):
         student = StudentFactory()
         client.force_login(student)
         response = client.get(reverse("student-dashboard"))
-        assert b"Messages (" not in response.content
+        assert b"nav-badge" not in response.content

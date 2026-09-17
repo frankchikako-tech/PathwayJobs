@@ -19,7 +19,7 @@
             <ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>
         {% endif %}
         <button type="submit" class="btn">Save</button>
-        <a class="btn" style="text-decoration:none;" href="{% if assessment %}{% url 'assessment-manage' opportunity.pk %}{% else %}{% url 'opportunity-list' %}{% endif %}">Cancel</a>
+        <a class="btn" href="{% if assessment %}{% url 'assessment-manage' opportunity.pk %}{% else %}{% url 'opportunity-list' %}{% endif %}">Cancel</a>
     </form>
 </div>
 {% endblock %}

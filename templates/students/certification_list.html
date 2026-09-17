@@ -19,9 +19,9 @@
         </p>
         {% if item.credential_url %}<p><a href="{{ item.credential_url }}">View credential</a></p>{% endif %}
         <div class="quick-actions">
-            <a class="btn" style="text-decoration:none;" href="{% url 'certification-edit' item.pk %}">Edit</a>
+            <a class="btn" href="{% url 'certification-edit' item.pk %}">Edit</a>
             <form method="post" action="{% url 'certification-delete' item.pk %}" class="inline-form" onsubmit="return confirm('Delete this certification?');">
-                {% csrf_token %}<button class="btn" type="submit">Delete</button>
+                {% csrf_token %}<button class="btn-danger" type="submit">Delete</button>
             </form>
         </div>
     </div>

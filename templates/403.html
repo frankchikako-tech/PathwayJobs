@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Access denied — PathwayJobs{% endblock %}
+{% block content %}
+<div class="error-page">
+    <p class="error-code">403</p>
+    <h1>You don't have access to this page</h1>
+    <p>Your account doesn't have permission to view this. If you think that's wrong, double-check you're signed in with the right account.</p>
+    <div class="quick-actions">
+        <a class="btn" href="{% url 'home' %}">Go to PathwayJobs</a>
+    </div>
+</div>
+{% endblock %}

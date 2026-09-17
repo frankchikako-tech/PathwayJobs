@@ -20,9 +20,9 @@
             <tr>
                 <td>{{ participation.opportunity.title }}</td>
                 <td>{{ participation.opportunity.employer.name }}</td>
-                <td><span class="status-badge">{{ participation.get_status_display }}</span></td>
+                <td><span class="status-badge status-{{ participation.status }}">{{ participation.get_status_display }}</span></td>
                 <td>{{ participation.accepted_at|date:"M j, Y" }}</td>
-                <td><a class="btn" style="text-decoration:none;" href="{% url 'my-experience-detail' participation.pk %}">View</a></td>
+                <td><a class="btn" href="{% url 'my-experience-detail' participation.pk %}">View</a></td>
             </tr>
             {% endfor %}
         </tbody>

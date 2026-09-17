@@ -85,7 +85,7 @@
                 <td>
                     <div class="quick-actions">
                         {% if not assessment.has_attempts %}
-                            <a class="btn" style="text-decoration:none;" href="{% url 'assessment-question-edit' opportunity.pk question.pk %}">Edit</a>
+                            <a class="btn" href="{% url 'assessment-question-edit' opportunity.pk question.pk %}">Edit</a>
                             <form method="post" action="{% url 'assessment-question-move' opportunity.pk question.pk 'up' %}" class="inline-form">
                                 {% csrf_token %}<button class="btn" type="submit">Up</button>
                             </form>
@@ -93,7 +93,7 @@
                                 {% csrf_token %}<button class="btn" type="submit">Down</button>
                             </form>
                             <form method="post" action="{% url 'assessment-question-delete' opportunity.pk question.pk %}" class="inline-form">
-                                {% csrf_token %}<button class="btn" type="submit">Delete</button>
+                                {% csrf_token %}<button class="btn-danger" type="submit">Delete</button>
                             </form>
                         {% else %}
                             <span style="color:#777; font-size:0.85rem;">Locked</span>

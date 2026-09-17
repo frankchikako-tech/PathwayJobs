@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}PathwayJobs{% endblock %}</title>
+    <meta name="description" content="{% block meta_description %}PathwayJobs — find opportunities, build real experience, and get hired.{% endblock %}">
     <link rel="stylesheet" href="{% static 'css/main.css' %}">
 </head>
 <body>
@@ -11,7 +12,14 @@
     <header class="site-header">
         <nav class="site-nav" aria-label="Primary">
             <a class="brand" href="{% url 'home' %}">PathwayJobs</a>
-            <ul class="nav-links">
+
+            <input type="checkbox" id="nav-toggle-input">
+            <label class="nav-toggle" for="nav-toggle-input" aria-controls="primary-navigation">
+                <span class="nav-toggle-icon" aria-hidden="true"></span>
+                <span class="visually-hidden">Menu</span>
+            </label>
+
+            <ul class="nav-links" id="primary-navigation">
                 <li><a href="{% url 'opportunity-browse' %}?type=job">Find Jobs</a></li>
                 <li><a href="{% url 'opportunity-browse' %}?type=internship">Find Internships</a></li>
                 {% if user.is_authenticated %}
@@ -41,12 +49,12 @@
                     {% endif %}
                     <li>
                         <a href="{% url 'conversation-list' %}">
-                            Messages{% if unread_conversation_count %} ({{ unread_conversation_count }}){% endif %}
+                            Messages{% if unread_conversation_count %}<span class="nav-badge">{{ unread_conversation_count }}</span>{% endif %}
                         </a>
                     </li>
                     <li>
                         <a href="{% url 'notification-list' %}">
-                            Notifications{% if unread_notification_count %} ({{ unread_notification_count }}){% endif %}
+                            Notifications{% if unread_notification_count %}<span class="nav-badge">{{ unread_notification_count }}</span>{% endif %}
                         </a>
                     </li>
                     <li class="nav-user">Signed in as {{ user.username }} ({{ user.get_role_display }})</li>
@@ -74,5 +82,27 @@
         {% endif %}
         {% block content %}{% endblock %}
     </main>
+
+    <footer class="site-footer">
+        <div class="site-footer-inner">
+            <div class="site-footer-brand">
+                <a class="brand" href="{% url 'home' %}">PathwayJobs</a>
+                <p class="text-muted text-small">Find opportunities, build experience, and show what you can do.</p>
+            </div>
+            <nav class="site-footer-links" aria-label="Footer">
+                <a href="{% url 'opportunity-browse' %}?type=job">Find Jobs</a>
+                <a href="{% url 'opportunity-browse' %}?type=internship">Find Internships</a>
+                {% if user.is_authenticated %}
+                    <a href="{% url 'notification-list' %}">Notifications</a>
+                {% else %}
+                    <a href="{% url 'login' %}">Log in</a>
+                    <a href="{% url 'register-page' %}">Register</a>
+                {% endif %}
+            </nav>
+        </div>
+        <div class="site-footer-inner site-footer-legal">
+            <p class="text-muted text-xs u-mb-0">&copy; {% now "Y" %} PathwayJobs</p>
+        </div>
+    </footer>
 </body>
 </html>

@@ -25,9 +25,9 @@
         <div class="progress-fill" style="width: {{ completeness }}%;"></div>
     </div>
     {% if suggested_actions %}
-        <div class="quick-actions" style="margin-top:0.75rem;">
+        <div class="quick-actions u-mt-3">
             {% for label, url_name in suggested_actions %}
-                <a class="btn" style="text-decoration:none;" href="{% url url_name %}">{{ label }}</a>
+                <a class="btn" href="{% url url_name %}">{{ label }}</a>
             {% endfor %}
         </div>
     {% endif %}
@@ -64,7 +64,7 @@
         </div>
     </div>
     {% if recent_opportunity_search_alerts %}
-    <p style="margin-top:1rem;">
+    <p class="u-mt-3">
         <strong>Recent saved-search alerts:</strong>
         {% for note in recent_opportunity_search_alerts %}
             <a href="{{ note.url }}">{{ note.title }}</a>{% if not forloop.last %}, {% endif %}
@@ -72,7 +72,7 @@
     </p>
     {% endif %}
     {% if recent_conversations %}
-    <p style="margin-top:0.5rem;">
+    <p class="u-mt-2">
         <strong>Recent conversations:</strong>
         {% for row in recent_conversations %}
             <a href="{% url 'conversation-detail' row.conversation.pk %}">{{ row.conversation.employer.name }} ({{ row.context_label }})</a>{% if not forloop.last %}, {% endif %}
@@ -89,12 +89,12 @@
         <div class="stat-tile"><span class="stat-value">{{ project_count }}</span><span class="stat-label">Projects</span></div>
         <div class="stat-tile"><span class="stat-value">{{ experience_count }}</span><span class="stat-label">Experience</span></div>
     </div>
-    <div class="quick-actions" style="margin-top:0.75rem;">
-        <a class="btn" style="text-decoration:none;" href="{% url 'skills-list' %}">Skills</a>
-        <a class="btn" style="text-decoration:none;" href="{% url 'education-list' %}">Education</a>
-        <a class="btn" style="text-decoration:none;" href="{% url 'project-list' %}">Projects</a>
-        <a class="btn" style="text-decoration:none;" href="{% url 'experience-list' %}">Experience</a>
-        <a class="btn" style="text-decoration:none;" href="{% url 'certification-list' %}">Certifications</a>
+    <div class="quick-actions u-mt-3">
+        <a class="btn-secondary" href="{% url 'skills-list' %}">Skills</a>
+        <a class="btn-secondary" href="{% url 'education-list' %}">Education</a>
+        <a class="btn-secondary" href="{% url 'project-list' %}">Projects</a>
+        <a class="btn-secondary" href="{% url 'experience-list' %}">Experience</a>
+        <a class="btn-secondary" href="{% url 'certification-list' %}">Certifications</a>
     </div>
 </section>
 
@@ -110,16 +110,16 @@
     </div>
 
     {% if pending_offers %}
-        <h3 class="section-title" style="margin-top:1rem;">Offers awaiting your response</h3>
-        <table class="data-table">
+        <h3 class="section-title u-mt-4">Offers awaiting your response</h3>
+        <table class="data-table table-stack">
             <thead><tr><th scope="col">Company</th><th scope="col">Role</th><th scope="col">Received</th><th scope="col"></th></tr></thead>
             <tbody>
                 {% for offer in pending_offers %}
                 <tr>
-                    <td>{{ offer.application.opportunity.employer.name }}</td>
-                    <td>{{ offer.offered_title }}</td>
-                    <td>{{ offer.created_at|date:"M j, Y" }}</td>
-                    <td><a class="btn" href="{% url 'application-detail' offer.application.pk %}">Review Offer</a></td>
+                    <td data-label="Company">{{ offer.application.opportunity.employer.name }}</td>
+                    <td data-label="Role">{{ offer.offered_title }}</td>
+                    <td data-label="Received">{{ offer.created_at|date:"M j, Y" }}</td>
+                    <td data-label=""><a class="btn btn-sm" href="{% url 'application-detail' offer.application.pk %}">Review Offer</a></td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -127,22 +127,22 @@
     {% endif %}
 
     {% if recent_applications %}
-        <table class="data-table" style="margin-top:0.75rem;">
+        <table class="data-table table-stack u-mt-3">
             <thead>
                 <tr><th scope="col">Opportunity</th><th scope="col">Employer</th><th scope="col">Applied</th><th scope="col">Status</th></tr>
             </thead>
             <tbody>
                 {% for application in recent_applications %}
                     <tr>
-                        <td><a href="{% url 'application-detail' application.pk %}">{{ application.opportunity.title }}</a></td>
-                        <td>{{ application.opportunity.employer.name }}</td>
-                        <td>{{ application.submitted_at|date:"M j, Y" }}</td>
-                        <td><span class="status-badge status-{{ application.status }}">{{ application.get_status_display }}</span></td>
+                        <td data-label="Opportunity"><a href="{% url 'application-detail' application.pk %}">{{ application.opportunity.title }}</a></td>
+                        <td data-label="Employer">{{ application.opportunity.employer.name }}</td>
+                        <td data-label="Applied">{{ application.submitted_at|date:"M j, Y" }}</td>
+                        <td data-label="Status"><span class="status-badge status-{{ application.status }}">{{ application.get_status_display }}</span></td>
                     </tr>
                 {% endfor %}
             </tbody>
         </table>
-        <p style="margin-top:0.75rem;"><a class="btn" style="text-decoration:none;" href="{% url 'my-applications' %}">View all applications</a></p>
+        <p class="u-mt-3"><a class="btn-secondary" href="{% url 'my-applications' %}">View all applications</a></p>
     {% else %}
         <div class="empty-state">
             <p>No applications yet.</p>
@@ -154,56 +154,56 @@
 <section class="card" aria-labelledby="evidence-heading">
     <h2 id="evidence-heading" class="section-title">Assessment evidence</h2>
     {% if assessment_evidence %}
-        <table class="data-table">
+        <table class="data-table table-stack">
             <thead>
                 <tr><th scope="col">Assessment</th><th scope="col">Skills</th><th scope="col">Opportunity</th><th scope="col">Score</th><th scope="col">Completed</th></tr>
             </thead>
             <tbody>
                 {% for attempt in assessment_evidence %}
                     <tr>
-                        <td>{{ attempt.assessment.title }}</td>
-                        <td>{% for s in attempt.assessment.skills.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
-                        <td>{{ attempt.assessment.opportunity.title }}</td>
-                        <td>
+                        <td data-label="Assessment">{{ attempt.assessment.title }}</td>
+                        <td data-label="Skills">{% for s in attempt.assessment.skills.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
+                        <td data-label="Opportunity">{{ attempt.assessment.opportunity.title }}</td>
+                        <td data-label="Score">
                             {{ attempt.score }} / {{ attempt.max_score }}
                             {% if attempt.percentage is not None %}({{ attempt.percentage }}%){% endif %}
                             {% if attempt.passed is not None %} &middot; {% if attempt.passed %}Passed{% else %}Not Passed{% endif %}{% endif %}
                         </td>
-                        <td>{{ attempt.graded_at|date:"M Y" }}</td>
+                        <td data-label="Completed">{{ attempt.graded_at|date:"M Y" }}</td>
                     </tr>
                 {% endfor %}
             </tbody>
         </table>
-        <p style="color:#777; font-size:0.8rem; margin-top:0.5rem;">Assessment results are evidence from the specific employer who created them — not a platform-wide verification.</p>
+        <p class="text-muted text-xs u-mt-2">Assessment results are evidence from the specific employer who created them — not a platform-wide verification.</p>
     {% else %}
-        <p style="color:#777;">No completed assessments yet. Apply to an opportunity with an assessment to start building evidence of your skills.</p>
+        <p class="text-muted">No completed assessments yet. Apply to an opportunity with an assessment to start building evidence of your skills.</p>
     {% endif %}
 </section>
 
 <section class="card" aria-labelledby="experience-evidence-heading">
     <h2 id="experience-evidence-heading" class="section-title">Experience evidence</h2>
     {% if completed_experiences %}
-        <table class="data-table">
+        <table class="data-table table-stack">
             <thead>
                 <tr><th scope="col">Experience</th><th scope="col">Organization</th><th scope="col">Skills</th><th scope="col">Tasks completed</th><th scope="col">Completed</th></tr>
             </thead>
             <tbody>
                 {% for participation in completed_experiences %}
                     <tr>
-                        <td><a href="{% url 'my-experience-detail' participation.pk %}">{{ participation.opportunity.title }}</a></td>
-                        <td>{{ participation.opportunity.employer.name }}</td>
-                        <td>{% for s in participation.demonstrated_skills %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
-                        <td>{% with progress=participation.progress %}{{ progress.0 }} / {{ progress.1 }}{% endwith %}</td>
-                        <td>{{ participation.completed_at|date:"M Y" }}</td>
+                        <td data-label="Experience"><a href="{% url 'my-experience-detail' participation.pk %}">{{ participation.opportunity.title }}</a></td>
+                        <td data-label="Organization">{{ participation.opportunity.employer.name }}</td>
+                        <td data-label="Skills">{% for s in participation.demonstrated_skills %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
+                        <td data-label="Tasks completed">{% with progress=participation.progress %}{{ progress.0 }} / {{ progress.1 }}{% endwith %}</td>
+                        <td data-label="Completed">{{ participation.completed_at|date:"M Y" }}</td>
                     </tr>
                 {% endfor %}
             </tbody>
         </table>
-        <p style="color:#777; font-size:0.8rem; margin-top:0.5rem;">Experience records are evidence from the specific employer who provided them — not a platform-wide certification.</p>
+        <p class="text-muted text-xs u-mt-2">Experience records are evidence from the specific employer who provided them — not a platform-wide certification.</p>
     {% else %}
-        <p style="color:#777;">No completed experiences yet. Apply to a real-world experience opportunity to start building evidence of what you can do.</p>
+        <p class="text-muted">No completed experiences yet. Apply to a real-world experience opportunity to start building evidence of what you can do.</p>
     {% endif %}
-    <p style="margin-top:0.75rem;"><a class="btn" href="{% url 'my-experiences' %}">View all my experiences</a></p>
+    <p class="u-mt-3"><a class="btn-secondary" href="{% url 'my-experiences' %}">View all my experiences</a></p>
 </section>
 
 {% endblock %}

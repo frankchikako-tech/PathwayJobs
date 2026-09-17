@@ -39,7 +39,7 @@
         {% endif %}
 
         <button type="submit" class="btn">Save Question</button>
-        <a class="btn" style="text-decoration:none;" href="{% url 'assessment-manage' opportunity.pk %}">Cancel</a>
+        <a class="btn" href="{% url 'assessment-manage' opportunity.pk %}">Cancel</a>
     </form>
 </div>
 {% endblock %}

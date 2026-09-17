@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Page not found — PathwayJobs{% endblock %}
+{% block content %}
+<div class="error-page">
+    <p class="error-code">404</p>
+    <h1>We can't find that page</h1>
+    <p>It may have moved, been removed, or the link might be wrong. If you followed a link from elsewhere on PathwayJobs, it's a mistake on our end — not yours.</p>
+    <div class="quick-actions">
+        <a class="btn" href="{% url 'home' %}">Go to PathwayJobs</a>
+    </div>
+</div>
+{% endblock %}

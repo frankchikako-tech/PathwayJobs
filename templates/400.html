@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Bad request — PathwayJobs{% endblock %}
+{% block content %}
+<div class="error-page">
+    <p class="error-code">400</p>
+    <h1>Something about that request wasn't right</h1>
+    <p>The page may have been reached with missing or unexpected information. Try going back and starting again.</p>
+    <div class="quick-actions">
+        <a class="btn" href="{% url 'home' %}">Go to PathwayJobs</a>
+    </div>
+</div>
+{% endblock %}

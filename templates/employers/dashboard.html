@@ -38,7 +38,7 @@
         <div class="progress-fill" style="width: {{ completeness }}%;"></div>
     </div>
     {% if completeness < 100 %}
-        <p style="margin-top:0.75rem;">
+        <p class="u-mt-3">
             <a class="btn" href="{% url 'company-profile-edit' %}">Complete Profile</a>
         </p>
     {% endif %}
@@ -60,7 +60,27 @@
 </section>
 
 <section class="card" aria-labelledby="overview-heading">
-    <h2 id="overview-heading" class="section-title">Overview</h2>
+    <h2 id="overview-heading" class="section-title">Needs your attention</h2>
+    <div class="stat-grid">
+        <div class="stat-tile">
+            <span class="stat-value">{{ application_counts.needs_review }}</span>
+            <span class="stat-label">Applications needing review</span>
+        </div>
+        <div class="stat-tile">
+            <span class="stat-value">{{ pending_offer_count }}</span>
+            <span class="stat-label">Pending offers</span>
+        </div>
+        <div class="stat-tile">
+            <span class="stat-value">{{ pending_invitation_count }}</span>
+            <span class="stat-label"><a href="{% url 'engagement-invitations' %}">Pending invitations</a></span>
+        </div>
+        <div class="stat-tile">
+            <span class="stat-value">{{ unread_message_count }}</span>
+            <span class="stat-label"><a href="{% url 'conversation-list' %}">Unread messages</a></span>
+        </div>
+    </div>
+
+    <h3 class="section-title u-mt-4">Opportunities &amp; applications</h3>
     <div class="stat-grid">
         <div class="stat-tile">
             <span class="stat-value">{{ opportunity_counts.total }}</span>
@@ -68,7 +88,7 @@
         </div>
         <div class="stat-tile">
             <span class="stat-value">{{ opportunity_counts.published }}</span>
-            <span class="stat-label">Published</span>
+            <span class="stat-label">Published opportunities</span>
         </div>
         <div class="stat-tile">
             <span class="stat-value">{{ opportunity_counts.draft }}</span>
@@ -78,30 +98,10 @@
             <span class="stat-value">{{ application_counts.total }}</span>
             <span class="stat-label">Total applications</span>
         </div>
-        <div class="stat-tile">
-            <span class="stat-value">{{ application_counts.needs_review }}</span>
-            <span class="stat-label">Needing review</span>
-        </div>
-        <div class="stat-tile">
-            <span class="stat-value">{{ application_counts.shortlisted }}</span>
-            <span class="stat-label">Shortlisted</span>
-        </div>
-        <div class="stat-tile">
-            <span class="stat-value">{{ application_counts.interview }}</span>
-            <span class="stat-label">Interviews</span>
-        </div>
-        <div class="stat-tile">
-            <span class="stat-value">{{ application_counts.offer }}</span>
-            <span class="stat-label">Offers</span>
-        </div>
-        <div class="stat-tile">
-            <span class="stat-value">{{ application_counts.hired }}</span>
-            <span class="stat-label">Hires</span>
-        </div>
-        <div class="stat-tile">
-            <span class="stat-value">{{ pending_offer_count }}</span>
-            <span class="stat-label">Pending offers</span>
-        </div>
+    </div>
+
+    <h3 class="section-title u-mt-4">Talent</h3>
+    <div class="stat-grid">
         <div class="stat-tile">
             <span class="stat-value">{{ saved_candidate_count }}</span>
             <span class="stat-label"><a href="{% url 'talent-saved-list' %}">Saved candidates</a></span>
@@ -111,20 +111,13 @@
             <span class="stat-label"><a href="{% url 'engagement-interests' %}">Active interest</a></span>
         </div>
         <div class="stat-tile">
-            <span class="stat-value">{{ pending_invitation_count }}</span>
-            <span class="stat-label"><a href="{% url 'engagement-invitations' %}">Pending invitations</a></span>
-        </div>
-        <div class="stat-tile">
             <span class="stat-value">{{ active_talent_search_count }}</span>
             <span class="stat-label"><a href="{% url 'saved-talent-searches' %}">Saved searches</a></span>
         </div>
-        <div class="stat-tile">
-            <span class="stat-value">{{ unread_message_count }}</span>
-            <span class="stat-label"><a href="{% url 'conversation-list' %}">Unread messages</a></span>
-        </div>
     </div>
+
     {% if recent_talent_search_alerts %}
-    <p style="margin-top:1rem;">
+    <p class="u-mt-4">
         <strong>Recent saved-search alerts:</strong>
         {% for note in recent_talent_search_alerts %}
             <a href="{{ note.url }}">{{ note.title }}</a>{% if not forloop.last %}, {% endif %}
@@ -132,7 +125,7 @@
     </p>
     {% endif %}
     {% if recent_conversations %}
-    <p style="margin-top:0.5rem;">
+    <p class="u-mt-2">
         <strong>Recent conversations:</strong>
         {% for row in recent_conversations %}
             <a href="{% url 'conversation-detail' row.conversation.pk %}">{{ row.conversation.student.username }} ({{ row.context_label }})</a>{% if not forloop.last %}, {% endif %}
@@ -144,7 +137,7 @@
 <section class="card" aria-labelledby="opportunities-heading">
     <h2 id="opportunities-heading" class="section-title">Your opportunities</h2>
     {% if recent_opportunities %}
-        <table class="data-table">
+        <table class="data-table table-stack">
             <thead>
                 <tr>
                     <th scope="col">Title</th>
@@ -156,15 +149,15 @@
             <tbody>
                 {% for opportunity in recent_opportunities %}
                     <tr>
-                        <td><a href="{% url 'opportunity-edit' opportunity.pk %}">{{ opportunity.title }}</a></td>
-                        <td>{{ opportunity.get_opportunity_type_display }}</td>
-                        <td><span class="status-badge status-{{ opportunity.status }}">{{ opportunity.get_status_display }}</span></td>
-                        <td>{{ opportunity.application_deadline|date:"M j, Y"|default:"—" }}</td>
+                        <td data-label="Title"><a href="{% url 'opportunity-edit' opportunity.pk %}">{{ opportunity.title }}</a></td>
+                        <td data-label="Type">{{ opportunity.get_opportunity_type_display }}</td>
+                        <td data-label="Status"><span class="status-badge status-{{ opportunity.status }}">{{ opportunity.get_status_display }}</span></td>
+                        <td data-label="Deadline">{{ opportunity.application_deadline|date:"M j, Y"|default:"—" }}</td>
                     </tr>
                 {% endfor %}
             </tbody>
         </table>
-        <p style="margin-top:0.75rem;"><a class="btn" href="{% url 'opportunity-list' %}">Manage all opportunities</a></p>
+        <p class="u-mt-3"><a class="btn-secondary" href="{% url 'opportunity-list' %}">Manage all opportunities</a></p>
     {% else %}
         <div class="empty-state">
             <p>No opportunities yet.</p>
@@ -176,7 +169,7 @@
 <section class="card" aria-labelledby="applications-heading">
     <h2 id="applications-heading" class="section-title">Recent applications</h2>
     {% if recent_applications %}
-        <table class="data-table">
+        <table class="data-table table-stack">
             <thead>
                 <tr>
                     <th scope="col">Candidate</th>
@@ -188,14 +181,14 @@
             <tbody>
                 {% for application in recent_applications %}
                     <tr>
-                        <td>{{ application.student.username }}</td>
-                        <td>
+                        <td data-label="Candidate">{{ application.student.username }}</td>
+                        <td data-label="Opportunity">
                             <a href="{% url 'application-candidate-detail' application.opportunity.pk application.pk %}">
                                 {{ application.opportunity.title }}
                             </a>
                         </td>
-                        <td>{{ application.submitted_at|date:"M j, Y" }}</td>
-                        <td><span class="status-badge status-{{ application.status }}">{{ application.get_status_display }}</span></td>
+                        <td data-label="Applied">{{ application.submitted_at|date:"M j, Y" }}</td>
+                        <td data-label="Status"><span class="status-badge status-{{ application.status }}">{{ application.get_status_display }}</span></td>
                     </tr>
                 {% endfor %}
             </tbody>
@@ -228,15 +221,15 @@
 <section class="card" aria-labelledby="activity-heading">
     <h2 id="activity-heading" class="section-title">Recent activity</h2>
     {% if activity %}
-        <table class="data-table">
+        <table class="data-table table-stack">
             <thead>
                 <tr><th scope="col">Date</th><th scope="col">Event</th></tr>
             </thead>
             <tbody>
                 {% for entry in activity %}
                     <tr>
-                        <td>{{ entry.created_at|date:"M j, Y g:i A" }}</td>
-                        <td>{{ entry.action }}</td>
+                        <td data-label="Date">{{ entry.created_at|date:"M j, Y g:i A" }}</td>
+                        <td data-label="Event">{{ entry.action }}</td>
                     </tr>
                 {% endfor %}
             </tbody>

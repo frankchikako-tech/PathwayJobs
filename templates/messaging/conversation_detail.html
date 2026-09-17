@@ -4,28 +4,35 @@
 
 <p><a href="{% url 'conversation-list' %}">&larr; All conversations</a></p>
 
-<h1>{{ other_participant_display }}</h1>
-<p style="color:#555;">{{ context_label_display }} &middot; <a href="{% url 'report-conversation' conversation.pk %}" style="color:#777; font-size:0.85rem;">Report this conversation</a></p>
+<div class="page-header">
+    <div class="page-header-text">
+        <h1>{{ other_participant_display }}</h1>
+        <p>{{ context_label_display }}</p>
+    </div>
+    <div class="page-header-actions">
+        <a href="{% url 'report-conversation' conversation.pk %}" class="text-muted text-small">Report this conversation</a>
+    </div>
+</div>
 
 {% if page_obj.has_next %}
 <p><a href="?page={{ page_obj.next_page_number }}">Load older messages</a></p>
 {% endif %}
 
-<div class="card" style="display:flex; flex-direction:column; gap:0.75rem;">
+<div class="card message-thread">
     {% if chronological_messages %}
         {% for message in chronological_messages %}
-        <div style="max-width:75%; {% if message.sender_id == request.user.id %}align-self:flex-end; text-align:right;{% else %}align-self:flex-start;{% endif %}">
-            <p style="margin:0; padding:0.5rem 0.75rem; border-radius:8px; background:{% if message.sender_id == request.user.id %}var(--color-primary, #2d5bff); color:#fff;{% else %}#f0f0f0;{% endif %} white-space:pre-wrap; word-break:break-word;">{{ message.body }}</p>
-            <p style="margin:0.15rem 0 0; color:#999; font-size:0.75rem;">{{ message.sender.username }} &middot; {{ message.created_at|date:"M j, g:i a" }} &middot; <a href="{% url 'report-message' message.pk %}" style="color:#999;">Report</a></p>
+        <div class="message-row {% if message.sender_id == request.user.id %}message-row--mine{% endif %}">
+            <p class="message-bubble">{{ message.body }}</p>
+            <p class="message-meta">{{ message.sender.username }} &middot; {{ message.created_at|date:"M j, g:i a" }} &middot; <a href="{% url 'report-message' message.pk %}" class="text-muted">Report</a></p>
         </div>
         {% endfor %}
     {% else %}
-        <p style="color:#777;">No messages yet. {% if can_send_messages %}Start the conversation below.{% endif %}</p>
+        <p class="text-muted">No messages yet. {% if can_send_messages %}Start the conversation below.{% endif %}</p>
     {% endif %}
 </div>
 
 {% if can_send_messages %}
-<form method="post" action="{% url 'conversation-send' conversation.pk %}" class="card" style="margin-top:1rem;">
+<form method="post" action="{% url 'conversation-send' conversation.pk %}" class="card u-mt-4">
     {% csrf_token %}
     <div class="form-field">
         <label for="id_body">Message</label>
@@ -34,7 +41,7 @@
     <button class="btn" type="submit">Send</button>
 </form>
 {% else %}
-<div class="card empty-state" style="margin-top:1rem;">
+<div class="card empty-state u-mt-4">
     <p>This conversation is no longer open for new messages.</p>
 </div>
 {% endif %}

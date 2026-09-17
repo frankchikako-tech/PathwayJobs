@@ -12,7 +12,7 @@
 <div class="card">
     <p>
         <strong>{{ attempt.assessment.title }}</strong><br>
-        <span class="status-badge">{{ attempt.display_status }}</span>
+        <span class="status-badge status-{{ attempt.display_status|slugify }}">{{ attempt.display_status }}</span>
         {% if attempt.submitted_at %}&middot; Submitted {{ attempt.submitted_at|date:"M j, Y g:i A" }}{% endif %}
     </p>
     {% if attempt.graded_at %}

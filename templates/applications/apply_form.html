@@ -39,7 +39,7 @@
             </div>
         {% endfor %}
         <button type="submit" class="btn">Submit Application</button>
-        <a class="btn btn-disabled" style="text-decoration:none;" href="{% url 'opportunity-detail' opportunity.pk %}">Cancel</a>
+        <a class="btn btn-disabled" href="{% url 'opportunity-detail' opportunity.pk %}">Cancel</a>
     </form>
 </div>
 {% endblock %}

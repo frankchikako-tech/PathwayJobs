@@ -17,8 +17,8 @@
 </form>
 
 {% if page_obj.object_list %}
-<div class="card" style="overflow-x:auto;">
-    <table class="data-table">
+<div class="card">
+    <table class="data-table table-stack">
         <thead>
             <tr>
                 <th scope="col">Company</th>
@@ -31,33 +31,33 @@
         <tbody>
             {% for employer in page_obj %}
             <tr>
-                <td>{{ employer.name }}</td>
-                <td>{{ employer.owner.email }}</td>
-                <td><span class="status-badge status-{{ employer.verification_status }}">{{ employer.get_verification_status_display }}</span></td>
-                <td>{{ employer.created_at|date:"M j, Y" }}</td>
-                <td>
+                <td data-label="Company">{{ employer.name }}</td>
+                <td data-label="Owner">{{ employer.owner.email }}</td>
+                <td data-label="Status"><span class="status-badge status-{{ employer.verification_status }}">{{ employer.get_verification_status_display }}</span></td>
+                <td data-label="Created">{{ employer.created_at|date:"M j, Y" }}</td>
+                <td data-label="Actions">
                     {% if employer.verification_status == "pending" %}
                         <form method="post" action="{% url 'staff-employer-action' employer.pk 'verify' %}" class="inline-form">
                             {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
-                            <button class="btn" type="submit">Verify</button>
+                            <button class="btn-secondary" type="submit">Verify</button>
                         </form>
                         <form method="post" action="{% url 'staff-employer-action' employer.pk 'reject' %}" class="inline-form">
                             {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
-                            <button class="btn btn-danger" type="submit">Reject</button>
+                            <button class="btn-danger" type="submit">Reject</button>
                         </form>
                     {% elif employer.verification_status == "verified" %}
                         <form method="post" action="{% url 'staff-employer-action' employer.pk 'suspend' %}" class="inline-form">
                             {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
                             <input type="text" name="reason" placeholder="Reason (required)" required>
-                            <button class="btn btn-danger" type="submit" onclick="return confirm('Suspend {{ employer.name }}?');">Suspend</button>
+                            <button class="btn-danger" type="submit" onclick="return confirm('Suspend {{ employer.name }}?');">Suspend</button>
                         </form>
                     {% elif employer.verification_status == "suspended" %}
                         <form method="post" action="{% url 'staff-employer-action' employer.pk 'restore' %}" class="inline-form">
                             {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
-                            <button class="btn" type="submit">Restore</button>
+                            <button class="btn-secondary" type="submit">Restore</button>
                         </form>
                     {% else %}
-                        <span style="color:#777;">—</span>
+                        <span class="text-muted">—</span>
                     {% endif %}
                 </td>
             </tr>
@@ -68,11 +68,11 @@
 
 <nav class="pagination" aria-label="Pagination">
     {% if page_obj.has_previous %}
-        <a class="btn" href="?q={{ q }}&status={{ status }}&page={{ page_obj.previous_page_number }}">Previous</a>
+        <a class="btn-secondary" href="?q={{ q }}&status={{ status }}&page={{ page_obj.previous_page_number }}">Previous</a>
     {% endif %}
     <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
     {% if page_obj.has_next %}
-        <a class="btn" href="?q={{ q }}&status={{ status }}&page={{ page_obj.next_page_number }}">Next</a>
+        <a class="btn-secondary" href="?q={{ q }}&status={{ status }}&page={{ page_obj.next_page_number }}">Next</a>
     {% endif %}
 </nav>
 {% else %}

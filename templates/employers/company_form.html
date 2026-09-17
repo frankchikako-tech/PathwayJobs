@@ -18,7 +18,7 @@
         {% endfor %}
         <button type="submit" class="btn">Save</button>
         {% if employer %}
-            <a class="btn btn-disabled" style="text-decoration:none;" href="{% url 'dashboard' %}">Cancel</a>
+            <a class="btn btn-disabled" href="{% url 'dashboard' %}">Cancel</a>
         {% endif %}
     </form>
 </div>

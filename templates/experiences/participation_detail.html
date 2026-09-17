@@ -12,7 +12,7 @@
     <p style="margin:0 0 0.25rem; color:#555;">{{ opportunity.employer.name }}</p>
     <h1 style="margin:0 0 0.5rem;">{{ opportunity.title }}</h1>
     <p>
-        <span class="status-badge">{{ participation.get_status_display }}</span>
+        <span class="status-badge status-{{ participation.status }}">{{ participation.get_status_display }}</span>
         {% if is_employer_view %}&middot; {{ participation.student.username }}{% endif %}
         &middot; Accepted {{ participation.accepted_at|date:"M j, Y" }}
         {% if participation.started_at %} &middot; Started {{ participation.started_at|date:"M j, Y" }}{% endif %}
@@ -79,7 +79,7 @@
     {% elif participation.status == "accepted" or participation.status == "in_progress" %}
         <div class="quick-actions" style="margin-top:1rem;">
             <form method="post" action="{% url 'my-experience-withdraw' participation.pk %}" class="inline-form">
-                {% csrf_token %}<button class="btn" type="submit">Withdraw</button>
+                {% csrf_token %}<button class="btn-danger" type="submit">Withdraw</button>
             </form>
         </div>
     {% endif %}

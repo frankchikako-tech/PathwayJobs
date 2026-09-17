@@ -2,8 +2,12 @@
 {% block title %}Staff Operations — PathwayJobs{% endblock %}
 {% block content %}
 
-<h1>Platform Operations</h1>
-<p style="color:#777;">Generated {{ health.generated_at|date:"M j, Y g:i A" }}.</p>
+<div class="page-header">
+    <div class="page-header-text">
+        <h1>Platform Operations</h1>
+        <p class="text-muted">Generated {{ health.generated_at|date:"M j, Y g:i A" }}.</p>
+    </div>
+</div>
 
 <section class="card" aria-labelledby="attention-heading">
     <h2 id="attention-heading" class="section-title">Needs attention</h2>
@@ -81,22 +85,22 @@
 <section class="card" aria-labelledby="recent-audit-heading">
     <h2 id="recent-audit-heading" class="section-title">Recent staff actions</h2>
     {% if recent_audit %}
-        <table class="data-table">
+        <table class="data-table table-stack">
             <thead>
                 <tr><th scope="col">Date</th><th scope="col">Actor</th><th scope="col">Action</th><th scope="col">Target</th></tr>
             </thead>
             <tbody>
                 {% for entry in recent_audit %}
                     <tr>
-                        <td>{{ entry.created_at|date:"M j, Y g:i A" }}</td>
-                        <td>{{ entry.actor.username|default:"—" }}</td>
-                        <td>{{ entry.action }}</td>
-                        <td>{{ entry.target_type }} #{{ entry.target_id }}</td>
+                        <td data-label="Date">{{ entry.created_at|date:"M j, Y g:i A" }}</td>
+                        <td data-label="Actor">{{ entry.actor.username|default:"—" }}</td>
+                        <td data-label="Action">{{ entry.action }}</td>
+                        <td data-label="Target">{{ entry.target_type }} #{{ entry.target_id }}</td>
                     </tr>
                 {% endfor %}
             </tbody>
         </table>
-        <p style="margin-top:0.75rem;"><a class="btn" href="{% url 'staff-audit-log' %}">View full audit log</a></p>
+        <p class="u-mt-3"><a class="btn-secondary" href="{% url 'staff-audit-log' %}">View full audit log</a></p>
     {% else %}
         <div class="empty-state"><p>No staff actions recorded yet.</p></div>
     {% endif %}

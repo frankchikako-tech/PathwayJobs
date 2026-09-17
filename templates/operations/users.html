@@ -22,8 +22,8 @@
 </form>
 
 {% if page_obj.object_list %}
-<div class="card" style="overflow-x:auto;">
-    <table class="data-table">
+<div class="card">
+    <table class="data-table table-stack">
         <thead>
             <tr>
                 <th scope="col">Username</th>
@@ -37,30 +37,30 @@
         <tbody>
             {% for user_obj in page_obj %}
             <tr>
-                <td>{{ user_obj.username }}</td>
-                <td>{{ user_obj.email }}</td>
-                <td>{{ user_obj.get_role_display }}</td>
-                <td>
+                <td data-label="Username">{{ user_obj.username }}</td>
+                <td data-label="Email">{{ user_obj.email }}</td>
+                <td data-label="Role">{{ user_obj.get_role_display }}</td>
+                <td data-label="Status">
                     <span class="status-badge status-{% if user_obj.is_active %}verified{% else %}suspended{% endif %}">
                         {% if user_obj.is_active %}Active{% else %}Suspended{% endif %}
                     </span>
                 </td>
-                <td>{{ user_obj.date_joined|date:"M j, Y" }}</td>
-                <td>
+                <td data-label="Joined">{{ user_obj.date_joined|date:"M j, Y" }}</td>
+                <td data-label="Actions">
                     {% if user_obj.role == "admin" %}
-                        <span style="color:#777;">—</span>
+                        <span class="text-muted">—</span>
                     {% elif user_obj.is_active %}
                         <form method="post" action="{% url 'staff-user-action' user_obj.pk 'suspend' %}" class="inline-form">
                             {% csrf_token %}
                             <input type="hidden" name="next" value="{{ request.get_full_path }}">
                             <input type="text" name="reason" placeholder="Reason (required)" required>
-                            <button class="btn btn-danger" type="submit" onclick="return confirm('Suspend {{ user_obj.username }}?');">Suspend</button>
+                            <button class="btn-danger" type="submit" onclick="return confirm('Suspend {{ user_obj.username }}?');">Suspend</button>
                         </form>
                     {% else %}
                         <form method="post" action="{% url 'staff-user-action' user_obj.pk 'reactivate' %}" class="inline-form">
                             {% csrf_token %}
                             <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                            <button class="btn" type="submit">Reactivate</button>
+                            <button class="btn-secondary" type="submit">Reactivate</button>
                         </form>
                     {% endif %}
                 </td>
@@ -72,11 +72,11 @@
 
 <nav class="pagination" aria-label="Pagination">
     {% if page_obj.has_previous %}
-        <a class="btn" href="?q={{ q }}&role={{ role }}&active={{ active }}&page={{ page_obj.previous_page_number }}">Previous</a>
+        <a class="btn-secondary" href="?q={{ q }}&role={{ role }}&active={{ active }}&page={{ page_obj.previous_page_number }}">Previous</a>
     {% endif %}
     <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
     {% if page_obj.has_next %}
-        <a class="btn" href="?q={{ q }}&role={{ role }}&active={{ active }}&page={{ page_obj.next_page_number }}">Next</a>
+        <a class="btn-secondary" href="?q={{ q }}&role={{ role }}&active={{ active }}&page={{ page_obj.next_page_number }}">Next</a>
     {% endif %}
 </nav>
 {% else %}

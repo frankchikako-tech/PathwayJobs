@@ -6,9 +6,9 @@
 <p><a href="{% url 'student-dashboard' %}">&larr; Dashboard</a> &middot; <a href="{% url 'engagement-my-invitations' %}">Invitations</a></p>
 
 <div class="card filter-bar" role="search" aria-label="Filter by status">
-    <a class="btn {% if status %}btn-disabled{% endif %}" style="text-decoration:none;" href="?">All</a>
+    <a class="btn {% if status %}btn-disabled{% endif %}" href="?">All</a>
     {% for value, label in statuses %}
-        <a class="btn {% if status != value %}btn-disabled{% endif %}" style="text-decoration:none;" href="?status={{ value }}">{{ label }}</a>
+        <a class="btn {% if status != value %}btn-disabled{% endif %}" href="?status={{ value }}">{{ label }}</a>
     {% endfor %}
 </div>
 
@@ -24,7 +24,7 @@
                 <td>{{ interest.employer.name }}</td>
                 <td>{{ interest.message|default:"—" }}</td>
                 <td>{{ interest.created_at|date:"M j, Y" }}</td>
-                <td><span class="status-badge">{{ interest.get_status_display }}</span></td>
+                <td><span class="status-badge status-{{ interest.status }}">{{ interest.get_status_display }}</span></td>
                 <td>
                     {% if interest.status == "active" %}
                     <form method="post" action="{% url 'engagement-my-interest-action' interest.pk 'accept' %}" class="inline-form">

@@ -4,6 +4,7 @@ from rest_framework import status
 from rest_framework.test import APIClient
 
 from accounts.models import User
+from accounts.services import DuplicateEmailError, create_student_user, generate_username_base
 from core.factories import StudentFactory
 
 
@@ -14,7 +15,9 @@ class TestRegistration:
         response = client.post(
             reverse("register"),
             {
-                "username": "student1",
+                "first_name": "Frank",
+                "middle_name": "Chika",
+                "last_name": "Ukeje",
                 "email": "student1@example.com",
                 "password": "a-strong-password-1",
                 "role": "student",
@@ -22,8 +25,9 @@ class TestRegistration:
         )
         assert response.status_code == status.HTTP_201_CREATED
         assert response.data["user"]["role"] == "student"
+        assert response.data["user"]["username"] == "frank_chika_ukeje"
         assert "token" in response.data
-        assert User.objects.filter(username="student1").exists()
+        assert User.objects.filter(username="frank_chika_ukeje").exists()
 
     def test_employer_can_register(self):
         client = APIClient()
@@ -38,6 +42,7 @@ class TestRegistration:
         )
         assert response.status_code == status.HTTP_201_CREATED
         assert response.data["user"]["role"] == "employer"
+        assert response.data["user"]["username"] == "employer1"
 
     def test_cannot_register_as_admin(self):
         """Admin is not a selectable role on public registration — this
@@ -55,33 +60,167 @@ class TestRegistration:
         assert response.status_code == status.HTTP_400_BAD_REQUEST
         assert not User.objects.filter(username="wannabe-admin").exists()
 
-    def test_weak_password_rejected(self):
+    def test_missing_role_rejected(self):
+        client = APIClient()
+        response = client.post(
+            reverse("register"),
+            {"email": "norole@example.com", "password": "a-strong-password-1"},
+        )
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+    def test_weak_password_rejected_for_student(self):
         client = APIClient()
         response = client.post(
             reverse("register"),
             {
-                "username": "weakpass",
+                "first_name": "Weak",
+                "last_name": "Pass",
                 "email": "weak@example.com",
                 "password": "123",
                 "role": "student",
             },
         )
         assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert not User.objects.filter(email="weak@example.com").exists()
+
+    def test_weak_password_rejected_for_employer(self):
+        client = APIClient()
+        response = client.post(
+            reverse("register"),
+            {
+                "username": "weakpass",
+                "email": "weak2@example.com",
+                "password": "123",
+                "role": "employer",
+            },
+        )
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
         assert not User.objects.filter(username="weakpass").exists()
 
-    def test_duplicate_email_rejected(self):
+    def test_duplicate_email_rejected_for_student(self):
         client = APIClient()
         StudentFactory(email="dupe@example.com")
         response = client.post(
             reverse("register"),
             {
-                "username": "someoneelse",
+                "first_name": "Someone",
+                "last_name": "Else",
                 "email": "dupe@example.com",
                 "password": "a-strong-password-1",
                 "role": "student",
             },
         )
         assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+    def test_duplicate_email_rejected_for_employer(self):
+        client = APIClient()
+        StudentFactory(email="dupe2@example.com")
+        response = client.post(
+            reverse("register"),
+            {
+                "username": "someoneelse",
+                "email": "dupe2@example.com",
+                "password": "a-strong-password-1",
+                "role": "employer",
+            },
+        )
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+    def test_student_registration_spoofed_username_ignored(self):
+        """StudentRegisterSerializer has no `username` field at all — a
+        client POSTing one anyway has it silently ignored, never reaching
+        `validated_data`, let alone the created user."""
+        client = APIClient()
+        response = client.post(
+            reverse("register"),
+            {
+                "first_name": "Spoof",
+                "last_name": "Api",
+                "email": "spoofapi@example.com",
+                "password": "a-strong-password-1",
+                "role": "student",
+                "username": "totally-different-username",
+            },
+        )
+        assert response.status_code == status.HTTP_201_CREATED
+        assert response.data["user"]["username"] == "spoof_api"
+        assert not User.objects.filter(username="totally-different-username").exists()
+
+    def test_student_registration_duplicate_full_name_gets_suffixed_username(self):
+        client = APIClient()
+        StudentFactory(username="jane_mary_doe", first_name="Jane", last_name="Doe")
+        response = client.post(
+            reverse("register"),
+            {
+                "first_name": "Jane",
+                "middle_name": "Mary",
+                "last_name": "Doe",
+                "email": "jane2@example.com",
+                "password": "a-strong-password-1",
+                "role": "student",
+            },
+        )
+        assert response.status_code == status.HTTP_201_CREATED
+        assert response.data["user"]["username"] != "jane_mary_doe"
+        assert response.data["user"]["username"].startswith("jane_mary_doe")
+
+
+@pytest.mark.django_db
+class TestUsernameGeneration:
+    def test_generate_username_base_normalizes_case_and_separators(self):
+        assert generate_username_base("Frank", "Chika", "Ukeje") == "frank_chika_ukeje"
+
+    def test_generate_username_base_skips_blank_middle_name(self):
+        assert generate_username_base("Ada", "", "Obi") == "ada_obi"
+
+    def test_generate_username_base_handles_accents(self):
+        assert generate_username_base("José", "", "Núñez") == "jose_nunez"
+
+    def test_generate_username_base_handles_punctuation(self):
+        assert generate_username_base("Mary Jane", "", "O'Brien") == "mary_jane_o_brien"
+
+    def test_generate_username_base_handles_multiple_spaces(self):
+        assert generate_username_base("  Anna   Maria  ", "", "Lopez") == "anna_maria_lopez"
+
+    def test_generate_username_base_never_empty(self):
+        assert generate_username_base("", "", "") == "student"
+
+    def test_create_student_user_deterministic_suffix_on_collision(self):
+        first = create_student_user(
+            first_name="John",
+            middle_name="David",
+            last_name="Smith",
+            email="john1@example.com",
+            password="a-strong-password-1",
+        )
+        second = create_student_user(
+            first_name="John",
+            middle_name="David",
+            last_name="Smith",
+            email="john2@example.com",
+            password="a-strong-password-1",
+        )
+        third = create_student_user(
+            first_name="John",
+            middle_name="David",
+            last_name="Smith",
+            email="john3@example.com",
+            password="a-strong-password-1",
+        )
+        assert first.username == "john_david_smith"
+        assert second.username == "john_david_smith_2"
+        assert third.username == "john_david_smith_3"
+
+    def test_create_student_user_rejects_duplicate_email(self):
+        StudentFactory(email="taken@example.com")
+        with pytest.raises(DuplicateEmailError):
+            create_student_user(
+                first_name="Someone",
+                middle_name="",
+                last_name="Else",
+                email="taken@example.com",
+                password="a-strong-password-1",
+            )
 
 
 @pytest.mark.django_db

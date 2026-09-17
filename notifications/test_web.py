@@ -204,14 +204,16 @@ class TestNavUnreadIndicator:
         make_notification(student)
         client.force_login(student)
         response = client.get(reverse("student-dashboard"))
-        assert b"Notifications (1)" in response.content
+        content = response.content.decode()
+        assert "Notifications" in content
+        assert '<span class="nav-badge">1</span>' in content
 
     def test_no_count_shown_when_zero_unread(self, client):
         student = StudentFactory()
         client.force_login(student)
         response = client.get(reverse("student-dashboard"))
-        assert b"Notifications (" not in response.content
+        assert b"nav-badge" not in response.content
 
     def test_anonymous_page_has_no_notification_count(self, client):
         response = client.get(reverse("home"))
-        assert b"Notifications (" not in response.content
+        assert b"nav-badge" not in response.content

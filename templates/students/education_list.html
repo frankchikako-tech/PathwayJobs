@@ -16,9 +16,9 @@
         </p>
         {% if item.description %}<p>{{ item.description }}</p>{% endif %}
         <div class="quick-actions">
-            <a class="btn" style="text-decoration:none;" href="{% url 'education-edit' item.pk %}">Edit</a>
+            <a class="btn" href="{% url 'education-edit' item.pk %}">Edit</a>
             <form method="post" action="{% url 'education-delete' item.pk %}" class="inline-form" onsubmit="return confirm('Delete this education record?');">
-                {% csrf_token %}<button class="btn" type="submit">Delete</button>
+                {% csrf_token %}<button class="btn-danger" type="submit">Delete</button>
             </form>
         </div>
     </div>

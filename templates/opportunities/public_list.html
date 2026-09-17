@@ -6,7 +6,7 @@
 <form method="get" class="card filter-bar" role="search" aria-label="Opportunity search and filters">
     <div class="form-field">
         <label for="id_q">Search</label>
-        <input type="text" id="id_q" name="q" value="{{ query }}" placeholder="Title, description, company, skill">
+        <input type="search" id="id_q" name="q" value="{{ query }}" placeholder="Title, description, company, skill">
     </div>
     <div class="form-field">
         <label for="id_type">Type</label>
@@ -48,16 +48,16 @@
 </form>
 
 {% if user.role == "student" %}
-<form method="post" action="{% url 'save-opportunity-search' %}" class="card inline-form" style="margin-top:-0.5rem;">
+<form method="post" action="{% url 'save-opportunity-search' %}" class="card cluster">
     {% csrf_token %}
     <input type="hidden" name="q" value="{{ query }}">
     <input type="hidden" name="type" value="{{ selected_type }}">
     <input type="hidden" name="work_mode" value="{{ selected_work_mode }}">
     <input type="hidden" name="location" value="{{ selected_location }}">
     <input type="hidden" name="next" value="{{ request.get_full_path }}">
-    <label for="id_search_name" style="margin-right:0.5rem;">Save this search</label>
-    <input type="text" id="id_search_name" name="name" placeholder="Name this search" required maxlength="100">
-    <button class="btn" type="submit">Save &amp; get alerts</button>
+    <label for="id_search_name" class="u-mb-0">Save this search</label>
+    <input type="text" id="id_search_name" name="name" placeholder="Name this search" required maxlength="100" style="width:auto; min-width:0; flex:1 1 160px;">
+    <button class="btn-secondary" type="submit">Save &amp; get alerts</button>
 </form>
 {% endif %}
 
@@ -71,7 +71,7 @@
         {% endif %}
         <p>
             {{ opportunity.employer.name }}
-            {% if opportunity.employer.is_verified %}<span class="badge-soon" style="color:var(--color-success);">&#10003; Verified</span>{% endif %}
+            {% if opportunity.employer.is_verified %}<span class="badge-soon text-success">&#10003; Verified</span>{% endif %}
         </p>
         <p>{{ opportunity.get_opportunity_type_display }} &middot; {{ opportunity.get_work_mode_display }}{% if opportunity.location %} &middot; {{ opportunity.location }}{% endif %}</p>
         {% if opportunity.opportunity_type == "experience" %}
@@ -89,11 +89,11 @@
 
 <nav class="pagination" aria-label="Pagination">
     {% if page_obj.has_previous %}
-        <a class="btn" href="?q={{ query }}&type={{ selected_type }}&work_mode={{ selected_work_mode }}&location={{ selected_location }}&sort={{ selected_sort }}&page={{ page_obj.previous_page_number }}">Previous</a>
+        <a class="btn-secondary" href="?q={{ query }}&type={{ selected_type }}&work_mode={{ selected_work_mode }}&location={{ selected_location }}&sort={{ selected_sort }}&page={{ page_obj.previous_page_number }}">Previous</a>
     {% endif %}
     <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
     {% if page_obj.has_next %}
-        <a class="btn" href="?q={{ query }}&type={{ selected_type }}&work_mode={{ selected_work_mode }}&location={{ selected_location }}&sort={{ selected_sort }}&page={{ page_obj.next_page_number }}">Next</a>
+        <a class="btn-secondary" href="?q={{ query }}&type={{ selected_type }}&work_mode={{ selected_work_mode }}&location={{ selected_location }}&sort={{ selected_sort }}&page={{ page_obj.next_page_number }}">Next</a>
     {% endif %}
 </nav>
 {% else %}

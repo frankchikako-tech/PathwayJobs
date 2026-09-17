@@ -76,8 +76,8 @@
                 <td>{{ row.opportunity_value }}</td>
                 <td>{{ row.candidate_value }}</td>
                 <td>
-                    <span class="status-badge">{{ row.state_label }}</span>
-                    <p style="color:#555; margin:0.35rem 0 0;">{{ row.explanation }}</p>
+                    <span class="status-badge status-{{ row.state }}">{{ row.state_label }}</span>
+                    <p class="text-muted u-mt-2 u-mb-0">{{ row.explanation }}</p>
                 </td>
             </tr>
             {% endfor %}

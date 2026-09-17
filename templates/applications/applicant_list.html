@@ -1,26 +1,30 @@
 {% extends "base.html" %}
 {% block title %}Applicants — {{ opportunity.title }} — PathwayJobs{% endblock %}
 {% block content %}
-<h1>Applicants for {{ opportunity.title }}</h1>
-<p>
-    <a href="{% url 'opportunity-list' %}">&larr; Back to my opportunities</a>
-    &middot; <a href="{% url 'comparison-select' opportunity.pk %}">Compare Candidates</a>
-</p>
+<div class="page-header">
+    <div class="page-header-text">
+        <h1>Applicants for {{ opportunity.title }}</h1>
+        <p><a href="{% url 'opportunity-list' %}">&larr; Back to my opportunities</a></p>
+    </div>
+    <div class="page-header-actions">
+        <a class="btn-secondary" href="{% url 'comparison-select' opportunity.pk %}">Compare Candidates</a>
+    </div>
+</div>
 
 <div class="card filter-bar" role="search" aria-label="Filter applicants by status">
-    <a class="btn {% if selected_status %}btn-disabled{% endif %}" style="text-decoration:none;" href="?">
+    <a class="{% if selected_status %}btn-secondary{% else %}btn{% endif %} btn-sm" href="?">
         All ({{ total_count }})
     </a>
     {% for value, label, count in status_summary %}
-        <a class="btn {% if selected_status != value %}btn-disabled{% endif %}" style="text-decoration:none;" href="?status={{ value }}">
+        <a class="{% if selected_status != value %}btn-secondary{% else %}btn{% endif %} btn-sm" href="?status={{ value }}">
             {{ label }} ({{ count }})
         </a>
     {% endfor %}
 </div>
 
 {% if page_obj.object_list %}
-<div class="card" style="overflow-x:auto;">
-    <table class="data-table">
+<div class="card">
+    <table class="data-table table-stack">
         <thead>
             <tr>
                 <th scope="col">Candidate</th>
@@ -32,10 +36,10 @@
         <tbody>
             {% for application in page_obj %}
             <tr>
-                <td>{{ application.student.username }}</td>
-                <td>{{ application.submitted_at|date:"M j, Y" }}</td>
-                <td><span class="status-badge status-{{ application.status }}">{{ application.get_status_display }}</span></td>
-                <td><a class="btn" style="text-decoration:none;" href="{% url 'application-candidate-detail' opportunity.pk application.pk %}">Review</a></td>
+                <td data-label="Candidate">{{ application.student.username }}</td>
+                <td data-label="Applied">{{ application.submitted_at|date:"M j, Y" }}</td>
+                <td data-label="Status"><span class="status-badge status-{{ application.status }}">{{ application.get_status_display }}</span></td>
+                <td data-label=""><a class="btn btn-sm" href="{% url 'application-candidate-detail' opportunity.pk application.pk %}">Review</a></td>
             </tr>
             {% endfor %}
         </tbody>
@@ -44,16 +48,17 @@
 
 <nav class="pagination" aria-label="Pagination">
     {% if page_obj.has_previous %}
-        <a class="btn" href="?status={{ selected_status }}&page={{ page_obj.previous_page_number }}">Previous</a>
+        <a class="btn-secondary" href="?status={{ selected_status }}&page={{ page_obj.previous_page_number }}">Previous</a>
     {% endif %}
     <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
     {% if page_obj.has_next %}
-        <a class="btn" href="?status={{ selected_status }}&page={{ page_obj.next_page_number }}">Next</a>
+        <a class="btn-secondary" href="?status={{ selected_status }}&page={{ page_obj.next_page_number }}">Next</a>
     {% endif %}
 </nav>
 {% else %}
 <div class="card empty-state">
     <p>No applicants{% if selected_status %} with this status{% endif %} yet.</p>
+    <p class="text-small">New applications will appear here as soon as students apply.</p>
 </div>
 {% endif %}
 {% endblock %}

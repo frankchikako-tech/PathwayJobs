@@ -33,7 +33,7 @@
 </section>
 
 <section class="card" aria-labelledby="profile-heading">
-    <h2 id="profile-heading" class="section-title">Profile Summary <span class="status-badge">{{ profile.source_label }}</span></h2>
+    <h2 id="profile-heading" class="section-title">Profile Summary <span class="status-badge badge-neutral">{{ profile.source_label }}</span></h2>
     <p>{{ profile.headline|default:"No headline yet." }}</p>
     {% if profile.about %}<p style="white-space: pre-wrap;">{{ profile.about }}</p>{% endif %}
     <p>{% if profile.city or profile.country %}{{ profile.city }}{% if profile.city and profile.country %}, {% endif %}{{ profile.country }}{% endif %}</p>
@@ -42,14 +42,14 @@
 
 {% if profile.skills %}
 <section class="card" aria-labelledby="skills-heading">
-    <h2 id="skills-heading" class="section-title">Skills <span class="status-badge">{{ profile.source_label }}</span></h2>
+    <h2 id="skills-heading" class="section-title">Skills <span class="status-badge badge-neutral">{{ profile.source_label }}</span></h2>
     <p>{% for s in profile.skills %}{{ s.name }} ({{ s.proficiency }}){% if not forloop.last %} &middot; {% endif %}{% endfor %}</p>
 </section>
 {% endif %}
 
 {% if profile.education %}
 <section class="card" aria-labelledby="education-heading">
-    <h2 id="education-heading" class="section-title">Education <span class="status-badge">{{ profile.source_label }}</span></h2>
+    <h2 id="education-heading" class="section-title">Education <span class="status-badge badge-neutral">{{ profile.source_label }}</span></h2>
     {% for edu in profile.education %}
         <p style="margin:0 0 0.5rem;"><strong>{{ edu.program|default:"Education" }}</strong> — {{ edu.institution }}</p>
     {% endfor %}
@@ -58,7 +58,7 @@
 
 {% if profile.projects %}
 <section class="card" aria-labelledby="projects-heading">
-    <h2 id="projects-heading" class="section-title">Projects <span class="status-badge">{{ profile.source_label }}</span></h2>
+    <h2 id="projects-heading" class="section-title">Projects <span class="status-badge badge-neutral">{{ profile.source_label }}</span></h2>
     {% for project in profile.projects %}
         <p style="margin:0 0 0.5rem;">
             <strong>{{ project.title }}</strong>{% if project.role %} — {{ project.role }}{% endif %}<br>
@@ -70,7 +70,7 @@
 
 {% if profile.experiences %}
 <section class="card" aria-labelledby="prior-experience-heading">
-    <h2 id="prior-experience-heading" class="section-title">Previous Experience <span class="status-badge">{{ profile.source_label }}</span></h2>
+    <h2 id="prior-experience-heading" class="section-title">Previous Experience <span class="status-badge badge-neutral">{{ profile.source_label }}</span></h2>
     {% for exp in profile.experiences %}
         <p style="margin:0 0 0.5rem;"><strong>{{ exp.job_title }}</strong> — {{ exp.organization }}</p>
     {% endfor %}
@@ -79,7 +79,7 @@
 
 {% if profile.certifications %}
 <section class="card" aria-labelledby="certifications-heading">
-    <h2 id="certifications-heading" class="section-title">Certifications <span class="status-badge">{{ profile.source_label }}</span></h2>
+    <h2 id="certifications-heading" class="section-title">Certifications <span class="status-badge badge-neutral">{{ profile.source_label }}</span></h2>
     {% for cert in profile.certifications %}
         <p style="margin:0 0 0.35rem;">
             {{ cert.name }}{% if cert.issuing_organization %} — {{ cert.issuing_organization }}{% endif %}
@@ -97,7 +97,7 @@
         <div class="card" style="background:#f5f6f8;">
             <p style="margin:0 0 0.35rem;">
                 <strong>{{ card.title }}</strong> &middot; {{ card.opportunity_title }} ({{ card.employer_name }})
-                <span class="status-badge">{{ card.source_label }}</span>
+                <span class="status-badge badge-neutral">{{ card.source_label }}</span>
             </p>
             <p style="margin:0;">
                 {{ card.status_label }}
@@ -121,7 +121,7 @@
         <div class="card" style="background:#f5f6f8;">
             <p style="margin:0 0 0.35rem;">
                 <strong>{{ card.title }}</strong> &middot; {{ card.employer_name }}
-                <span class="status-badge">{{ card.source_label }}</span>
+                <span class="status-badge badge-neutral">{{ card.source_label }}</span>
             </p>
             <p style="margin:0;">
                 {{ card.submitted_task_count }} of {{ card.task_count }} task{{ card.task_count|pluralize }} submitted
@@ -145,7 +145,7 @@
         <div class="card" style="background:#f5f6f8;">
             <p style="margin:0 0 0.35rem;">
                 <strong>{{ card.task_title }}</strong> &middot; {{ card.experience_title }}
-                <span class="status-badge">{{ card.source_label }}</span>
+                <span class="status-badge badge-neutral">{{ card.source_label }}</span>
                 {% if card.reviewed %}<span class="status-badge">Reviewed</span>{% endif %}
             </p>
             {% if card.text_response %}<p style="margin:0; white-space: pre-wrap;">{{ card.text_response }}</p>{% endif %}
@@ -166,7 +166,7 @@
         <div class="card" style="background:#f5f6f8;">
             <p style="margin:0 0 0.35rem;">
                 <strong>{{ card.experience_title }}</strong> &middot; {{ card.employer_name }}
-                <span class="status-badge">{{ card.source_label }}</span>
+                <span class="status-badge badge-neutral">{{ card.source_label }}</span>
             </p>
             <p style="margin:0;">Overall Performance: {{ card.overall_performance }}/5 &middot; Submitted {{ card.submitted_at|date:"M j, Y" }}</p>
             {% if card.strengths %}<p style="margin:0.35rem 0 0;"><strong>Strengths:</strong> {{ card.strengths }}</p>{% endif %}

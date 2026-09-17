@@ -79,7 +79,7 @@
     </div>
     <div class="form-field">
         <button class="btn" type="submit">Apply Filters</button>
-        {% if has_any_filter %}<a class="btn" style="text-decoration:none;" href="{% url 'talent-discover' %}">Clear filters</a>{% endif %}
+        {% if has_any_filter %}<a class="btn" href="{% url 'talent-discover' %}">Clear filters</a>{% endif %}
     </div>
 </form>
 

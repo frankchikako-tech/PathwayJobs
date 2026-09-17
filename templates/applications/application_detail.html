@@ -3,43 +3,43 @@
 {% block content %}
 
 <article class="card">
-    <p style="margin:0 0 0.25rem; color:#555;">{{ application.opportunity.employer.name }}</p>
-    <h1 style="margin:0 0 0.5rem;">{{ application.opportunity.title }}</h1>
+    <p class="text-muted u-mb-0">{{ application.opportunity.employer.name }}</p>
+    <h1 class="u-mt-1">{{ application.opportunity.title }}</h1>
     <p>
         <span class="status-badge status-{{ application.status }}">{{ application.get_status_display }}</span>
         &middot; Submitted {{ application.submitted_at|date:"M j, Y" }}
     </p>
 
-    <p>
+    <div class="cluster">
         {% if is_employer_view %}
             <form method="post" action="{% url 'application-employer-message' opportunity.pk application.pk %}" class="inline-form">
                 {% csrf_token %}
-                <button type="submit" class="btn">Message Candidate</button>
+                <button type="submit" class="btn-secondary">Message Candidate</button>
             </form>
-            <a href="{% url 'report-application-employer' opportunity.pk application.pk %}" style="color:#777; font-size:0.85rem; margin-left:0.5rem;">Report</a>
+            <a href="{% url 'report-application-employer' opportunity.pk application.pk %}" class="text-muted text-small">Report</a>
         {% else %}
             <form method="post" action="{% url 'application-message' application.pk %}" class="inline-form">
                 {% csrf_token %}
-                <button type="submit" class="btn">Message Employer</button>
+                <button type="submit" class="btn-secondary">Message Employer</button>
             </form>
-            <a href="{% url 'report-application' application.pk %}" style="color:#777; font-size:0.85rem; margin-left:0.5rem;">Report</a>
+            <a href="{% url 'report-application' application.pk %}" class="text-muted text-small">Report</a>
         {% endif %}
-    </p>
+    </div>
 
     {% if is_employer_view and assessment %}
         <h2 class="section-title">Assessment</h2>
         {% if assessment_attempt %}
             <p>
                 <strong>{{ assessment_attempt.assessment.title }}</strong>
-                &middot; <span class="status-badge">{{ assessment_attempt.display_status }}</span>
+                &middot; <span class="status-badge status-{{ assessment_attempt.display_status|slugify }}">{{ assessment_attempt.display_status }}</span>
                 {% if assessment_attempt.graded_at %}
                     &middot; {{ assessment_attempt.score }} / {{ assessment_attempt.max_score }}
                     {% if assessment_attempt.percentage is not None %}({{ assessment_attempt.percentage }}%){% endif %}
                 {% endif %}
             </p>
-            <p><a class="btn" href="{% url 'application-assessment-result' opportunity.pk application.pk %}">View Assessment Result</a></p>
+            <p><a class="btn-secondary" href="{% url 'application-assessment-result' opportunity.pk application.pk %}">View Assessment Result</a></p>
         {% else %}
-            <p style="color:#777; font-size:0.85rem;">This candidate has not completed the assessment.</p>
+            <p class="text-muted text-small">This candidate has not completed the assessment.</p>
         {% endif %}
     {% endif %}
 
@@ -47,13 +47,13 @@
         <h2 class="section-title">Real-World Experience</h2>
         {% if experience_participation %}
             <p>
-                <span class="status-badge">{{ experience_participation.get_status_display }}</span>
+                <span class="status-badge status-{{ experience_participation.status }}">{{ experience_participation.get_status_display }}</span>
                 {% if experience_participation.completed_at %}&middot; Completed {{ experience_participation.completed_at|date:"M j, Y" }}{% endif %}
             </p>
             {% if is_employer_view %}
-                <p><a class="btn" href="{% url 'experience-participation-detail' opportunity.pk experience_participation.pk %}">Manage Participation</a></p>
+                <p><a class="btn-secondary" href="{% url 'experience-participation-detail' opportunity.pk experience_participation.pk %}">Manage Participation</a></p>
             {% else %}
-                <p><a class="btn" href="{% url 'my-experience-detail' experience_participation.pk %}">View My Experience</a></p>
+                <p><a class="btn-secondary" href="{% url 'my-experience-detail' experience_participation.pk %}">View My Experience</a></p>
             {% endif %}
         {% elif is_employer_view %}
             {% if can_accept_into_experience %}
@@ -62,10 +62,10 @@
                     <button type="submit" class="btn">Accept into Experience</button>
                 </form>
             {% else %}
-                <p style="color:#777; font-size:0.85rem;">This applicant cannot currently be accepted (rejected/withdrawn applications, or a full experience, cannot be accepted).</p>
+                <p class="text-muted text-small">This applicant cannot currently be accepted (rejected/withdrawn applications, or a full experience, cannot be accepted).</p>
             {% endif %}
         {% else %}
-            <p style="color:#777; font-size:0.85rem;">You have not been accepted into this experience yet.</p>
+            <p class="text-muted text-small">You have not been accepted into this experience yet.</p>
         {% endif %}
     {% endif %}
 
@@ -85,7 +85,7 @@
             </p>
 
             {% if candidate_profile.about %}
-                <p style="white-space: pre-wrap;">{{ candidate_profile.about }}</p>
+                <p class="text-preserve-lines">{{ candidate_profile.about }}</p>
             {% endif %}
 
             {% if candidate_profile.linkedin_url or candidate_profile.github_url or candidate_profile.portfolio_url %}
@@ -106,9 +106,9 @@
             {% if candidate_profile.education.all %}
                 <h3 class="section-title">Education</h3>
                 {% for edu in candidate_profile.education.all %}
-                    <p style="margin:0 0 0.5rem;">
+                    <p class="u-mb-2">
                         <strong>{{ edu.program|default:"Education" }}</strong> — {{ edu.institution }}<br>
-                        <span style="color:#777; font-size:0.85rem;">
+                        <span class="text-muted text-small">
                             {{ edu.start_date|date:"Y"|default:"" }}{% if edu.start_date %} – {% endif %}{% if edu.currently_studying %}Present{% else %}{{ edu.end_date|date:"Y"|default:"" }}{% endif %}
                         </span>
                     </p>
@@ -118,10 +118,10 @@
             {% if candidate_profile.projects.all %}
                 <h3 class="section-title">Projects</h3>
                 {% for project in candidate_profile.projects.all %}
-                    <p style="margin:0 0 0.5rem;">
+                    <p class="u-mb-2">
                         <strong>{{ project.title }}</strong>{% if project.role %} — {{ project.role }}{% endif %}<br>
                         {% if project.description %}<span>{{ project.description }}</span><br>{% endif %}
-                        {% if project.skills_used.all %}<span style="color:#777; font-size:0.85rem;">{% for s in project.skills_used.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>{% endif %}
+                        {% if project.skills_used.all %}<span class="text-muted text-small">{% for s in project.skills_used.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>{% endif %}
                     </p>
                 {% endfor %}
             {% endif %}
@@ -129,9 +129,9 @@
             {% if candidate_profile.experiences.all %}
                 <h3 class="section-title">Experience</h3>
                 {% for exp in candidate_profile.experiences.all %}
-                    <p style="margin:0 0 0.5rem;">
+                    <p class="u-mb-2">
                         <strong>{{ exp.job_title }}</strong> — {{ exp.organization }}<br>
-                        <span style="color:#777; font-size:0.85rem;">
+                        <span class="text-muted text-small">
                             {{ exp.get_employment_type_display }}
                             {% if exp.start_date %} &middot; {{ exp.start_date|date:"M Y" }} – {% if exp.is_current %}Present{% else %}{{ exp.end_date|date:"M Y"|default:"" }}{% endif %}{% endif %}
                         </span>
@@ -142,7 +142,7 @@
             {% if candidate_profile.certifications.all %}
                 <h3 class="section-title">Certifications</h3>
                 {% for cert in candidate_profile.certifications.all %}
-                    <p style="margin:0 0 0.35rem;">{{ cert.name }}{% if cert.issuing_organization %} — {{ cert.issuing_organization }}{% endif %}</p>
+                    <p class="u-mb-2">{{ cert.name }}{% if cert.issuing_organization %} — {{ cert.issuing_organization }}{% endif %}</p>
                 {% endfor %}
             {% endif %}
         {% else %}
@@ -150,25 +150,25 @@
                 <strong>{{ application.student.username }}</strong><br>
                 {{ application.student.email }}
             </p>
-            <p style="color:#777; font-size:0.85rem;">This student hasn't built out a profile yet.</p>
+            <p class="text-muted text-small">This student hasn't built out a profile yet.</p>
         {% endif %}
     {% endif %}
 
     <h2 class="section-title">Application message</h2>
-    <p style="white-space: pre-wrap;">{{ application.cover_letter }}</p>
+    <p class="text-preserve-lines">{{ application.cover_letter }}</p>
 
     {% if application.resume %}
-        <p><a class="btn" href="{% url 'application-resume' application.pk %}">Download resume</a></p>
+        <p><a class="btn-secondary" href="{% url 'application-resume' application.pk %}">Download resume</a></p>
     {% endif %}
 
     {% if not is_employer_view and assessment %}
-        <p><a class="btn" href="{% url 'assessment-detail' application.opportunity_id %}">Skills Assessment</a></p>
+        <p><a class="btn-secondary" href="{% url 'assessment-detail' application.opportunity_id %}">Skills Assessment</a></p>
     {% endif %}
 
     {% if not is_employer_view and can_withdraw %}
         <form method="post" action="{% url 'application-withdraw' application.pk %}">
             {% csrf_token %}
-            <button type="submit" class="btn">Withdraw Application</button>
+            <button type="submit" class="btn-danger">Withdraw Application</button>
         </form>
     {% endif %}
 
@@ -178,11 +178,11 @@
             {% for action_slug, label in available_actions %}
                 <form method="post" action="{% url 'application-employer-action' opportunity.pk application.pk action_slug %}" class="inline-form">
                     {% csrf_token %}
-                    <button type="submit" class="btn">Move to {{ label }}</button>
+                    <button type="submit" class="{% if action_slug == 'reject' %}btn-danger{% else %}btn-secondary{% endif %}">Move to {{ label }}</button>
                 </form>
             {% endfor %}
             {% if not available_actions and not offer_form and not current_offer %}
-                <p style="color:#777;">No further actions available — this application has reached a final status.</p>
+                <p class="text-muted">No further actions available — this application has reached a final status.</p>
             {% endif %}
         </div>
     {% endif %}
@@ -206,7 +206,7 @@
         <h2 class="section-title">Offer</h2>
         <div class="card">
             <p>
-                <span class="status-badge">{{ current_offer.get_status_display }}</span>
+                <span class="status-badge status-{{ current_offer.status }}">{{ current_offer.get_status_display }}</span>
                 &middot; <strong>{{ current_offer.offered_title }}</strong>
             </p>
             {% if current_offer.compensation_amount %}
@@ -214,12 +214,12 @@
             {% endif %}
             {% if current_offer.start_date %}<p>Start date: {{ current_offer.start_date|date:"M j, Y" }}</p>{% endif %}
             {% if current_offer.expiration_date %}<p>Offer expires: {{ current_offer.expiration_date|date:"M j, Y" }}</p>{% endif %}
-            {% if current_offer.message %}<p style="white-space: pre-wrap;">{{ current_offer.message }}</p>{% endif %}
+            {% if current_offer.message %}<p class="text-preserve-lines">{{ current_offer.message }}</p>{% endif %}
 
             {% if is_employer_view and current_offer.status == "pending" %}
                 <form method="post" action="{% url 'application-offer-withdraw' opportunity.pk application.pk %}" class="inline-form">
                     {% csrf_token %}
-                    <button type="submit" class="btn">Withdraw Offer</button>
+                    <button type="submit" class="btn-danger">Withdraw Offer</button>
                 </form>
             {% elif not is_employer_view and current_offer.status == "pending" %}
                 <form method="post" action="{% url 'my-offer-action' application.pk current_offer.pk 'accept' %}" class="inline-form">
@@ -228,7 +228,7 @@
                 </form>
                 <form method="post" action="{% url 'my-offer-action' application.pk current_offer.pk 'decline' %}" class="inline-form">
                     {% csrf_token %}
-                    <button type="submit" class="btn btn-disabled">Decline Offer</button>
+                    <button type="submit" class="btn-secondary">Decline Offer</button>
                 </form>
             {% endif %}
         </div>
@@ -236,11 +236,11 @@
 
     <h2 class="section-title">Timeline</h2>
     {% if timeline %}
-        <table class="data-table">
+        <table class="data-table table-stack">
             <thead><tr><th scope="col">Date</th><th scope="col">Event</th></tr></thead>
             <tbody>
                 {% for entry in timeline %}
-                    <tr><td>{{ entry.created_at|date:"M j, Y g:i A" }}</td><td>{{ entry.label }}</td></tr>
+                    <tr><td data-label="Date">{{ entry.created_at|date:"M j, Y g:i A" }}</td><td data-label="Event">{{ entry.label }}</td></tr>
                 {% endfor %}
             </tbody>
         </table>
@@ -250,11 +250,11 @@
 
     {% if is_employer_view %}
         <h2 class="section-title">Private notes</h2>
-        <p style="color:#777; font-size:0.85rem;">Visible only to your organization — never shown to the candidate.</p>
+        <p class="text-muted text-small">Visible only to your organization — never shown to the candidate.</p>
         {% for note in notes %}
-            <div class="card" style="background:#f5f6f8;">
-                <p style="margin:0; white-space: pre-wrap;">{{ note.text }}</p>
-                <p style="margin:0.35rem 0 0; color:#777; font-size:0.8rem;">{{ note.author.username }} &middot; {{ note.created_at|date:"M j, Y g:i A" }}</p>
+            <div class="action-panel u-mt-2">
+                <p class="text-preserve-lines u-mb-0">{{ note.text }}</p>
+                <p class="text-muted text-xs u-mt-1 u-mb-0">{{ note.author.username }} &middot; {{ note.created_at|date:"M j, Y g:i A" }}</p>
             </div>
         {% empty %}
             <p>No notes yet.</p>

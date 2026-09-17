@@ -1,10 +1,25 @@
 from django.db import connection
 from django.db.utils import OperationalError
 from django.http import JsonResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
+
+_DASHBOARD_URL_NAME_BY_ROLE = {
+    "student": "student-dashboard",
+    "employer": "dashboard",
+    "admin": "staff-dashboard",
+}
 
 
 def home(request):
+    """An authenticated user has nowhere useful to do at `/` — their own
+    dashboard is that page — so this sends them straight there instead of
+    showing the anonymous landing content a second time after login/
+    `LOGIN_REDIRECT_URL`. Anonymous visitors still see the plain landing
+    page below."""
+    if request.user.is_authenticated:
+        target = _DASHBOARD_URL_NAME_BY_ROLE.get(request.user.role)
+        if target:
+            return redirect(target)
     return render(request, "home.html")
 
 

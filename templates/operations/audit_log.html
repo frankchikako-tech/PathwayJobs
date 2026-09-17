@@ -4,7 +4,7 @@
 
 <h1>Audit Log</h1>
 <p><a href="{% url 'staff-dashboard' %}">&larr; Operations overview</a></p>
-<p style="color:#777;">Every staff-initiated action, append-only. Nothing here can be edited or deleted.</p>
+<p class="text-muted">Every staff-initiated action, append-only. Nothing here can be edited or deleted.</p>
 
 <form method="get" class="card filter-bar" role="search" aria-label="Filter audit log">
     <input type="text" name="action" value="{{ action }}" placeholder="Action, e.g. employer.suspended">
@@ -13,8 +13,8 @@
 </form>
 
 {% if page_obj.object_list %}
-<div class="card" style="overflow-x:auto;">
-    <table class="data-table">
+<div class="card">
+    <table class="data-table table-stack">
         <thead>
             <tr>
                 <th scope="col">Date</th>
@@ -27,11 +27,11 @@
         <tbody>
             {% for entry in page_obj %}
             <tr>
-                <td>{{ entry.created_at|date:"M j, Y g:i A" }}</td>
-                <td>{{ entry.actor.username|default:"—" }}</td>
-                <td>{{ entry.action }}</td>
-                <td>{{ entry.target_type }} #{{ entry.target_id }}</td>
-                <td>
+                <td data-label="Date">{{ entry.created_at|date:"M j, Y g:i A" }}</td>
+                <td data-label="Actor">{{ entry.actor.username|default:"—" }}</td>
+                <td data-label="Action">{{ entry.action }}</td>
+                <td data-label="Target">{{ entry.target_type }} #{{ entry.target_id }}</td>
+                <td data-label="Details">
                     {% for key, value in entry.metadata.items %}
                         <div><strong>{{ key }}:</strong> {{ value }}</div>
                     {% endfor %}
@@ -44,11 +44,11 @@
 
 <nav class="pagination" aria-label="Pagination">
     {% if page_obj.has_previous %}
-        <a class="btn" href="?action={{ action }}&target_type={{ target_type }}&page={{ page_obj.previous_page_number }}">Previous</a>
+        <a class="btn-secondary" href="?action={{ action }}&target_type={{ target_type }}&page={{ page_obj.previous_page_number }}">Previous</a>
     {% endif %}
     <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
     {% if page_obj.has_next %}
-        <a class="btn" href="?action={{ action }}&target_type={{ target_type }}&page={{ page_obj.next_page_number }}">Next</a>
+        <a class="btn-secondary" href="?action={{ action }}&target_type={{ target_type }}&page={{ page_obj.next_page_number }}">Next</a>
     {% endif %}
 </nav>
 {% else %}

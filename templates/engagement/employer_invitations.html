@@ -6,9 +6,9 @@
 <p><a href="{% url 'dashboard' %}">&larr; Dashboard</a> &middot; <a href="{% url 'engagement-interests' %}">Interested Candidates</a></p>
 
 <div class="card filter-bar" role="search" aria-label="Filter by status">
-    <a class="btn {% if status %}btn-disabled{% endif %}" style="text-decoration:none;" href="?">All</a>
+    <a class="btn {% if status %}btn-disabled{% endif %}" href="?">All</a>
     {% for value, label in statuses %}
-        <a class="btn {% if status != value %}btn-disabled{% endif %}" style="text-decoration:none;" href="?status={{ value }}">{{ label }}</a>
+        <a class="btn {% if status != value %}btn-disabled{% endif %}" href="?status={{ value }}">{{ label }}</a>
     {% endfor %}
 </div>
 
@@ -24,11 +24,11 @@
                 <td><a href="{% url 'student-public-profile' invitation.student.username %}">{{ invitation.student.username }}</a></td>
                 <td>{{ invitation.opportunity.title }}</td>
                 <td>{{ invitation.created_at|date:"M j, Y" }}</td>
-                <td><span class="status-badge">{{ invitation.get_status_display }}</span></td>
+                <td><span class="status-badge status-{{ invitation.status }}">{{ invitation.get_status_display }}</span></td>
                 <td>
                     {% if invitation.status == "pending" %}
                     <form method="post" action="{% url 'engagement-invitation-action' invitation.pk 'withdraw' %}" class="inline-form">
-                        {% csrf_token %}<button class="btn" type="submit">Withdraw</button>
+                        {% csrf_token %}<button class="btn-danger" type="submit">Withdraw</button>
                     </form>
                     {% else %}
                     <span style="color:#777;">—</span>

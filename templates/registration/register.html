@@ -1,15 +1,36 @@
 {% extends "base.html" %}
 {% block title %}Register — PathwayJobs{% endblock %}
 {% block content %}
-<div class="card" style="max-width: 480px; margin: 2rem auto;">
-    <h1 class="section-title">Create your account</h1>
+<div class="auth-card">
+{% if not role %}
+    <h1>Create your account</h1>
+    <p class="text-muted">Choose how you'll use PathwayJobs.</p>
+    <div class="role-choice">
+        <a class="role-choice-option" href="?role=student">
+            <strong>I'm a student</strong>
+            <span class="text-muted text-small">Find opportunities and build real experience.</span>
+        </a>
+        <a class="role-choice-option" href="?role=employer">
+            <strong>I'm an employer</strong>
+            <span class="text-muted text-small">Post opportunities and discover talent.</span>
+        </a>
+    </div>
+{% else %}
+    <p><a href="{% url 'register-page' %}">&larr; Choose a different account type</a></p>
+    <h1>{% if role == "student" %}Create your student account{% else %}Create your employer account{% endif %}</h1>
     <form method="post" novalidate>
         {% csrf_token %}
+        <input type="hidden" name="role" value="{{ role }}">
+        {% if form.non_field_errors %}
+            <ul class="errorlist">
+                {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+            </ul>
+        {% endif %}
         {% for field in form %}
-            <div class="form-field">
+            <div class="form-field {% if field.errors %}has-error{% endif %}">
                 <label for="{{ field.id_for_label }}">{{ field.label }}</label>
                 {{ field }}
-                {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+                {% if field.help_text %}<p class="field-hint">{{ field.help_text }}</p>{% endif %}
                 {% if field.errors %}
                     <ul class="errorlist">
                         {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
@@ -17,8 +38,9 @@
                 {% endif %}
             </div>
         {% endfor %}
-        <button type="submit" class="btn">Create account</button>
+        <button type="submit" class="btn btn-block">Create account</button>
     </form>
-    <p style="margin-top:1rem;">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
+{% endif %}
+    <p class="u-mt-4">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
 </div>
 {% endblock %}

@@ -18,7 +18,7 @@
             <ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>
         {% endif %}
         <button type="submit" class="btn">Save Task</button>
-        <a class="btn" style="text-decoration:none;" href="{% url 'experience-manage' opportunity.pk %}">Cancel</a>
+        <a class="btn" href="{% url 'experience-manage' opportunity.pk %}">Cancel</a>
     </form>
 </div>
 {% endblock %}

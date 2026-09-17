@@ -20,8 +20,8 @@
     <p style="font-size:0.85rem;">Profile: {{ profile.profile_completeness }}% complete</p>
 
     <div class="quick-actions">
-        <a class="btn" style="text-decoration:none;" href="{% url 'student-public-profile' profile.user.username %}">View Profile</a>
-        <a class="btn" style="text-decoration:none;" href="{% url 'student-evidence-profile' profile.user.username %}">View Evidence</a>
+        <a class="btn" href="{% url 'student-public-profile' profile.user.username %}">View Profile</a>
+        <a class="btn" href="{% url 'student-evidence-profile' profile.user.username %}">View Evidence</a>
         {% if profile.user.username in saved_usernames %}
             <form method="post" action="{% url 'talent-unsave' profile.user.username %}" class="inline-form">
                 {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn" type="submit">Unsave</button>
@@ -41,7 +41,7 @@
             </form>
         {% endif %}
         {% if profile.allow_employer_contact %}
-            <a class="btn" style="text-decoration:none;" href="{% url 'engagement-invite-candidate' profile.user.username %}">Invite to Opportunity</a>
+            <a class="btn" href="{% url 'engagement-invite-candidate' profile.user.username %}">Invite to Opportunity</a>
         {% endif %}
     </div>
 </div>
