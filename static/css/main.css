@@ -382,11 +382,20 @@ textarea:focus-visible,
 }
 
 .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
     font-weight: 700;
     font-size: 1.1rem;
     text-decoration: none;
     color: var(--color-text);
     padding: var(--space-2) 0;
+    flex-shrink: 0;
+}
+
+.brand-mark {
+    width: 28px;
+    height: 28px;
     flex-shrink: 0;
 }
 

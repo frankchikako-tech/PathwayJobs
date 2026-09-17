@@ -1,0 +1,39 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true" focusable="false">
+    <defs>
+        <linearGradient id="pj-logo-grad" x1="10%" y1="0%" x2="90%" y2="100%">
+            <stop offset="0%" stop-color="#4F46E5"/>
+            <stop offset="100%" stop-color="#7C3AED"/>
+        </linearGradient>
+    </defs>
+    <g fill="none" stroke="url(#pj-logo-grad)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+        <!-- trunk -->
+        <path d="M50 88 L50 26"/>
+        <!-- arrowhead (growth) -->
+        <path d="M50 10 L40 26 M50 10 L60 26"/>
+        <!-- roots -->
+        <path d="M38 92 L44 92 M56 92 L62 92"/>
+        <!-- lower branches -->
+        <path d="M50 74 C38 74 34 70 26 66"/>
+        <path d="M50 74 C62 74 66 70 74 66"/>
+        <!-- mid branches -->
+        <path d="M50 58 C42 58 38 52 32 46"/>
+        <path d="M50 58 C58 58 62 52 68 46"/>
+        <!-- upper branches -->
+        <path d="M50 42 C45 42 42 38 38 32"/>
+        <path d="M50 42 C55 42 58 38 62 32"/>
+    </g>
+    <!-- network nodes -->
+    <g fill="url(#pj-logo-grad)">
+        <circle cx="26" cy="66" r="6.5"/>
+        <circle cx="74" cy="66" r="6.5"/>
+        <circle cx="32" cy="46" r="6.5"/>
+        <circle cx="68" cy="46" r="6.5"/>
+        <circle cx="38" cy="32" r="5.5"/>
+        <circle cx="62" cy="32" r="5.5"/>
+    </g>
+    <!-- small growth-arrow accents on the mid nodes -->
+    <g stroke="url(#pj-logo-grad)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M32 40 L32 30 M32 30 L28 34 M32 30 L36 34"/>
+        <path d="M68 40 L68 30 M68 30 L64 34 M68 30 L72 34"/>
+    </g>
+</svg>

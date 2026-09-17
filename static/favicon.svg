@@ -1,0 +1,19 @@
+<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true" focusable="false">
+    <defs>
+        <linearGradient id="pj-favicon-grad" x1="10%" y1="0%" x2="90%" y2="100%">
+            <stop offset="0%" stop-color="#4F46E5"/>
+            <stop offset="100%" stop-color="#7C3AED"/>
+        </linearGradient>
+    </defs>
+    <rect width="64" height="64" rx="14" fill="url(#pj-favicon-grad)"/>
+    <g fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M32 52 L32 20"/>
+        <path d="M32 10 L24 22 M32 10 L40 22"/>
+        <path d="M32 44 C24 44 21 40 15 36"/>
+        <path d="M32 44 C40 44 43 40 49 36"/>
+    </g>
+    <g fill="#ffffff">
+        <circle cx="15" cy="36" r="4.5"/>
+        <circle cx="49" cy="36" r="4.5"/>
+    </g>
+</svg>
