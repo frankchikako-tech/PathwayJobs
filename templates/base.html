@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}PathwayJobs{% endblock %}</title>
     <meta name="description" content="{% block meta_description %}PathwayJobs — find opportunities, build real experience, and get hired.{% endblock %}">
-    <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
-    <link rel="alternate icon" href="{% static 'favicon.svg' %}">
-    <link rel="apple-touch-icon" href="{% static 'favicon.svg' %}">
+    <link rel="icon" href="{% static 'favicon-32.png' %}" sizes="32x32" type="image/png">
+    <link rel="icon" href="{% static 'favicon-16.png' %}" sizes="16x16" type="image/png">
+    <link rel="apple-touch-icon" href="{% static 'apple-touch-icon.png' %}">
     <!--
       Sets data-theme on <html> synchronously, before anything paints —
       the only way to avoid a flash of the wrong theme on load. Reads
@@ -34,7 +34,7 @@
     <header class="site-header">
         <nav class="site-nav" aria-label="Primary">
             <a class="brand" href="{% url 'home' %}">
-                <img src="{% static 'img/logo-mark.svg' %}" alt="" class="brand-mark" width="28" height="28">
+                <img src="{% static 'img/logo-mark.png' %}" alt="" class="brand-mark" width="28" height="28">
                 PathwayJobs
             </a>
 
@@ -116,7 +116,7 @@
         <div class="site-footer-inner">
             <div class="site-footer-brand">
                 <a class="brand" href="{% url 'home' %}">
-                    <img src="{% static 'img/logo-mark.svg' %}" alt="" class="brand-mark" width="28" height="28">
+                    <img src="{% static 'img/logo-mark.png' %}" alt="" class="brand-mark" width="28" height="28">
                     PathwayJobs
                 </a>
                 <p class="text-muted text-small">Build experience. Show what you can do. Get hired.</p>
