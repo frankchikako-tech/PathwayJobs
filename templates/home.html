@@ -3,176 +3,1282 @@
 {% block meta_description %}PathwayJobs is a career and talent platform where students find jobs, internships, and real-world opportunities, build evidence of their skills, and connect with employers — and employers discover talent through demonstrated ability, not just a resume.{% endblock %}
 {% block content %}
 
-<section class="card hero card-warm">
-    <p class="eyebrow">Career &amp; talent platform</p>
-    <h1>Build experience. Show what you can do. Get hired.</h1>
-    <p>PathwayJobs connects students with jobs, internships, and real-world opportunities while helping them build experience and demonstrate the skills they bring to employers.</p>
-    <div class="quick-actions">
-        <a class="btn" href="{{ cta.primary_url }}">{{ cta.primary_label }}</a>
-        <a class="btn-secondary" href="{{ cta.secondary_url }}">{{ cta.secondary_label }}</a>
-    </div>
-</section>
+<style>
+    /* ==========================================================================
+       PathwayJobs premium landing page — scoped entirely under .pj-home so it
+       cannot collide with base.html / main.css. Every selector below is
+       nested under .pj-home; there are no bare element selectors.
+       ========================================================================== */
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
-<div class="stack">
+    .pj-home {
+        --pj-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
 
-    <section class="card" aria-labelledby="problem-heading">
-        <p class="eyebrow">The problem</p>
-        <h2 id="problem-heading" class="section-title">Getting started can be the hardest part</h2>
-        <div class="two-col">
-            <div>
-                <h3>For students</h3>
-                <p>Students can have the education and skills to contribute, but getting that first opportunity to prove themselves can be difficult — many employers look for previous experience before they'll take a chance on someone.</p>
+        --pj-green: #0f9d58;
+        --pj-green-dark: #0b7a43;
+        --pj-green-50: #eaf7f0;
+        --pj-green-100: #cfeeda;
+
+        --pj-navy: #0a1628;
+        --pj-navy-2: #101f38;
+        --pj-navy-3: #16294a;
+
+        --pj-white: #ffffff;
+        --pj-gray-50: #f7f8fa;
+        --pj-gray-100: #eef1f4;
+        --pj-border: #e3e7ec;
+        --pj-border-strong: #d3d9e0;
+
+        --pj-text: #0f1720;
+        --pj-text-muted: #5b6472;
+        --pj-text-on-dark: #f3f6fa;
+        --pj-text-on-dark-muted: #a9b4c4;
+
+        --pj-radius-sm: 16px;
+        --pj-radius-md: 20px;
+        --pj-radius-lg: 28px;
+
+        --pj-shadow-sm: 0 1px 2px rgba(10, 22, 40, 0.06), 0 1px 1px rgba(10, 22, 40, 0.04);
+        --pj-shadow-md: 0 8px 24px rgba(10, 22, 40, 0.08), 0 2px 6px rgba(10, 22, 40, 0.05);
+        --pj-shadow-lg: 0 24px 64px rgba(10, 22, 40, 0.16), 0 8px 20px rgba(10, 22, 40, 0.08);
+
+        --pj-h1: clamp(2.1rem, 1.6rem + 2.4vw, 3.5rem);
+        --pj-h2: clamp(1.55rem, 1.3rem + 1.1vw, 2.35rem);
+        --pj-h3: clamp(1.05rem, 0.98rem + 0.3vw, 1.2rem);
+        --pj-body-lg: clamp(1.05rem, 1rem + 0.2vw, 1.2rem);
+        --pj-body: clamp(0.95rem, 0.92rem + 0.1vw, 1.0625rem);
+        --pj-eyebrow: 0.8125rem;
+
+        --pj-pad-section: clamp(4rem, 3.2rem + 3.5vw, 6rem);
+
+        display: block;
+        font-family: var(--pj-font);
+        color: var(--pj-text);
+        overflow-x: hidden;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    .pj-home * {
+        box-sizing: border-box;
+    }
+
+    .pj-home img,
+    .pj-home svg {
+        max-width: 100%;
+        display: block;
+    }
+
+    /* ---- layout helpers ---- */
+    .pj-container {
+        width: 100%;
+        max-width: 1200px;
+        margin: 0 auto;
+        padding-left: clamp(1.25rem, 4vw, 2.5rem);
+        padding-right: clamp(1.25rem, 4vw, 2.5rem);
+    }
+
+    .pj-section {
+        padding-top: var(--pj-pad-section);
+        padding-bottom: var(--pj-pad-section);
+    }
+
+    .pj-section--white { background: var(--pj-white); }
+    .pj-section--gray { background: var(--pj-gray-50); }
+
+    .pj-section--dark {
+        background: linear-gradient(155deg, var(--pj-navy) 0%, var(--pj-navy-2) 55%, var(--pj-navy-3) 100%);
+        color: var(--pj-text-on-dark);
+    }
+
+    .pj-section-head {
+        max-width: 42rem;
+        margin: 0 0 clamp(2rem, 1.6rem + 1.5vw, 3rem);
+    }
+
+    .pj-section-head--center {
+        margin-left: auto;
+        margin-right: auto;
+        text-align: center;
+    }
+
+    .pj-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: var(--pj-eyebrow);
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--pj-green-dark);
+        margin: 0 0 0.9rem;
+    }
+
+    .pj-section--dark .pj-eyebrow { color: #6fe3a8; }
+
+    .pj-eyebrow::before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--pj-green);
+        flex-shrink: 0;
+    }
+
+    .pj-section-head--center .pj-eyebrow { justify-content: center; }
+
+    .pj-h2 {
+        font-size: var(--pj-h2);
+        line-height: 1.18;
+        letter-spacing: -0.015em;
+        font-weight: 800;
+        margin: 0 0 0.9rem;
+        color: inherit;
+    }
+
+    .pj-lede {
+        font-size: var(--pj-body-lg);
+        line-height: 1.65;
+        color: var(--pj-text-muted);
+        margin: 0;
+    }
+
+    .pj-section--dark .pj-lede { color: var(--pj-text-on-dark-muted); }
+
+    /* ---- buttons ---- */
+    .pj-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.9rem;
+        align-items: center;
+    }
+
+    .pj-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-height: 52px;
+        padding: 0.85rem 1.6rem;
+        border-radius: 999px;
+        font-family: var(--pj-font);
+        font-size: 1rem;
+        font-weight: 700;
+        text-decoration: none;
+        border: 2px solid transparent;
+        cursor: pointer;
+        transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .pj-btn-primary {
+        background: var(--pj-green);
+        color: var(--pj-white);
+        box-shadow: var(--pj-shadow-md);
+    }
+
+    .pj-btn-primary:hover { background: var(--pj-green-dark); transform: translateY(-2px); box-shadow: var(--pj-shadow-lg); }
+
+    .pj-btn-secondary {
+        background: transparent;
+        color: var(--pj-text);
+        border-color: var(--pj-border-strong);
+    }
+
+    .pj-btn-secondary:hover { border-color: var(--pj-green); color: var(--pj-green-dark); transform: translateY(-2px); }
+
+    .pj-section--dark .pj-btn-secondary {
+        color: var(--pj-text-on-dark);
+        border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .pj-section--dark .pj-btn-secondary:hover { border-color: #6fe3a8; color: #6fe3a8; }
+
+    .pj-btn-ghost {
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--pj-text-on-dark);
+        border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    .pj-btn-ghost:hover { border-color: #6fe3a8; color: #6fe3a8; }
+
+    .pj-home a:focus-visible,
+    .pj-home button:focus-visible,
+    .pj-home .pj-btn:focus-visible {
+        outline: 3px solid var(--pj-green);
+        outline-offset: 3px;
+        border-radius: 4px;
+    }
+
+    .pj-icon {
+        width: 20px;
+        height: 20px;
+        flex-shrink: 0;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    /* ==========================================================================
+       1. Hero
+       ========================================================================== */
+    .pj-hero {
+        padding-top: clamp(3.5rem, 3rem + 2.5vw, 5.5rem);
+        padding-bottom: clamp(3.5rem, 3rem + 2.5vw, 5.5rem);
+        background:
+            radial-gradient(60% 55% at 85% 8%, var(--pj-green-50) 0%, rgba(234, 247, 240, 0) 70%),
+            var(--pj-white);
+    }
+
+    .pj-hero-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: clamp(2.5rem, 2rem + 2vw, 3.5rem);
+        align-items: center;
+    }
+
+    @media (min-width: 1024px) {
+        .pj-hero-grid { grid-template-columns: 1.05fr 0.95fr; }
+    }
+
+    .pj-hero-title {
+        font-size: var(--pj-h1);
+        line-height: 1.08;
+        letter-spacing: -0.02em;
+        font-weight: 800;
+        margin: 0 0 1.1rem;
+        max-width: 16ch;
+    }
+
+    .pj-hero-sub {
+        font-size: var(--pj-body-lg);
+        line-height: 1.65;
+        color: var(--pj-text-muted);
+        max-width: 46ch;
+        margin: 0 0 2rem;
+    }
+
+    .pj-hero-actions { margin-bottom: 2.25rem; }
+
+    .pj-trust-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem 1rem;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .pj-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--pj-text-muted);
+    }
+
+    .pj-chip .pj-icon { width: 16px; height: 16px; color: var(--pj-green); }
+
+    /* ---- hero visual: decorative mock evidence profile ---- */
+    .pj-hero-visual {
+        position: relative;
+        padding: 1.75rem clamp(0.5rem, 3vw, 2.25rem) 2.5rem;
+    }
+
+    .pj-profile-card {
+        position: relative;
+        z-index: 2;
+        background: var(--pj-white);
+        border: 1px solid var(--pj-border);
+        border-radius: var(--pj-radius-lg);
+        box-shadow: var(--pj-shadow-lg);
+        padding: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+        max-width: 420px;
+        margin: 0 auto;
+    }
+
+    .pj-profile-card-top {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding-bottom: 1.1rem;
+        margin-bottom: 1.1rem;
+        border-bottom: 1px solid var(--pj-border);
+    }
+
+    .pj-profile-avatar {
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        background: linear-gradient(135deg, var(--pj-green) 0%, #0a7a45 100%);
+    }
+
+    .pj-profile-bars { flex: 1; min-width: 0; }
+
+    .pj-profile-bar {
+        height: 10px;
+        border-radius: 999px;
+        background: var(--pj-gray-100);
+    }
+
+    .pj-profile-bar--name { width: 62%; height: 12px; margin-bottom: 0.5rem; background: var(--pj-border-strong); }
+    .pj-profile-bar--sub { width: 40%; }
+
+    .pj-profile-row {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.6rem 0;
+        font-size: 0.85rem;
+        font-weight: 600;
+        border-bottom: 1px dashed var(--pj-border);
+    }
+
+    .pj-profile-row:last-child { border-bottom: none; padding-bottom: 0; }
+
+    .pj-profile-row .pj-icon { color: var(--pj-green); }
+
+    .pj-profile-row-label { flex: 1; min-width: 0; color: var(--pj-text); }
+
+    .pj-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.25rem 0.65rem;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .pj-pill--green { background: var(--pj-green-50); color: var(--pj-green-dark); }
+    .pj-pill--navy { background: #eef1f6; color: var(--pj-navy); }
+
+    .pj-floating-card {
+        position: absolute;
+        z-index: 3;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        background: var(--pj-white);
+        border: 1px solid var(--pj-border);
+        border-radius: var(--pj-radius-sm);
+        box-shadow: var(--pj-shadow-md);
+        padding: 0.6rem 0.9rem;
+        font-size: 0.8rem;
+        font-weight: 700;
+    }
+
+    .pj-floating-card .pj-icon { color: var(--pj-green); width: 18px; height: 18px; }
+
+    .pj-floating-card--a { top: 0; left: 0; }
+    .pj-floating-card--b { bottom: 0.5rem; right: 0; }
+
+    @media (max-width: 559px) {
+        .pj-floating-card { position: static; box-shadow: var(--pj-shadow-sm); margin-top: 0.75rem; }
+    }
+
+    /* ==========================================================================
+       2. The problem
+       ========================================================================== */
+    .pj-problem-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+        margin-bottom: 2.25rem;
+    }
+
+    @media (min-width: 700px) {
+        .pj-problem-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    .pj-icon-card {
+        background: var(--pj-white);
+        border: 1px solid var(--pj-border);
+        border-radius: var(--pj-radius-md);
+        box-shadow: var(--pj-shadow-sm);
+        padding: clamp(1.5rem, 1.3rem + 0.8vw, 2rem);
+    }
+
+    .pj-icon-card-badge {
+        width: 48px;
+        height: 48px;
+        border-radius: var(--pj-radius-sm);
+        background: var(--pj-green-50);
+        color: var(--pj-green-dark);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 1.1rem;
+    }
+
+    .pj-icon-card-badge .pj-icon { width: 24px; height: 24px; }
+
+    .pj-icon-card h3 {
+        font-size: var(--pj-h3);
+        font-weight: 700;
+        margin: 0 0 0.5rem;
+    }
+
+    .pj-icon-card p {
+        font-size: var(--pj-body);
+        line-height: 1.65;
+        color: var(--pj-text-muted);
+        margin: 0;
+    }
+
+    .pj-pill-banner {
+        display: flex;
+        justify-content: center;
+    }
+
+    .pj-pill-banner strong {
+        background: var(--pj-navy);
+        color: var(--pj-white);
+        border-radius: 999px;
+        padding: 0.9rem 1.75rem;
+        font-size: var(--pj-body);
+        font-weight: 700;
+        text-align: center;
+        box-shadow: var(--pj-shadow-md);
+    }
+
+    /* ==========================================================================
+       3. Pathway timeline
+       ========================================================================== */
+    .pj-timeline {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+        margin-top: clamp(2rem, 1.6rem + 1.5vw, 2.75rem);
+    }
+
+    @media (min-width: 860px) {
+        .pj-timeline {
+            flex-direction: row;
+            align-items: flex-start;
+        }
+    }
+
+    .pj-timeline-step {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        flex: 1;
+        padding: 0 0 2rem 0;
+    }
+
+    @media (min-width: 860px) {
+        .pj-timeline-step {
+            align-items: center;
+            text-align: center;
+            padding: 0 0.5rem;
+        }
+    }
+
+    .pj-timeline-step::before {
+        content: "";
+        position: absolute;
+        top: 20px;
+        left: 19px;
+        width: 2px;
+        height: calc(100% - 10px);
+        background: var(--pj-border-strong);
+    }
+
+    @media (min-width: 860px) {
+        .pj-timeline-step::before {
+            top: 19px;
+            left: calc(50% + 20px);
+            width: calc(100% - 40px);
+            height: 2px;
+        }
+    }
+
+    .pj-timeline-step:last-child::before { display: none; }
+
+    .pj-timeline-dot {
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
+        border-radius: 50%;
+        background: var(--pj-white);
+        border: 2px solid var(--pj-green);
+        color: var(--pj-green-dark);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 0.95rem;
+        position: relative;
+        z-index: 2;
+        margin-bottom: 0.75rem;
+        box-shadow: var(--pj-shadow-sm);
+    }
+
+    .pj-timeline-label {
+        font-size: 0.9rem;
+        font-weight: 700;
+        padding-left: 3.25rem;
+    }
+
+    @media (min-width: 860px) {
+        .pj-timeline-label { padding-left: 0; }
+    }
+
+    /* ==========================================================================
+       4 / 5. Students + employers split layout
+       ========================================================================== */
+    .pj-split {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: clamp(2rem, 1.6rem + 1.5vw, 3rem);
+    }
+
+    @media (min-width: 960px) {
+        .pj-split { grid-template-columns: 0.85fr 1.15fr; align-items: start; }
+    }
+
+    .pj-split-intro p {
+        font-size: var(--pj-body);
+        line-height: 1.6;
+        margin: 0 0 1.5rem;
+    }
+
+    @media (min-width: 960px) {
+        .pj-split-intro { position: sticky; top: 1.5rem; }
+    }
+
+    .pj-capability-groups {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1.25rem;
+    }
+
+    @media (min-width: 640px) {
+        .pj-capability-groups { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    @media (min-width: 960px) and (max-width: 1180px) {
+        .pj-capability-groups { grid-template-columns: 1fr; }
+    }
+
+    .pj-capability-card {
+        background: var(--pj-white);
+        border: 1px solid var(--pj-border);
+        border-radius: var(--pj-radius-md);
+        box-shadow: var(--pj-shadow-sm);
+        padding: 1.5rem;
+    }
+
+    .pj-section--dark .pj-capability-card {
+        background: rgba(255, 255, 255, 0.04);
+        border-color: rgba(255, 255, 255, 0.12);
+        box-shadow: none;
+    }
+
+    .pj-capability-card-title {
+        font-size: 0.85rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--pj-green-dark);
+        margin: 0 0 1rem;
+    }
+
+    .pj-section--dark .pj-capability-card-title { color: #6fe3a8; }
+
+    .pj-check-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .pj-check-list li {
+        position: relative;
+        padding-left: 1.6rem;
+        font-size: 0.9rem;
+        line-height: 1.5;
+        font-weight: 500;
+    }
+
+    .pj-check-list li::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0.28rem;
+        width: 10px;
+        height: 6px;
+        border-left: 2px solid var(--pj-green);
+        border-bottom: 2px solid var(--pj-green);
+        transform: rotate(-45deg);
+    }
+
+    .pj-section--dark .pj-check-list li::before { border-color: #6fe3a8; }
+
+    .pj-employers-note {
+        margin-top: 1.5rem;
+        font-size: var(--pj-body);
+        color: var(--pj-text-on-dark-muted);
+    }
+
+    /* ==========================================================================
+       6. Profile vs evidence
+       ========================================================================== */
+    .pj-compare-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+        margin-bottom: 1.75rem;
+    }
+
+    @media (min-width: 700px) {
+        .pj-compare-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    .pj-compare-card {
+        background: var(--pj-white);
+        border: 1px solid var(--pj-border);
+        border-radius: var(--pj-radius-md);
+        box-shadow: var(--pj-shadow-sm);
+        padding: clamp(1.5rem, 1.3rem + 0.8vw, 2rem);
+    }
+
+    .pj-compare-card--emphasis {
+        border: 2px solid var(--pj-green);
+        box-shadow: var(--pj-shadow-md);
+        position: relative;
+    }
+
+    .pj-compare-card h3 {
+        font-size: var(--pj-h3);
+        font-weight: 700;
+        margin: 0 0 0.6rem;
+    }
+
+    .pj-compare-card p {
+        font-size: var(--pj-body);
+        line-height: 1.6;
+        color: var(--pj-text-muted);
+        margin: 0;
+    }
+
+    .pj-note {
+        border: 1px solid var(--pj-border-strong);
+        background: var(--pj-gray-50);
+        border-radius: var(--pj-radius-sm);
+        padding: 1.25rem 1.5rem;
+        font-size: var(--pj-body);
+        line-height: 1.6;
+        margin: 0;
+    }
+
+    /* ==========================================================================
+       7. How it works — vertical ladders
+       ========================================================================== */
+    .pj-ladder-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+    }
+
+    @media (min-width: 700px) {
+        .pj-ladder-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    .pj-ladder-card {
+        background: var(--pj-white);
+        border: 1px solid var(--pj-border);
+        border-radius: var(--pj-radius-md);
+        box-shadow: var(--pj-shadow-sm);
+        padding: clamp(1.5rem, 1.3rem + 0.8vw, 2rem);
+    }
+
+    .pj-ladder-card h3 {
+        font-size: var(--pj-h3);
+        font-weight: 700;
+        margin: 0 0 1.25rem;
+    }
+
+    .pj-ladder {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .pj-ladder-step {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+        padding-bottom: 1.1rem;
+    }
+
+    .pj-ladder-step:last-child { padding-bottom: 0; }
+
+    .pj-ladder-step::before {
+        content: "";
+        position: absolute;
+        left: 13px;
+        top: 28px;
+        width: 2px;
+        height: calc(100% - 16px);
+        background: var(--pj-border);
+    }
+
+    .pj-ladder-step:last-child::before { display: none; }
+
+    .pj-ladder-num {
+        width: 28px;
+        height: 28px;
+        min-width: 28px;
+        border-radius: 50%;
+        background: var(--pj-green-50);
+        color: var(--pj-green-dark);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.8rem;
+        font-weight: 800;
+        position: relative;
+        z-index: 2;
+    }
+
+    .pj-ladder-text { font-size: 0.92rem; font-weight: 600; }
+
+    /* ==========================================================================
+       8. Why different
+       ========================================================================== */
+    .pj-pill-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: 1.1rem;
+    }
+
+    .pj-pill-outline {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.3rem 0.75rem;
+        border-radius: 999px;
+        border: 1px solid var(--pj-border-strong);
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--pj-text-muted);
+    }
+
+    .pj-compare-card--emphasis .pj-pill-outline {
+        border-color: var(--pj-green-100);
+        background: var(--pj-green-50);
+        color: var(--pj-green-dark);
+    }
+
+    /* ==========================================================================
+       9. Trust grid
+       ========================================================================== */
+    .pj-trust-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1rem;
+        margin-top: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+    }
+
+    @media (min-width: 640px) {
+        .pj-trust-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (min-width: 1024px) {
+        .pj-trust-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    .pj-trust-item {
+        background: var(--pj-white);
+        border: 1px solid var(--pj-border);
+        border-radius: var(--pj-radius-sm);
+        padding: 1.25rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        box-shadow: var(--pj-shadow-sm);
+    }
+
+    .pj-trust-item .pj-icon-card-badge { margin-bottom: 0; width: 40px; height: 40px; }
+    .pj-trust-item .pj-icon-card-badge .pj-icon { width: 20px; height: 20px; }
+
+    .pj-trust-item span:last-child {
+        font-size: 0.88rem;
+        font-weight: 600;
+        line-height: 1.5;
+    }
+
+    /* ==========================================================================
+       10. Mission / vision
+       ========================================================================== */
+    .pj-mv-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+    }
+
+    @media (min-width: 760px) {
+        .pj-mv-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    .pj-mv-block {
+        border-radius: var(--pj-radius-lg);
+        padding: clamp(2rem, 1.7rem + 1vw, 2.75rem);
+    }
+
+    .pj-mv-block--mission {
+        background: linear-gradient(150deg, var(--pj-green) 0%, #0a7a45 100%);
+        color: var(--pj-white);
+        box-shadow: var(--pj-shadow-lg);
+    }
+
+    .pj-mv-block--vision {
+        background: var(--pj-white);
+        border: 1px solid var(--pj-border);
+        box-shadow: var(--pj-shadow-sm);
+    }
+
+    .pj-mv-block h2 {
+        font-size: 0.85rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        margin: 0 0 1rem;
+        opacity: 0.85;
+    }
+
+    .pj-mv-block--vision h2 { color: var(--pj-text-muted); opacity: 1; }
+
+    .pj-mv-block p {
+        font-size: var(--pj-body-lg);
+        line-height: 1.55;
+        margin: 0;
+        font-weight: 500;
+    }
+
+    /* ==========================================================================
+       11. Closing CTA
+       ========================================================================== */
+    .pj-closing {
+        text-align: center;
+    }
+
+    .pj-closing .pj-h2 { max-width: 28ch; margin-left: auto; margin-right: auto; }
+    .pj-closing .pj-lede { max-width: 42ch; margin-left: auto; margin-right: auto; margin-bottom: 2rem; }
+    .pj-closing .pj-actions { justify-content: center; }
+
+    /* ---- small phones: full-width buttons ---- */
+    @media (max-width: 480px) {
+        .pj-actions .pj-btn { width: 100%; }
+    }
+
+    /* ---- reduced motion ---- */
+    @media (prefers-reduced-motion: reduce) {
+        .pj-home *,
+        .pj-home *::before,
+        .pj-home *::after {
+            animation: none !important;
+            transition: none !important;
+            scroll-behavior: auto !important;
+        }
+    }
+</style>
+
+<div class="pj-home">
+
+    <!-- ==================================================================
+         1. Hero
+         ================================================================== -->
+    <section class="pj-hero" aria-labelledby="pj-hero-heading">
+        <div class="pj-container">
+            <div class="pj-hero-grid">
+                <div>
+                    <p class="pj-eyebrow">Career &amp; talent platform</p>
+                    <h1 id="pj-hero-heading" class="pj-hero-title">Build experience. Show what you can do. Get hired.</h1>
+                    <p class="pj-hero-sub">PathwayJobs connects students with jobs, internships, and real-world opportunities while helping them build experience and demonstrate the skills they bring to employers.</p>
+                    <div class="pj-actions pj-hero-actions">
+                        <a class="pj-btn pj-btn-primary" href="{{ cta.primary_url }}">{{ cta.primary_label }}</a>
+                        <a class="pj-btn pj-btn-secondary" href="{{ cta.secondary_url }}">{{ cta.secondary_label }}</a>
+                    </div>
+                    <ul class="pj-trust-chips">
+                        <li class="pj-chip">
+                            <svg class="pj-icon" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
+                            Evidence-based, not guesswork
+                        </li>
+                        <li class="pj-chip">
+                            <svg class="pj-icon" viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0Z"/><path d="M12 7v5l3 2"/></svg>
+                            Real, paid experience
+                        </li>
+                        <li class="pj-chip">
+                            <svg class="pj-icon" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+                            Verified employer accounts
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="pj-hero-visual" aria-hidden="true">
+                    <div class="pj-floating-card pj-floating-card--a">
+                        <svg class="pj-icon" viewBox="0 0 24 24"><path d="M12 2 3 7l9 5 9-5-9-5Z"/><path d="M3 12l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg>
+                        Evidence-based
+                    </div>
+                    <div class="pj-profile-card">
+                        <div class="pj-profile-card-top">
+                            <span class="pj-profile-avatar"></span>
+                            <div class="pj-profile-bars">
+                                <div class="pj-profile-bar pj-profile-bar--name"></div>
+                                <div class="pj-profile-bar pj-profile-bar--sub"></div>
+                            </div>
+                        </div>
+                        <div class="pj-profile-row">
+                            <svg class="pj-icon" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>
+                            <span class="pj-profile-row-label">Skills assessment</span>
+                            <span class="pj-pill pj-pill--green">Completed</span>
+                        </div>
+                        <div class="pj-profile-row">
+                            <svg class="pj-icon" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2Z"/></svg>
+                            <span class="pj-profile-row-label">Real-world project</span>
+                            <span class="pj-pill pj-pill--navy">Submitted</span>
+                        </div>
+                        <div class="pj-profile-row">
+                            <svg class="pj-icon" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+                            <span class="pj-profile-row-label">Employer evaluation</span>
+                            <span class="pj-pill pj-pill--green">Received</span>
+                        </div>
+                    </div>
+                    <div class="pj-floating-card pj-floating-card--b">
+                        <svg class="pj-icon" viewBox="0 0 24 24"><path d="M12 2 3 7l9 5 9-5-9-5Z"/><path d="M3 12l9 5 9-5"/></svg>
+                        Verified employer
+                    </div>
+                </div>
             </div>
-            <div>
-                <h3>For employers</h3>
-                <p>Employers need capable people, but a resume alone doesn't always give them enough evidence of how someone will actually perform on the job.</p>
+        </div>
+    </section>
+
+    <!-- ==================================================================
+         2. The problem
+         ================================================================== -->
+    <section class="pj-section pj-section--gray" aria-labelledby="pj-problem-heading">
+        <div class="pj-container">
+            <div class="pj-section-head">
+                <p class="pj-eyebrow">The problem</p>
+                <h2 id="pj-problem-heading" class="pj-h2">Getting started can be the hardest part</h2>
+            </div>
+            <div class="pj-problem-grid">
+                <div class="pj-icon-card">
+                    <span class="pj-icon-card-badge">
+                        <svg class="pj-icon" viewBox="0 0 24 24"><path d="M22 10 12 4 2 10l10 6 10-6Z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg>
+                    </span>
+                    <h3>For students</h3>
+                    <p>Students can have the education and skills to contribute, but getting that first opportunity to prove themselves can be difficult — many employers look for previous experience before they'll take a chance on someone.</p>
+                </div>
+                <div class="pj-icon-card">
+                    <span class="pj-icon-card-badge">
+                        <svg class="pj-icon" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg>
+                    </span>
+                    <h3>For employers</h3>
+                    <p>Employers need capable people, but a resume alone doesn't always give them enough evidence of how someone will actually perform on the job.</p>
+                </div>
+            </div>
+            <div class="pj-pill-banner">
+                <strong>PathwayJobs brings both sides together.</strong>
             </div>
         </div>
-        <p class="u-mt-3 u-mb-0"><strong>PathwayJobs brings both sides together.</strong></p>
     </section>
 
-    <section class="card" aria-labelledby="what-heading">
-        <p class="eyebrow">How the pathway works</p>
-        <h2 id="what-heading" class="section-title">More than a place to apply for jobs</h2>
-        <p>PathwayJobs gives students a pathway that goes beyond submitting an application — and gives employers a way to see more than a list of claims. Not every opportunity includes every stage below: some are simply about applying and getting hired, others include a skills assessment, a real-world experience, or both.</p>
-        <div class="stepper u-mt-4">
-            <div class="stepper-step"><span class="stepper-dot">1</span><span class="stepper-label">Find opportunities</span></div>
-            <div class="stepper-step"><span class="stepper-dot">2</span><span class="stepper-label">Apply</span></div>
-            <div class="stepper-step"><span class="stepper-dot">3</span><span class="stepper-label">Demonstrate skills</span></div>
-            <div class="stepper-step"><span class="stepper-dot">4</span><span class="stepper-label">Gain practical experience</span></div>
-            <div class="stepper-step"><span class="stepper-dot">5</span><span class="stepper-label">Build evidence</span></div>
-            <div class="stepper-step"><span class="stepper-dot">6</span><span class="stepper-label">Connect with employers</span></div>
-            <div class="stepper-step"><span class="stepper-dot">7</span><span class="stepper-label">Get hired</span></div>
-        </div>
-    </section>
-
-    <section class="card" aria-labelledby="students-heading">
-        <p class="eyebrow">For students</p>
-        <h2 id="students-heading" class="section-title">Your education is a start. Experience helps you move forward.</h2>
-        <p>On PathwayJobs, students can:</p>
-        <div class="bento-grid u-mt-3">
-            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Create a professional profile</span></div>
-            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Discover opportunities</span></div>
-            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Apply for jobs and internships</span></div>
-            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Complete assessments</span></div>
-            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Participate in real-world experiences</span></div>
-            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Submit real work</span></div>
-            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Build an evidence profile</span></div>
-            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Receive employer evaluations</span></div>
-            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Communicate with employers</span></div>
-            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Receive and respond to offers</span></div>
-        </div>
-        <div class="quick-actions u-mt-4">
-            <a class="btn-secondary" href="{% url 'opportunity-browse' %}">Explore opportunities</a>
-        </div>
-    </section>
-
-    <section class="card" aria-labelledby="employers-heading">
-        <p class="eyebrow">For employers</p>
-        <h2 id="employers-heading" class="section-title">Hire with more than a resume</h2>
-        <p>On PathwayJobs, employers can:</p>
-        <div class="bento-grid u-mt-3">
-            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Create a company profile</span></div>
-            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Post opportunities</span></div>
-            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Review applications</span></div>
-            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Discover student talent</span></div>
-            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">View candidate evidence</span></div>
-            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Assess skills</span></div>
-            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Create practical experience opportunities</span></div>
-            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Review submitted work</span></div>
-            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Evaluate participants</span></div>
-            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Communicate with candidates</span></div>
-            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Make offers</span></div>
-        </div>
-        <p class="u-mt-4 text-muted">Find people who can show you what they can do, not just tell you what they have done.</p>
-        <div class="quick-actions u-mt-3">
-            {% if user.is_authenticated and user.role == "employer" %}
-                <a class="btn-secondary" href="{% url 'talent-discover' %}">Find Talent</a>
-            {% else %}
-                <a class="btn-secondary" href="{% url 'register-page' %}?role=employer">Find Talent</a>
-            {% endif %}
-        </div>
-    </section>
-
-    <section class="card" aria-labelledby="evidence-heading">
-        <p class="eyebrow">Profile vs. evidence</p>
-        <h2 id="evidence-heading" class="section-title">Don't just say you can do it. Show it.</h2>
-        <div class="two-col">
-            <div>
-                <h3>Profile</h3>
-                <p class="text-muted">What a student tells employers about themselves — education, self-reported skills, and background.</p>
+    <!-- ==================================================================
+         3. How the pathway works
+         ================================================================== -->
+    <section class="pj-section pj-section--white" aria-labelledby="pj-pathway-heading">
+        <div class="pj-container">
+            <div class="pj-section-head">
+                <p class="pj-eyebrow">How the pathway works</p>
+                <h2 id="pj-pathway-heading" class="pj-h2">More than a place to apply for jobs</h2>
+                <p class="pj-lede">PathwayJobs gives students a pathway that goes beyond submitting an application — and gives employers a way to see more than a list of claims. Not every opportunity includes every stage below: some are simply about applying and getting hired, others include a skills assessment, a real-world experience, or both.</p>
             </div>
-            <div>
-                <h3>Evidence</h3>
-                <p class="text-muted">What the platform and employers can actually observe: completed assessments, practical work submitted for real tasks, completed real-world experiences, employer evaluations, and independently verified evidence where it applies.</p>
+            <div class="pj-timeline">
+                <div class="pj-timeline-step"><span class="pj-timeline-dot">1</span><span class="pj-timeline-label">Find opportunities</span></div>
+                <div class="pj-timeline-step"><span class="pj-timeline-dot">2</span><span class="pj-timeline-label">Apply</span></div>
+                <div class="pj-timeline-step"><span class="pj-timeline-dot">3</span><span class="pj-timeline-label">Demonstrate skills</span></div>
+                <div class="pj-timeline-step"><span class="pj-timeline-dot">4</span><span class="pj-timeline-label">Gain practical experience</span></div>
+                <div class="pj-timeline-step"><span class="pj-timeline-dot">5</span><span class="pj-timeline-label">Build evidence</span></div>
+                <div class="pj-timeline-step"><span class="pj-timeline-dot">6</span><span class="pj-timeline-label">Connect with employers</span></div>
+                <div class="pj-timeline-step"><span class="pj-timeline-dot">7</span><span class="pj-timeline-label">Get hired</span></div>
             </div>
         </div>
-        <p class="u-mt-4 u-mb-0">The goal isn't a score. PathwayJobs doesn't calculate a "talent score" or predict who will succeed — it gives employers more, and better, information than a resume alone.</p>
     </section>
 
-    <section class="card" aria-labelledby="how-heading">
-        <p class="eyebrow">How it works</p>
-        <h2 id="how-heading" class="section-title">Two sides, one pathway</h2>
-        <h3 class="u-mb-3">For students</h3>
-        <div class="stepper stepper--row">
-            <div class="stepper-step"><span class="stepper-dot">1</span><span class="stepper-label">Discover</span></div>
-            <div class="stepper-step"><span class="stepper-dot">2</span><span class="stepper-label">Apply</span></div>
-            <div class="stepper-step"><span class="stepper-dot">3</span><span class="stepper-label">Demonstrate</span></div>
-            <div class="stepper-step"><span class="stepper-dot">4</span><span class="stepper-label">Build experience</span></div>
-            <div class="stepper-step"><span class="stepper-dot">5</span><span class="stepper-label">Show evidence</span></div>
-            <div class="stepper-step"><span class="stepper-dot">6</span><span class="stepper-label">Get hired</span></div>
-        </div>
-        <h3 class="u-mt-5 u-mb-3">For employers</h3>
-        <div class="stepper stepper--row">
-            <div class="stepper-step"><span class="stepper-dot">1</span><span class="stepper-label">Post</span></div>
-            <div class="stepper-step"><span class="stepper-dot">2</span><span class="stepper-label">Discover</span></div>
-            <div class="stepper-step"><span class="stepper-dot">3</span><span class="stepper-label">Assess</span></div>
-            <div class="stepper-step"><span class="stepper-dot">4</span><span class="stepper-label">Give experience</span></div>
-            <div class="stepper-step"><span class="stepper-dot">5</span><span class="stepper-label">Evaluate</span></div>
-            <div class="stepper-step"><span class="stepper-dot">6</span><span class="stepper-label">Hire</span></div>
-        </div>
-    </section>
-
-    <section class="card" aria-labelledby="why-heading">
-        <p class="eyebrow">Why PathwayJobs</p>
-        <h2 id="why-heading" class="section-title">Why PathwayJobs is different</h2>
-        <div class="two-col">
-            <div>
-                <h3>Most job platforms</h3>
-                <p>Built around <strong>finding and applying</strong> — the parts of hiring that are easiest to put online.</p>
+    <!-- ==================================================================
+         4. For students
+         ================================================================== -->
+    <section class="pj-section pj-section--gray" aria-labelledby="pj-students-heading">
+        <div class="pj-container">
+            <div class="pj-split">
+                <div class="pj-split-intro">
+                    <p class="pj-eyebrow">For students</p>
+                    <h2 id="pj-students-heading" class="pj-h2">Your education is a start. Experience helps you move forward.</h2>
+                    <p>On PathwayJobs, students can:</p>
+                    <div class="pj-actions">
+                        <a class="pj-btn pj-btn-secondary" href="{% url 'opportunity-browse' %}">Explore opportunities</a>
+                    </div>
+                </div>
+                <div class="pj-capability-groups">
+                    <div class="pj-capability-card">
+                        <p class="pj-capability-card-title">Discover &amp; apply</p>
+                        <ul class="pj-check-list">
+                            <li>Create a professional profile</li>
+                            <li>Discover opportunities</li>
+                            <li>Apply for jobs and internships</li>
+                        </ul>
+                    </div>
+                    <div class="pj-capability-card">
+                        <p class="pj-capability-card-title">Demonstrate &amp; build evidence</p>
+                        <ul class="pj-check-list">
+                            <li>Complete assessments</li>
+                            <li>Participate in real-world experiences</li>
+                            <li>Submit real work</li>
+                            <li>Build an evidence profile</li>
+                        </ul>
+                    </div>
+                    <div class="pj-capability-card">
+                        <p class="pj-capability-card-title">Connect &amp; get hired</p>
+                        <ul class="pj-check-list">
+                            <li>Receive employer evaluations</li>
+                            <li>Communicate with employers</li>
+                            <li>Receive and respond to offers</li>
+                        </ul>
+                    </div>
+                </div>
             </div>
-            <div>
-                <h3>PathwayJobs</h3>
-                <p>Built around <strong>finding, demonstrating, gaining experience, evaluating, and hiring</strong> — the parts that usually happen off-platform, if they happen at all.</p>
-            </div>
-        </div>
-        <p class="u-mt-4 u-mb-0">A resume is still useful — it's how a student first introduces themselves. Demonstrated ability just gives employers more to go on before they decide.</p>
-    </section>
-
-    <section class="card" aria-labelledby="trust-heading">
-        <p class="eyebrow">What you can count on</p>
-        <h2 id="trust-heading" class="section-title">Built around real information</h2>
-        <div class="bento-grid u-mt-3">
-            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Employer verification for company accounts</span></div>
-            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Evidence-based candidate information, not guesswork</span></div>
-            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Structured, gradable skills assessments</span></div>
-            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Real, paid or stipended real-world experience opportunities</span></div>
-            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Structured employer evaluations after completed work</span></div>
-            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Contextual messaging, tied to a real application or experience</span></div>
-            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Privacy-aware candidate information — visible only where a real relationship exists</span></div>
-            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">A clear, visible application and hiring workflow</span></div>
         </div>
     </section>
 
-    <section aria-label="Mission and vision">
-        <div class="mission-vision-grid">
-            <div class="mission-block">
-                <h2>Mission</h2>
-                <p>To help students turn their education and skills into real opportunities by connecting them with employers, practical experience, and ways to demonstrate what they can do.</p>
+    <!-- ==================================================================
+         5. For employers
+         ================================================================== -->
+    <section class="pj-section pj-section--dark" aria-labelledby="pj-employers-heading">
+        <div class="pj-container">
+            <div class="pj-split">
+                <div class="pj-split-intro">
+                    <p class="pj-eyebrow">For employers</p>
+                    <h2 id="pj-employers-heading" class="pj-h2">Hire with more than a resume</h2>
+                    <p>On PathwayJobs, employers can:</p>
+                    <div class="pj-actions">
+                        {% if user.is_authenticated and user.role == "employer" %}
+                            <a class="pj-btn pj-btn-ghost" href="{% url 'talent-discover' %}">Find Talent</a>
+                        {% else %}
+                            <a class="pj-btn pj-btn-ghost" href="{% url 'register-page' %}?role=employer">Find Talent</a>
+                        {% endif %}
+                    </div>
+                    <p class="pj-employers-note">Find people who can show you what they can do, not just tell you what they have done.</p>
+                </div>
+                <div class="pj-capability-groups">
+                    <div class="pj-capability-card">
+                        <p class="pj-capability-card-title">Post &amp; review</p>
+                        <ul class="pj-check-list">
+                            <li>Create a company profile</li>
+                            <li>Post opportunities</li>
+                            <li>Review applications</li>
+                        </ul>
+                    </div>
+                    <div class="pj-capability-card">
+                        <p class="pj-capability-card-title">Discover &amp; assess</p>
+                        <ul class="pj-check-list">
+                            <li>Discover student talent</li>
+                            <li>View candidate evidence</li>
+                            <li>Assess skills</li>
+                            <li>Create practical experience opportunities</li>
+                        </ul>
+                    </div>
+                    <div class="pj-capability-card">
+                        <p class="pj-capability-card-title">Evaluate &amp; hire</p>
+                        <ul class="pj-check-list">
+                            <li>Review submitted work</li>
+                            <li>Evaluate participants</li>
+                            <li>Communicate with candidates</li>
+                            <li>Make offers</li>
+                        </ul>
+                    </div>
+                </div>
             </div>
-            <div class="vision-block">
-                <h2>Vision</h2>
-                <p>A world where every capable student has a path to meaningful experience, and every employer can discover talent through demonstrated ability.</p>
+        </div>
+    </section>
+
+    <!-- ==================================================================
+         6. Profile vs. evidence
+         ================================================================== -->
+    <section class="pj-section pj-section--white" aria-labelledby="pj-evidence-heading">
+        <div class="pj-container">
+            <div class="pj-section-head">
+                <p class="pj-eyebrow">Profile vs. evidence</p>
+                <h2 id="pj-evidence-heading" class="pj-h2">Don't just say you can do it. Show it.</h2>
+            </div>
+            <div class="pj-compare-grid">
+                <div class="pj-compare-card">
+                    <h3>Profile</h3>
+                    <p>What a student tells employers about themselves — education, self-reported skills, and background.</p>
+                </div>
+                <div class="pj-compare-card pj-compare-card--emphasis">
+                    <h3>Evidence</h3>
+                    <p>What the platform and employers can actually observe: completed assessments, practical work submitted for real tasks, completed real-world experiences, employer evaluations, and independently verified evidence where it applies.</p>
+                </div>
+            </div>
+            <p class="pj-note">The goal isn't a score. PathwayJobs doesn't calculate a "talent score" or predict who will succeed — it gives employers more, and better, information than a resume alone.</p>
+        </div>
+    </section>
+
+    <!-- ==================================================================
+         7. How it works
+         ================================================================== -->
+    <section class="pj-section pj-section--gray" aria-labelledby="pj-how-heading">
+        <div class="pj-container">
+            <div class="pj-section-head">
+                <p class="pj-eyebrow">How it works</p>
+                <h2 id="pj-how-heading" class="pj-h2">Two sides, one pathway</h2>
+            </div>
+            <div class="pj-ladder-grid">
+                <div class="pj-ladder-card">
+                    <h3>For students</h3>
+                    <ol class="pj-ladder">
+                        <li class="pj-ladder-step"><span class="pj-ladder-num">1</span><span class="pj-ladder-text">Discover</span></li>
+                        <li class="pj-ladder-step"><span class="pj-ladder-num">2</span><span class="pj-ladder-text">Apply</span></li>
+                        <li class="pj-ladder-step"><span class="pj-ladder-num">3</span><span class="pj-ladder-text">Demonstrate</span></li>
+                        <li class="pj-ladder-step"><span class="pj-ladder-num">4</span><span class="pj-ladder-text">Build experience</span></li>
+                        <li class="pj-ladder-step"><span class="pj-ladder-num">5</span><span class="pj-ladder-text">Show evidence</span></li>
+                        <li class="pj-ladder-step"><span class="pj-ladder-num">6</span><span class="pj-ladder-text">Get hired</span></li>
+                    </ol>
+                </div>
+                <div class="pj-ladder-card">
+                    <h3>For employers</h3>
+                    <ol class="pj-ladder">
+                        <li class="pj-ladder-step"><span class="pj-ladder-num">1</span><span class="pj-ladder-text">Post</span></li>
+                        <li class="pj-ladder-step"><span class="pj-ladder-num">2</span><span class="pj-ladder-text">Discover</span></li>
+                        <li class="pj-ladder-step"><span class="pj-ladder-num">3</span><span class="pj-ladder-text">Assess</span></li>
+                        <li class="pj-ladder-step"><span class="pj-ladder-num">4</span><span class="pj-ladder-text">Give experience</span></li>
+                        <li class="pj-ladder-step"><span class="pj-ladder-num">5</span><span class="pj-ladder-text">Evaluate</span></li>
+                        <li class="pj-ladder-step"><span class="pj-ladder-num">6</span><span class="pj-ladder-text">Hire</span></li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================================================================
+         8. Why PathwayJobs is different
+         ================================================================== -->
+    <section class="pj-section pj-section--white" aria-labelledby="pj-why-heading">
+        <div class="pj-container">
+            <div class="pj-section-head">
+                <p class="pj-eyebrow">Why PathwayJobs</p>
+                <h2 id="pj-why-heading" class="pj-h2">Why PathwayJobs is different</h2>
+            </div>
+            <div class="pj-compare-grid">
+                <div class="pj-compare-card">
+                    <h3>Most job platforms</h3>
+                    <p>Built around <strong>finding and applying</strong> — the parts of hiring that are easiest to put online.</p>
+                    <div class="pj-pill-row">
+                        <span class="pj-pill-outline">Find</span>
+                        <span class="pj-pill-outline">Apply</span>
+                    </div>
+                </div>
+                <div class="pj-compare-card pj-compare-card--emphasis">
+                    <h3>PathwayJobs</h3>
+                    <p>Built around <strong>finding, demonstrating, gaining experience, evaluating, and hiring</strong> — the parts that usually happen off-platform, if they happen at all.</p>
+                    <div class="pj-pill-row">
+                        <span class="pj-pill-outline">Find</span>
+                        <span class="pj-pill-outline">Demonstrate</span>
+                        <span class="pj-pill-outline">Gain experience</span>
+                        <span class="pj-pill-outline">Evaluate</span>
+                        <span class="pj-pill-outline">Hire</span>
+                    </div>
+                </div>
+            </div>
+            <p class="pj-note">A resume is still useful — it's how a student first introduces themselves. Demonstrated ability just gives employers more to go on before they decide.</p>
+        </div>
+    </section>
+
+    <!-- ==================================================================
+         9. Built around real information
+         ================================================================== -->
+    <section class="pj-section pj-section--gray" aria-labelledby="pj-trust-heading">
+        <div class="pj-container">
+            <div class="pj-section-head">
+                <p class="pj-eyebrow">What you can count on</p>
+                <h2 id="pj-trust-heading" class="pj-h2">Built around real information</h2>
+            </div>
+            <div class="pj-trust-grid">
+                <div class="pj-trust-item">
+                    <span class="pj-icon-card-badge"><svg class="pj-icon" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 8.7 8 10 4.6-1.3 8-5 8-10V5l-8-3Z"/><path d="M9 12l2 2 4-4"/></svg></span>
+                    <span>Employer verification for company accounts</span>
+                </div>
+                <div class="pj-trust-item">
+                    <span class="pj-icon-card-badge"><svg class="pj-icon" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span>
+                    <span>Evidence-based candidate information, not guesswork</span>
+                </div>
+                <div class="pj-trust-item">
+                    <span class="pj-icon-card-badge"><svg class="pj-icon" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+                    <span>Structured, gradable skills assessments</span>
+                </div>
+                <div class="pj-trust-item">
+                    <span class="pj-icon-card-badge"><svg class="pj-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+                    <span>Real, paid or stipended real-world experience opportunities</span>
+                </div>
+                <div class="pj-trust-item">
+                    <span class="pj-icon-card-badge"><svg class="pj-icon" viewBox="0 0 24 24"><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2Z"/><path d="M9 15l2 2 4-4"/></svg></span>
+                    <span>Structured employer evaluations after completed work</span>
+                </div>
+                <div class="pj-trust-item">
+                    <span class="pj-icon-card-badge"><svg class="pj-icon" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></svg></span>
+                    <span>Contextual messaging, tied to a real application or experience</span>
+                </div>
+                <div class="pj-trust-item">
+                    <span class="pj-icon-card-badge"><svg class="pj-icon" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+                    <span>Privacy-aware candidate information — visible only where a real relationship exists</span>
+                </div>
+                <div class="pj-trust-item">
+                    <span class="pj-icon-card-badge"><svg class="pj-icon" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+                    <span>A clear, visible application and hiring workflow</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================================================================
+         10. Mission / Vision
+         ================================================================== -->
+    <section class="pj-section pj-section--white" aria-label="Mission and vision">
+        <div class="pj-container">
+            <div class="pj-mv-grid">
+                <div class="pj-mv-block pj-mv-block--mission">
+                    <h2>Mission</h2>
+                    <p>To help students turn their education and skills into real opportunities by connecting them with employers, practical experience, and ways to demonstrate what they can do.</p>
+                </div>
+                <div class="pj-mv-block pj-mv-block--vision">
+                    <h2>Vision</h2>
+                    <p>A world where every capable student has a path to meaningful experience, and every employer can discover talent through demonstrated ability.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================================================================
+         11. Closing CTA
+         ================================================================== -->
+    <section class="pj-section pj-section--dark pj-closing" aria-labelledby="pj-cta-heading">
+        <div class="pj-container">
+            <p class="pj-eyebrow">Get started</p>
+            <h2 id="pj-cta-heading" class="pj-h2">Ready to build your evidence?</h2>
+            <p class="pj-lede">Join PathwayJobs to find opportunities, demonstrate what you can do, and connect with employers who are looking for real ability, not just a resume.</p>
+            <div class="pj-actions">
+                <a class="pj-btn pj-btn-primary" href="{{ cta.primary_url }}">{{ cta.primary_label }}</a>
+                <a class="pj-btn pj-btn-ghost" href="{{ cta.secondary_url }}">{{ cta.secondary_label }}</a>
             </div>
         </div>
     </section>
