@@ -6,12 +6,20 @@
    not via a proliferation of one-off media queries.
 
    Palette/typography source of truth: the homepage (templates/home.html)
-   — its green/navy palette and Inter typeface were established there
+   — its indigo/slate palette and Inter typeface were established there
    first, then extracted into the semantic tokens below so the rest of
    the platform inherits the same visual language instead of the two
    drifting apart. The homepage's own <style> block keeps its literal
    values (by design, to guarantee it never drifts as this file changes)
    but every value here is the same color, just given a semantic name.
+
+   Brand rebrand note: PathwayJobs' brand color is deliberately indigo
+   (#4F46E5), not the green used by most hiring/recruitment/fintech
+   platforms, with a violet (#7C3AED) used sparingly as a secondary
+   accent (see the homepage's eyebrow-dot decoration for its one
+   deliberate use — it is not wired into shared components here, since
+   "sparingly" means it should stay rare, not become a second brand
+   color competing with indigo).
 */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
@@ -27,39 +35,46 @@
    `--color-accent` (links, borders, badge text, tertiary buttons — text-
    level contexts sitting directly on a page/card background) and
    `--color-accent-solid` (filled button/badge backgrounds that carry
-   *white* text on top) are deliberately two different tokens, not one —
-   in light mode they're the same green, but a green light enough to
-   read comfortably as *text* on a dark page is, by definition, too
-   light to still pass contrast as a *background* underneath white
-   button text. Using one token for both would have silently failed one
-   of those two contexts in dark mode.
+   *white* text on top) are separate tokens for historical reasons (a
+   previous green brand needed two different shades to pass contrast in
+   both roles); indigo #4F46E5 happens to pass contrast comfortably in
+   both, so in light mode the two are now the same value — the split is
+   kept so dark mode can still diverge, which it does (see below).
 
-   `--color-info` is kept deliberately separate from `--color-accent`
-   even though both used to be the same blue before the homepage's green
-   became the brand accent: the "open/shortlisted/offer" status badges
-   and the info flash message need a hue that is neither the brand green
-   nor `--color-success`'s green, so the two remain visually
-   distinguishable by hue alone (not just label text) for colorblind
-   users — see the `.status-*` and `.message-info` rules below. */
+   `--color-info` is kept deliberately separate from `--color-accent`:
+   the "open/shortlisted/offer" status badges and the info flash message
+   need a hue that is neither the brand indigo nor `--color-success`'s
+   green, so status meaning stays distinguishable by hue alone (not just
+   label text) for colorblind users — see the `.status-*` and
+   `.message-info` rules below. */
 :root {
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 
-    --color-text: #10151c;
-    --color-text-muted: #5b6472;
+    --color-text: #0f172a;
+    --color-text-muted: #64748b;
     --color-bg: #ffffff;
-    --color-bg-subtle: #f7f8fa;
+    --color-bg-subtle: #f8fafc;
     --color-bg-raised: #ffffff;
-    --color-border: #e3e7ec;
-    --color-border-strong: #ccd2d9;
+    --color-border: #e2e8f0;
+    --color-border-strong: #cbd5e1;
 
-    --color-accent: #0b7a43;
-    --color-accent-solid: #0f9d58;
-    --color-accent-dark: #0b7a43;
-    --color-accent-subtle: #eaf7f0;
+    /* Brand indigo — see the file-level comment above. */
+    --color-accent: #4f46e5;
+    --color-accent-solid: #4f46e5;
+    --color-accent-dark: #4338ca;
+    --color-accent-subtle: #eef2ff;
 
-    /* A distinct "info" hue (unrelated to brand green or success green)
-       for the handful of components that need a third, neutral-toned
-       accent — see the note above. */
+    /* The secondary violet accent — defined for the one place it's
+       actually used (the homepage's eyebrow-dot decoration) and kept
+       available here rather than duplicated as a literal hex, but
+       deliberately not wired into any shared component below: "used
+       sparingly" means it stays rare, not that it becomes a second
+       brand color running through every page. */
+    --color-accent-2: #7c3aed;
+
+    /* A distinct "info" hue (unrelated to brand indigo or success
+       green) for the handful of components that need a third,
+       neutral-toned accent — see the note above. */
     --color-info: #2b6cb0;
     --color-info-subtle: #e8f0fe;
     --color-info-border: #b6d0f5;
@@ -79,12 +94,12 @@
     --color-neutral-subtle: #eef1f5;
     --color-neutral-border: #c9ced6;
 
-    /* The homepage's dark navy band — used sparingly outside the
+    /* The homepage's dark slate band — used sparingly outside the
        homepage itself (nowhere yet; kept available for shared
        components that intentionally want the same "dark band" treatment
        rather than inventing a second dark color). */
-    --color-navy: #0a1628;
-    --color-navy-raised: #101f38;
+    --color-navy: #0f172a;
+    --color-navy-raised: #1e293b;
 
     /* Spacing scale — every margin/padding/gap in this file is one of
        these, so rhythm stays predictable instead of ad hoc per-template
@@ -134,18 +149,27 @@
    lightened, since a color dark enough to read on a white page is
    usually too dark to read on a near-black one. */
 :root[data-theme="dark"] {
-    --color-text: #e7e9ee;
-    --color-text-muted: #9aa2b2;
-    --color-bg: #1c1f29;
-    --color-bg-subtle: #14161d;
-    --color-bg-raised: #1c1f29;
-    --color-border: #2c313d;
-    --color-border-strong: #3e4451;
+    --color-text: #f8fafc;
+    --color-text-muted: #94a3b8;
+    --color-bg: #1e293b;
+    --color-bg-subtle: #0f172a;
+    --color-bg-raised: #1e293b;
+    --color-border: #263449;
+    --color-border-strong: #334155;
 
-    --color-accent: #6fe3a8;
-    --color-accent-solid: #0f9d58;
-    --color-accent-dark: #14b568;
-    --color-accent-subtle: #16301f;
+    /* #6366f1 (indigo-500) is the brand's dark-mode primary, per the
+       rebrand brief — but it only passes contrast comfortably as a
+       *button fill* with white text on top (~4.5:1). Used directly as
+       *text* on a card surface it drops to ~3.3:1, so `--color-accent`
+       (the text/link/focus-ring token) instead uses a lighter tint,
+       matching the same choice already made on the homepage's dark
+       band (see its `.pj-section--dark` text color). */
+    --color-accent: #a5b4fc;
+    --color-accent-solid: #6366f1;
+    --color-accent-dark: #818cf8;
+    --color-accent-subtle: #1e1b4b;
+
+    --color-accent-2: #a78bfa;
 
     --color-info: #7ab4e8;
     --color-info-subtle: #1c2f47;
@@ -166,8 +190,8 @@
     --color-neutral-subtle: #262a34;
     --color-neutral-border: #3a3f4a;
 
-    --color-navy: #0a1628;
-    --color-navy-raised: #101f38;
+    --color-navy: #0f172a;
+    --color-navy-raised: #1e293b;
 
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
     --shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
@@ -179,18 +203,20 @@
    picked "Light" in a dark-OS browser isn't overridden back to dark. */
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]):not([data-theme="dark"]) {
-        --color-text: #e7e9ee;
-        --color-text-muted: #9aa2b2;
-        --color-bg: #1c1f29;
-        --color-bg-subtle: #14161d;
-        --color-bg-raised: #1c1f29;
-        --color-border: #2c313d;
-        --color-border-strong: #3e4451;
+        --color-text: #f8fafc;
+        --color-text-muted: #94a3b8;
+        --color-bg: #1e293b;
+        --color-bg-subtle: #0f172a;
+        --color-bg-raised: #1e293b;
+        --color-border: #263449;
+        --color-border-strong: #334155;
 
-        --color-accent: #6fe3a8;
-        --color-accent-solid: #0f9d58;
-        --color-accent-dark: #14b568;
-        --color-accent-subtle: #16301f;
+        --color-accent: #a5b4fc;
+        --color-accent-solid: #6366f1;
+        --color-accent-dark: #818cf8;
+        --color-accent-subtle: #1e1b4b;
+
+        --color-accent-2: #a78bfa;
 
         --color-info: #7ab4e8;
         --color-info-subtle: #1c2f47;
@@ -211,8 +237,8 @@
         --color-neutral-subtle: #262a34;
         --color-neutral-border: #3a3f4a;
 
-        --color-navy: #0a1628;
-        --color-navy-raised: #101f38;
+        --color-navy: #0f172a;
+        --color-navy-raised: #1e293b;
 
         --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
         --shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
@@ -1338,7 +1364,7 @@ table.data-table {
 
 .site-footer a:focus-visible,
 .site-footer button:focus-visible {
-    outline-color: #6fe3a8;
+    outline-color: #a5b4fc;
 }
 
 .site-footer-inner {
@@ -1402,7 +1428,7 @@ table.data-table {
     align-items: center;
 }
 
-.site-footer-group a:hover { color: #6fe3a8; text-decoration: underline; }
+.site-footer-group a:hover { color: #a5b4fc; text-decoration: underline; }
 
 .site-footer-legal {
     padding-top: 0;
