@@ -4,6 +4,7 @@
 {% block content %}
 
 <section class="card hero card-warm">
+    <p class="eyebrow">Career &amp; talent platform</p>
     <h1>Build experience. Show what you can do. Get hired.</h1>
     <p>PathwayJobs connects students with jobs, internships, and real-world opportunities while helping them build experience and demonstrate the skills they bring to employers.</p>
     <div class="quick-actions">
@@ -15,6 +16,7 @@
 <div class="stack">
 
     <section class="card" aria-labelledby="problem-heading">
+        <p class="eyebrow">The problem</p>
         <h2 id="problem-heading" class="section-title">Getting started can be the hardest part</h2>
         <div class="two-col">
             <div>
@@ -30,33 +32,35 @@
     </section>
 
     <section class="card" aria-labelledby="what-heading">
+        <p class="eyebrow">How the pathway works</p>
         <h2 id="what-heading" class="section-title">More than a place to apply for jobs</h2>
         <p>PathwayJobs gives students a pathway that goes beyond submitting an application — and gives employers a way to see more than a list of claims. Not every opportunity includes every stage below: some are simply about applying and getting hired, others include a skills assessment, a real-world experience, or both.</p>
-        <div class="flow-steps u-mt-3">
-            <div class="flow-step"><span class="flow-step-number">1</span> Find opportunities</div>
-            <div class="flow-step"><span class="flow-step-number">2</span> Apply</div>
-            <div class="flow-step"><span class="flow-step-number">3</span> Demonstrate skills</div>
-            <div class="flow-step"><span class="flow-step-number">4</span> Gain practical experience</div>
-            <div class="flow-step"><span class="flow-step-number">5</span> Build evidence</div>
-            <div class="flow-step"><span class="flow-step-number">6</span> Connect with employers</div>
-            <div class="flow-step"><span class="flow-step-number">7</span> Get hired</div>
+        <div class="stepper u-mt-4">
+            <div class="stepper-step"><span class="stepper-dot">1</span><span class="stepper-label">Find opportunities</span></div>
+            <div class="stepper-step"><span class="stepper-dot">2</span><span class="stepper-label">Apply</span></div>
+            <div class="stepper-step"><span class="stepper-dot">3</span><span class="stepper-label">Demonstrate skills</span></div>
+            <div class="stepper-step"><span class="stepper-dot">4</span><span class="stepper-label">Gain practical experience</span></div>
+            <div class="stepper-step"><span class="stepper-dot">5</span><span class="stepper-label">Build evidence</span></div>
+            <div class="stepper-step"><span class="stepper-dot">6</span><span class="stepper-label">Connect with employers</span></div>
+            <div class="stepper-step"><span class="stepper-dot">7</span><span class="stepper-label">Get hired</span></div>
         </div>
     </section>
 
     <section class="card" aria-labelledby="students-heading">
+        <p class="eyebrow">For students</p>
         <h2 id="students-heading" class="section-title">Your education is a start. Experience helps you move forward.</h2>
         <p>On PathwayJobs, students can:</p>
-        <div class="trust-grid">
-            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Create a professional profile</div>
-            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Discover opportunities</div>
-            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Apply for jobs and internships</div>
-            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Complete assessments</div>
-            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Participate in real-world experiences</div>
-            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Submit real work</div>
-            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Build an evidence profile</div>
-            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Receive employer evaluations</div>
-            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Communicate with employers</div>
-            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Receive and respond to offers</div>
+        <div class="bento-grid u-mt-3">
+            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Create a professional profile</span></div>
+            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Discover opportunities</span></div>
+            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Apply for jobs and internships</span></div>
+            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Complete assessments</span></div>
+            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Participate in real-world experiences</span></div>
+            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Submit real work</span></div>
+            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Build an evidence profile</span></div>
+            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Receive employer evaluations</span></div>
+            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Communicate with employers</span></div>
+            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Receive and respond to offers</span></div>
         </div>
         <div class="quick-actions u-mt-4">
             <a class="btn-secondary" href="{% url 'opportunity-browse' %}">Explore opportunities</a>
@@ -64,22 +68,23 @@
     </section>
 
     <section class="card" aria-labelledby="employers-heading">
+        <p class="eyebrow">For employers</p>
         <h2 id="employers-heading" class="section-title">Hire with more than a resume</h2>
         <p>On PathwayJobs, employers can:</p>
-        <div class="trust-grid">
-            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Create a company profile</div>
-            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Post opportunities</div>
-            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Review applications</div>
-            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Discover student talent</div>
-            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> View candidate evidence</div>
-            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Assess skills</div>
-            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Create practical experience opportunities</div>
-            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Review submitted work</div>
-            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Evaluate participants</div>
-            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Communicate with candidates</div>
-            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Make offers</div>
+        <div class="bento-grid u-mt-3">
+            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Create a company profile</span></div>
+            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Post opportunities</span></div>
+            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Review applications</span></div>
+            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Discover student talent</span></div>
+            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">View candidate evidence</span></div>
+            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Assess skills</span></div>
+            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Create practical experience opportunities</span></div>
+            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Review submitted work</span></div>
+            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Evaluate participants</span></div>
+            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Communicate with candidates</span></div>
+            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Make offers</span></div>
         </div>
-        <p class="u-mt-3 text-muted">Find people who can show you what they can do, not just tell you what they have done.</p>
+        <p class="u-mt-4 text-muted">Find people who can show you what they can do, not just tell you what they have done.</p>
         <div class="quick-actions u-mt-3">
             {% if user.is_authenticated and user.role == "employer" %}
                 <a class="btn-secondary" href="{% url 'talent-discover' %}">Find Talent</a>
@@ -90,6 +95,7 @@
     </section>
 
     <section class="card" aria-labelledby="evidence-heading">
+        <p class="eyebrow">Profile vs. evidence</p>
         <h2 id="evidence-heading" class="section-title">Don't just say you can do it. Show it.</h2>
         <div class="two-col">
             <div>
@@ -101,48 +107,60 @@
                 <p class="text-muted">What the platform and employers can actually observe: completed assessments, practical work submitted for real tasks, completed real-world experiences, employer evaluations, and independently verified evidence where it applies.</p>
             </div>
         </div>
-        <p class="u-mt-3 u-mb-0">The goal isn't a score. PathwayJobs doesn't calculate a "talent score" or predict who will succeed — it gives employers more, and better, information than a resume alone.</p>
+        <p class="u-mt-4 u-mb-0">The goal isn't a score. PathwayJobs doesn't calculate a "talent score" or predict who will succeed — it gives employers more, and better, information than a resume alone.</p>
     </section>
 
     <section class="card" aria-labelledby="how-heading">
-        <h2 id="how-heading" class="section-title">How it works</h2>
-        <h3 class="u-mb-2">For students</h3>
-        <div class="flow-steps">
-            <div class="flow-step"><span class="flow-step-number">1</span> Discover</div>
-            <div class="flow-step"><span class="flow-step-number">2</span> Apply</div>
-            <div class="flow-step"><span class="flow-step-number">3</span> Demonstrate</div>
-            <div class="flow-step"><span class="flow-step-number">4</span> Build experience</div>
-            <div class="flow-step"><span class="flow-step-number">5</span> Show evidence</div>
-            <div class="flow-step"><span class="flow-step-number">6</span> Get hired</div>
+        <p class="eyebrow">How it works</p>
+        <h2 id="how-heading" class="section-title">Two sides, one pathway</h2>
+        <h3 class="u-mb-3">For students</h3>
+        <div class="stepper stepper--row">
+            <div class="stepper-step"><span class="stepper-dot">1</span><span class="stepper-label">Discover</span></div>
+            <div class="stepper-step"><span class="stepper-dot">2</span><span class="stepper-label">Apply</span></div>
+            <div class="stepper-step"><span class="stepper-dot">3</span><span class="stepper-label">Demonstrate</span></div>
+            <div class="stepper-step"><span class="stepper-dot">4</span><span class="stepper-label">Build experience</span></div>
+            <div class="stepper-step"><span class="stepper-dot">5</span><span class="stepper-label">Show evidence</span></div>
+            <div class="stepper-step"><span class="stepper-dot">6</span><span class="stepper-label">Get hired</span></div>
         </div>
-        <h3 class="u-mt-4 u-mb-2">For employers</h3>
-        <div class="flow-steps">
-            <div class="flow-step"><span class="flow-step-number">1</span> Post</div>
-            <div class="flow-step"><span class="flow-step-number">2</span> Discover</div>
-            <div class="flow-step"><span class="flow-step-number">3</span> Assess</div>
-            <div class="flow-step"><span class="flow-step-number">4</span> Give experience</div>
-            <div class="flow-step"><span class="flow-step-number">5</span> Evaluate</div>
-            <div class="flow-step"><span class="flow-step-number">6</span> Hire</div>
+        <h3 class="u-mt-5 u-mb-3">For employers</h3>
+        <div class="stepper stepper--row">
+            <div class="stepper-step"><span class="stepper-dot">1</span><span class="stepper-label">Post</span></div>
+            <div class="stepper-step"><span class="stepper-dot">2</span><span class="stepper-label">Discover</span></div>
+            <div class="stepper-step"><span class="stepper-dot">3</span><span class="stepper-label">Assess</span></div>
+            <div class="stepper-step"><span class="stepper-dot">4</span><span class="stepper-label">Give experience</span></div>
+            <div class="stepper-step"><span class="stepper-dot">5</span><span class="stepper-label">Evaluate</span></div>
+            <div class="stepper-step"><span class="stepper-dot">6</span><span class="stepper-label">Hire</span></div>
         </div>
     </section>
 
     <section class="card" aria-labelledby="why-heading">
+        <p class="eyebrow">Why PathwayJobs</p>
         <h2 id="why-heading" class="section-title">Why PathwayJobs is different</h2>
-        <p>Most job platforms are built around <strong>finding and applying</strong>. PathwayJobs is built around <strong>finding, demonstrating, gaining experience, evaluating, and hiring</strong> — the parts of the process that usually happen off-platform, if they happen at all.</p>
-        <p class="u-mb-0">A resume is still useful — it's how a student first introduces themselves. Demonstrated ability just gives employers more to go on before they decide.</p>
+        <div class="two-col">
+            <div>
+                <h3>Most job platforms</h3>
+                <p>Built around <strong>finding and applying</strong> — the parts of hiring that are easiest to put online.</p>
+            </div>
+            <div>
+                <h3>PathwayJobs</h3>
+                <p>Built around <strong>finding, demonstrating, gaining experience, evaluating, and hiring</strong> — the parts that usually happen off-platform, if they happen at all.</p>
+            </div>
+        </div>
+        <p class="u-mt-4 u-mb-0">A resume is still useful — it's how a student first introduces themselves. Demonstrated ability just gives employers more to go on before they decide.</p>
     </section>
 
     <section class="card" aria-labelledby="trust-heading">
-        <h2 id="trust-heading" class="section-title">What you can count on</h2>
-        <div class="trust-grid">
-            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Employer verification for company accounts</div>
-            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Evidence-based candidate information, not guesswork</div>
-            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Structured, gradable skills assessments</div>
-            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Real, paid or stipended real-world experience opportunities</div>
-            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Structured employer evaluations after completed work</div>
-            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Contextual messaging, tied to a real application or experience</div>
-            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Privacy-aware candidate information — visible only where a real relationship exists</div>
-            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> A clear, visible application and hiring workflow</div>
+        <p class="eyebrow">What you can count on</p>
+        <h2 id="trust-heading" class="section-title">Built around real information</h2>
+        <div class="bento-grid u-mt-3">
+            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Employer verification for company accounts</span></div>
+            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Evidence-based candidate information, not guesswork</span></div>
+            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Structured, gradable skills assessments</span></div>
+            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Real, paid or stipended real-world experience opportunities</span></div>
+            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Structured employer evaluations after completed work</span></div>
+            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Contextual messaging, tied to a real application or experience</span></div>
+            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">Privacy-aware candidate information — visible only where a real relationship exists</span></div>
+            <div class="bento-tile"><span class="bento-tile-mark" aria-hidden="true">&#10003;</span><span class="bento-tile-label">A clear, visible application and hiring workflow</span></div>
         </div>
     </section>
 

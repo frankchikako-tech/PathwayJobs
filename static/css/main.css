@@ -1415,67 +1415,138 @@ table.data-table {
 
 /* ==========================================================================
    Homepage — the product-story sections (hero, problem, evidence,
-   how-it-works, trust, mission/vision). Deliberately built from the
-   same primitives as the rest of the app (.card, .stack, .cluster,
-   .section-title) plus a handful of homepage-only layout helpers below
-   — never a separate "marketing page" visual language.
+   how-it-works, trust, mission/vision). Built as a restrained,
+   enterprise-grade "bento" system — precise type, neutral surfaces, thin
+   borders, small accent-colored eyebrow labels — deliberately not a
+   separate "marketing page" visual language: every section is still a
+   `.card`, still uses `.stack`/`.section-title`, and every color is
+   still one of the same tokens the rest of the app uses (light and dark
+   mode both, with zero homepage-specific overrides for either).
    ========================================================================== */
 
+/* A small uppercase, letter-spaced, accent-colored label above a
+   heading — the one element that does the most to make a page read as
+   deliberately designed rather than a stock template. Used sparingly:
+   one per major section, never stacked or repeated within a section. */
+.eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-accent);
+    margin: 0 0 var(--space-2);
+}
+
+.eyebrow::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--color-accent-solid);
+    flex-shrink: 0;
+}
+
 .hero {
-    padding: var(--space-6) var(--space-4);
+    padding: var(--space-7) var(--space-4);
     text-align: center;
 }
 
+.hero .eyebrow { justify-content: center; }
+
 .hero h1 {
-    font-size: var(--text-2xl);
-    max-width: 20ch;
-    margin: 0 auto var(--space-3);
+    font-size: 2rem;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    max-width: 18ch;
+    margin: 0 auto var(--space-4);
 }
 
 @media (min-width: 640px) {
-    .hero h1 { font-size: 2.1rem; }
+    .hero h1 { font-size: 2.75rem; max-width: 16ch; }
 }
 
 .hero p {
-    max-width: 56ch;
-    margin: 0 auto var(--space-4);
+    max-width: 52ch;
+    margin: 0 auto var(--space-5);
     color: var(--color-text-muted);
     font-size: var(--text-lg);
+    line-height: 1.6;
 }
 
 .hero .quick-actions { justify-content: center; }
 
 /* A two-column layout at tablet+ (the student/employer problem, the
-   profile-vs-evidence comparison) — a single column, naturally stacked,
-   below that. */
+   profile-vs-evidence comparison, the "why different" comparison) — a
+   single column, naturally stacked, below that. A thin vertical rule
+   between columns on wider screens is the only separator; no card
+   nesting inside a card. */
 .two-col {
     display: grid;
     grid-template-columns: 1fr;
-    gap: var(--space-4);
+    gap: var(--space-5);
 }
 
 @media (min-width: 640px) {
-    .two-col { grid-template-columns: 1fr 1fr; }
+    .two-col {
+        grid-template-columns: 1fr 1fr;
+        gap: var(--space-6);
+        position: relative;
+    }
+
+    .two-col::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 50%;
+        width: 1px;
+        background: var(--color-border);
+    }
 }
 
-/* A short numbered/arrowed sequence (the pathway, the two "how it
-   works" flows) — stacked rows on mobile, an inline arrow-separated row
-   on wider screens. Deliberately plain text and small numbered
-   circles, not a large flowchart graphic. */
-.flow-steps {
+.two-col h3 {
+    font-size: var(--text-xs);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--color-text-muted);
+    margin: 0 0 var(--space-2);
+}
+
+/* A vertical connected-step sequence (the pathway, the two "how it
+   works" flows) — a numbered dot per step joined by a thin line, the
+   same restrained "timeline" pattern used by Section 11's own
+   "keep the visual system restrained... must work on mobile" — a
+   single responsive layout, not a desktop flowchart shrunk for mobile. */
+.stepper {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
 }
 
-.flow-step {
+.stepper-step {
+    position: relative;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: var(--space-3);
-    padding: var(--space-2) 0;
+    padding-bottom: var(--space-4);
 }
 
-.flow-step-number {
+.stepper-step:last-child { padding-bottom: 0; }
+
+.stepper-step:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    left: 13px;
+    top: 28px;
+    width: 1px;
+    height: calc(100% - 20px);
+    background: var(--color-border);
+}
+
+.stepper-dot {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1487,44 +1558,89 @@ table.data-table {
     font-size: var(--text-xs);
     font-weight: 700;
     flex-shrink: 0;
+    position: relative;
+    z-index: 1;
 }
 
+.stepper-label {
+    padding-top: var(--space-1);
+    font-weight: 600;
+}
+
+/* A stepper laid out as a horizontal row instead — used for the two
+   short "how it works" sequences side by side with the vertical
+   pathway above it, so the page doesn't read as the same component
+   repeated three times. Falls back to the vertical layout below 768px
+   (Section 11's own explicit "must work on mobile" requirement). */
 @media (min-width: 768px) {
-    .flow-steps {
+    .stepper--row {
         flex-direction: row;
-        flex-wrap: wrap;
+    }
+
+    .stepper--row .stepper-step {
+        flex-direction: column;
         align-items: center;
+        text-align: center;
+        padding-bottom: 0;
+        padding-right: var(--space-3);
+        flex: 1;
     }
 
-    .flow-step { padding: 0; }
-
-    .flow-step:not(:last-child)::after {
-        content: "\2192";
-        margin-left: var(--space-3);
-        color: var(--color-border-strong);
+    .stepper--row .stepper-step:not(:last-child)::before {
+        left: 50%;
+        top: 13px;
+        width: calc(100% - 28px);
+        height: 1px;
+        margin-left: 14px;
     }
+
+    .stepper--row .stepper-label { padding-top: 0; }
 }
 
-.trust-grid {
+/* The capability lists (what students/employers can do, what you can
+   count on) as a grid of small bordered tiles — a "bento" arrangement
+   instead of a long flat checkmark list, per the brief's own explicit
+   "restructure the long text/checkmark lists into clean, scannable UI
+   components" instruction. */
+.bento-grid {
     display: grid;
     grid-template-columns: 1fr;
-    gap: var(--space-3);
-}
-
-@media (min-width: 640px) {
-    .trust-grid { grid-template-columns: 1fr 1fr; }
-}
-
-.trust-item {
-    display: flex;
-    align-items: flex-start;
     gap: var(--space-2);
 }
 
-.trust-item-mark {
+@media (min-width: 640px) {
+    .bento-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+.bento-tile {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg);
+}
+
+.bento-tile-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--color-success-subtle);
     color: var(--color-success);
+    font-size: 0.65rem;
     font-weight: 700;
     flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.bento-tile-label {
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--color-text);
 }
 
 /* Mission/Vision — two distinct but restrained blocks, not identical
@@ -1557,15 +1673,17 @@ table.data-table {
 }
 
 .mission-block h2, .vision-block h2 {
-    font-size: var(--text-base);
+    font-size: var(--text-xs);
+    font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.06em;
     color: var(--color-text-muted);
     margin-bottom: var(--space-2);
 }
 
 .mission-block p, .vision-block p {
     font-size: var(--text-lg);
+    line-height: 1.5;
     color: var(--color-text);
     margin: 0;
     max-width: none;
