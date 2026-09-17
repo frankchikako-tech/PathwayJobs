@@ -24,6 +24,10 @@
             <span class="stat-value">{{ needs_attention.users_suspended }}</span>
             <span class="stat-label"><a href="{% url 'staff-users' %}?active=false">Suspended users</a></span>
         </div>
+        <div class="stat-tile">
+            <span class="stat-value">{{ needs_attention.moderation_reports_open }}</span>
+            <span class="stat-label"><a href="{% url 'staff-moderation' %}">Open moderation reports</a></span>
+        </div>
     </div>
 </section>
 

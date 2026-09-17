@@ -23,6 +23,7 @@ urlpatterns = [
     path("api/", include("engagement.api_urls")),
     path("api/", include("saved_searches.api_urls")),
     path("api/", include("messaging.api_urls")),
+    path("api/", include("moderation.api_urls")),
     # Server-rendered web UI (session auth) — separate from the token-
     # authenticated JSON API above, same User/Employer models underneath.
     path("", home, name="home"),
@@ -45,6 +46,7 @@ urlpatterns = [
     path("", include("engagement.urls")),
     path("", include("saved_searches.urls")),
     path("", include("messaging.urls")),
+    path("", include("moderation.urls")),
 ]
 
 if settings.DEBUG:

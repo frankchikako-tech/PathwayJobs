@@ -85,6 +85,14 @@ class Notification(models.Model):
         # both roles, same as every other "either side can trigger this"
         # type below the engagement/hiring ones.
         MESSAGE_RECEIVED = "message_received", "New message received"
+        # Moderation Reports & Trust/Safety (Phase 3.10) — reporter-facing
+        # only; see moderation/services.py for why staff are deliberately
+        # not notified of new reports (no existing precedent for a
+        # broadcast-to-role notification in this codebase — staff already
+        # discover new work by checking their queue, the same as every
+        # other Phase 3.4 moderation queue).
+        MODERATION_REPORT_RESOLVED = "moderation_report_resolved", "Your report was resolved"
+        MODERATION_REPORT_DISMISSED = "moderation_report_dismissed", "Your report was reviewed"
 
     # Notification "categories" — coarser than NotificationType, used only
     # by NotificationPreference (below) to keep the opt-out surface small
@@ -102,6 +110,7 @@ class Notification(models.Model):
         # `django.contrib.messages` (flash messages); a second thing named
         # "messages" would collide in template context and casual reading.
         MESSAGING = "messaging", "Direct messages"
+        MODERATION = "moderation", "Moderation reports"
 
     CATEGORY_FOR_TYPE = {
         NotificationType.APPLICATION_SUBMITTED: Category.APPLICATIONS,
@@ -143,6 +152,8 @@ class Notification(models.Model):
         NotificationType.TALENT_SEARCH_MATCH: Category.SAVED_SEARCHES,
         NotificationType.OPPORTUNITY_SEARCH_MATCH: Category.SAVED_SEARCHES,
         NotificationType.MESSAGE_RECEIVED: Category.MESSAGING,
+        NotificationType.MODERATION_REPORT_RESOLVED: Category.MODERATION,
+        NotificationType.MODERATION_REPORT_DISMISSED: Category.MODERATION,
     }
 
     recipient = models.ForeignKey(
@@ -249,6 +260,7 @@ class NotificationPreference(models.Model):
     engagement_enabled = models.BooleanField(default=True)
     saved_searches_enabled = models.BooleanField(default=True)
     messaging_enabled = models.BooleanField(default=True)
+    moderation_enabled = models.BooleanField(default=True)
 
     CATEGORY_FIELD = {
         Notification.Category.APPLICATIONS: "applications_enabled",
@@ -259,6 +271,7 @@ class NotificationPreference(models.Model):
         Notification.Category.ENGAGEMENT: "engagement_enabled",
         Notification.Category.SAVED_SEARCHES: "saved_searches_enabled",
         Notification.Category.MESSAGING: "messaging_enabled",
+        Notification.Category.MODERATION: "moderation_enabled",
     }
 
     def allows(self, category):

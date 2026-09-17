@@ -33,7 +33,11 @@
                         <li><a href="{% url 'staff-users' %}">Users</a></li>
                         <li><a href="{% url 'staff-employers' %}">Employers</a></li>
                         <li><a href="{% url 'staff-opportunities' %}">Opportunities</a></li>
+                        <li><a href="{% url 'staff-moderation' %}">Moderation</a></li>
                         <li><a href="{% url 'staff-audit-log' %}">Audit Log</a></li>
+                    {% endif %}
+                    {% if user.role != "admin" %}
+                        <li><a href="{% url 'my-moderation-report-list' %}">My Reports</a></li>
                     {% endif %}
                     <li>
                         <a href="{% url 'conversation-list' %}">

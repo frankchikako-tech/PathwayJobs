@@ -126,4 +126,8 @@
 </section>
 {% endif %}
 
+{% if not is_owner and user.is_authenticated %}
+<p><a href="{% url 'report-user' profile.user.username %}" style="color:#777; font-size:0.85rem;">Report this user</a></p>
+{% endif %}
+
 {% endblock %}

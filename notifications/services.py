@@ -693,3 +693,33 @@ def notify_message_received(message):
         target_type="Conversation",
         target_id=str(conversation.pk),
     )
+
+
+def notify_moderation_report_resolved(report):
+    """Deliberately minimal — status only, never the staff-only
+    `resolution_reason`/`internal_notes`, and never the identity of the
+    staff member who handled it (see ARCHITECTURE.md's "Moderation
+    Reports & Trust/Safety" for why enforcement details stay internal)."""
+    return create_notification(
+        recipient=report.reporter,
+        notification_type=NotificationType.MODERATION_REPORT_RESOLVED,
+        title="Your report was resolved",
+        message="A report you submitted has been reviewed and resolved.",
+        event_key=f"moderation_report:{report.pk}:resolved",
+        url=reverse("my-moderation-report-detail", args=[report.pk]),
+        target_type="ModerationReport",
+        target_id=str(report.pk),
+    )
+
+
+def notify_moderation_report_dismissed(report):
+    return create_notification(
+        recipient=report.reporter,
+        notification_type=NotificationType.MODERATION_REPORT_DISMISSED,
+        title="Your report was reviewed",
+        message="A report you submitted has been reviewed. No further action was taken.",
+        event_key=f"moderation_report:{report.pk}:dismissed",
+        url=reverse("my-moderation-report-detail", args=[report.pk]),
+        target_type="ModerationReport",
+        target_id=str(report.pk),
+    )

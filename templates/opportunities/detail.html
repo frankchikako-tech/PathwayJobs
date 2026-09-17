@@ -116,5 +116,8 @@
         {% endif %}
     </div>
     {% endif %}
+    {% if not is_preview and user.is_authenticated %}
+        <p style="margin-top:0.75rem;"><a href="{% url 'report-opportunity' opportunity.pk %}" style="color:#777; font-size:0.85rem;">Report this opportunity</a></p>
+    {% endif %}
 </article>
 {% endblock %}

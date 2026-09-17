@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "engagement",
     "saved_searches",
     "messaging",
+    "moderation",
 ]
 
 MIDDLEWARE = [

@@ -5,7 +5,7 @@
 <p><a href="{% url 'conversation-list' %}">&larr; All conversations</a></p>
 
 <h1>{{ other_participant_display }}</h1>
-<p style="color:#555;">{{ context_label_display }}</p>
+<p style="color:#555;">{{ context_label_display }} &middot; <a href="{% url 'report-conversation' conversation.pk %}" style="color:#777; font-size:0.85rem;">Report this conversation</a></p>
 
 {% if page_obj.has_next %}
 <p><a href="?page={{ page_obj.next_page_number }}">Load older messages</a></p>
@@ -16,7 +16,7 @@
         {% for message in chronological_messages %}
         <div style="max-width:75%; {% if message.sender_id == request.user.id %}align-self:flex-end; text-align:right;{% else %}align-self:flex-start;{% endif %}">
             <p style="margin:0; padding:0.5rem 0.75rem; border-radius:8px; background:{% if message.sender_id == request.user.id %}var(--color-primary, #2d5bff); color:#fff;{% else %}#f0f0f0;{% endif %} white-space:pre-wrap; word-break:break-word;">{{ message.body }}</p>
-            <p style="margin:0.15rem 0 0; color:#999; font-size:0.75rem;">{{ message.sender.username }} &middot; {{ message.created_at|date:"M j, g:i a" }}</p>
+            <p style="margin:0.15rem 0 0; color:#999; font-size:0.75rem;">{{ message.sender.username }} &middot; {{ message.created_at|date:"M j, g:i a" }} &middot; <a href="{% url 'report-message' message.pk %}" style="color:#999;">Report</a></p>
         </div>
         {% endfor %}
     {% else %}

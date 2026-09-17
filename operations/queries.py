@@ -16,6 +16,7 @@ from applications.models import Application
 from core.models import AuditLog
 from employers.models import Employer
 from experiences.models import ExperienceParticipation
+from moderation.models import ModerationReport
 from notifications.models import Notification
 from opportunities.models import Opportunity
 from verification.models import EvidenceVerification
@@ -106,6 +107,9 @@ def needs_attention_counts():
         ).count(),
         "opportunities_disabled": Opportunity.objects.filter(is_disabled_by_staff=True).count(),
         "users_suspended": User.objects.filter(is_active=False).count(),
+        "moderation_reports_open": ModerationReport.objects.filter(
+            status__in=ModerationReport.ACTIVE_STATUSES
+        ).count(),
     }
 
 

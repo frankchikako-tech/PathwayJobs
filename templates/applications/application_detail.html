@@ -16,11 +16,13 @@
                 {% csrf_token %}
                 <button type="submit" class="btn">Message Candidate</button>
             </form>
+            <a href="{% url 'report-application-employer' opportunity.pk application.pk %}" style="color:#777; font-size:0.85rem; margin-left:0.5rem;">Report</a>
         {% else %}
             <form method="post" action="{% url 'application-message' application.pk %}" class="inline-form">
                 {% csrf_token %}
                 <button type="submit" class="btn">Message Employer</button>
             </form>
+            <a href="{% url 'report-application' application.pk %}" style="color:#777; font-size:0.85rem; margin-left:0.5rem;">Report</a>
         {% endif %}
     </p>
 

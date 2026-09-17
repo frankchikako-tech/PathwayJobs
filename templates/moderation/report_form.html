@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Report — PathwayJobs{% endblock %}
+{% block content %}
+
+<p><a href="{{ back_url }}">&larr; Back</a></p>
+
+<h1>Report a problem</h1>
+<p style="color:#555;">{{ target_label }}</p>
+<p style="color:#777; font-size:0.9rem;">Your report is submitted for review by PathwayJobs staff. We won't tell the reported party who filed this report.</p>
+
+<form method="post" action="{{ post_url }}" class="card">
+    {% csrf_token %}
+    <div class="form-field">
+        <label for="id_reason">Reason</label>
+        <select id="id_reason" name="reason" required>
+            <option value="">Select a reason</option>
+            {% for value, label in reasons %}
+                <option value="{{ value }}">{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="form-field">
+        <label for="id_description">Additional details (optional)</label>
+        <textarea id="id_description" name="description" rows="4" maxlength="2000"></textarea>
+    </div>
+    <button class="btn" type="submit">Submit Report</button>
+</form>
+
+{% endblock %}

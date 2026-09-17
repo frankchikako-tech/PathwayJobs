@@ -246,11 +246,21 @@ Immutable by design — no `edited_at`, no soft-delete flag (Section 9's explici
 
 No `MessageReadReceipt` table — see `Conversation`'s two read-marker timestamps above. No `SavedSearchMatch`-style alert-history table either; a `Message` row *is* the communication record, and its own creation is the one and only trigger for a `MESSAGE_RECEIVED` notification (idempotent per-message via the existing `Notification.event_key` mechanism, `f"message:{message.pk}:received"` — naturally unique, since `message.pk` is).
 
+### ModerationReport (`moderation.ModerationReport`, Milestone 3.10)
+
+`reporter` (FK to `User`, `SET_NULL`, nullable). Six explicit, nullable target FKs, all `PROTECT` (none of the six target models is ever deleted anywhere in this codebase today, confirmed by inspection, so `PROTECT` costs nothing while guaranteeing a report can't silently lose its evidence): `opportunity`, `reported_user` (FK to `User`), `application`, `experience_participation`, `message`, `conversation` — never a `GenericForeignKey`. `target_type` (`CharField`, redundant with "which of the six is set" but kept as a real column for cheap single-column queue/index filtering). `reason` (`CharField`, 8-value `TextChoices`). `description` (`TextField`, blank-allowed; validated in `services.py`, not a DB `max_length`, against a 2,000-character maximum and rejected if whitespace-only when non-empty — the same "validate in the service layer" convention `Message.body`/`CandidateInterest.message` already established). `status` (`CharField`, `open`/`under_review`/`resolved`/`dismissed`/`escalated`, default `open`). Staff-only: `assigned_to`/`assigned_at`, `resolved_at`/`resolved_by`, `resolution_reason` (`TextField`), `internal_notes` (`TextField`, append-only free text, never shown to the reporter). `created_at`/`updated_at`.
+
+**A `CheckConstraint` (`moderation_report_exactly_one_target`) requires exactly one of the six target FKs to be non-null**, built programmatically from a single shared field list rather than hand-written per branch, proven directly against `IntegrityError` for both "none set" and "two set" — the same enforcement pattern `Conversation.conversation_exactly_one_context` (Milestone 3.9) already established. **Six small partial `UniqueConstraint`s**, one per target field, each scoped to `<field>__isnull=False` AND `status__in=[open, under_review, escalated]` — never one composite constraint across all six nullable columns (which would never actually collide, since NULL is never equal to NULL in standard SQL) — giving "at most one active report per reporter + target + reason" without blocking a genuinely new report once the old one is resolved/dismissed.
+
+**Four indexes**, chosen by the queue/detail query shapes actually issued: `Index(fields=["status", "-created_at"])` (the default unresolved-first queue), `Index(fields=["target_type", "-created_at"])` (the target-type filter), `Index(fields=["assigned_to", "status"])` (the "my claimed reports" filter), `Index(fields=["reporter", "-created_at"])` (the reporter's own `/my/reports/` page).
+
+No `ModerationAction`/`ModerationEvidence` table — every action taken from a report (suspend/disable) writes to the *existing* `core.AuditLog`, and message/conversation report context is read live and bounded at request time (`bounded_message_context`/`bounded_conversation_context` in `moderation/queries.py`), never snapshotted into a second table.
+
 ## Admin Operations (Milestone 3.4) — no new tables
 
 Every staff-operations query/write in this milestone reads or writes an existing table: `core.AuditLog` (audit trail — see above, unchanged schema), `accounts.User.is_active` (user suspension — an existing `AbstractUser` field, not a new column), `employers.Employer.verification_status`/`verified_at`/`verified_by` (employer suspension — Milestone 2.1's existing state machine, `transition_employer_status` gained an optional `reason: str` parameter, stored in `AuditLog.metadata`, not a new column on `Employer`), and `opportunities.Opportunity`'s three new columns documented above. See ARCHITECTURE.md's "Admin Operations, Moderation & Platform Health" for the full reasoning behind adding no new models.
 
-`ModerationReport` (an optional abuse-reporting model the brief itself frames as conditional) was **not** built this milestone — a deliberate scope decision, recorded in ROADMAP.md, not an oversight.
+`ModerationReport` (an optional abuse-reporting model the brief itself framed as conditional in Milestone 3.4) was deliberately deferred at that point — see "Moderation Reports & Trust/Safety (Milestone 3.10)" below for where it was actually built.
 
 ## Evidence-Based Opportunity Matching (Milestone 3.5) — no new tables, no migration
 
@@ -272,6 +282,10 @@ Every field this milestone reads already exists: `Opportunity.required_skills`/`
 
 `Conversation` and `Message` (see "Implemented Entities" above for full schema) are the only new tables. No `MessageReadReceipt` table — two nullable timestamps on `Conversation` cover read-state for a two-participant conversation. No new notification-delivery table either — a message's own creation is the one trigger for an existing-shape `Notification` row, idempotent per-message via the already-existing `event_key` mechanism. No `MessageAttachment`/file-storage table — Milestone 3.9 is deliberately text-only (Section 44). See ARCHITECTURE.md's "Secure Recruitment Communication" for the full reasoning, including why an offer never gets a third conversation-context type and why an invitation never automatically creates one.
 
+## Moderation Reports & Trust/Safety (Milestone 3.10) — one new table
+
+`ModerationReport` (see "Implemented Entities" above for full schema) is the only new table. No `ModerationAction`/audit-duplicate table — every action a report leads to writes to the existing `core.AuditLog`, and suspending a user or disabling an opportunity from a report calls the exact same `accounts.services.suspend_user`/`opportunities.services.disable_opportunity` functions `operations` already uses, rather than a second enforcement path with its own schema. No `ModerationNote`/threaded-comment table — `internal_notes` is one append-only `TextField` on the report itself. See ARCHITECTURE.md's "Moderation Reports & Trust/Safety" for the full reasoning, including why message/conversation report privacy required no new schema either (the bounded context window is computed at request time, not stored).
+
 ## Planned Entities (not yet implemented)
 
 - **AI-assisted matching** — explicitly out of scope through Milestone 3.5/3.6/3.7/3.8 (see ARCHITECTURE.md's "Evidence-Based Opportunity Matching" and "Talent Alerts & Saved Searches"); the deterministic evidence matrix and the deterministic saved-search criteria are both structured so a future intelligence layer could consume them, but no such layer exists, and none is planned without a separate, explicit decision.
@@ -279,8 +293,8 @@ Every field this milestone reads already exists: `Opportunity.required_skills`/`
 - **Persistent match history/snapshots** — every match (both Employer Talent Intelligence and saved-search evaluation) is calculated fresh; no historical record of "what a match looked like on date X" is kept.
 - **`ApplicationStatusHistory` / `InterviewRecord`** — deliberately not built (see "Hiring Workflow" above); `core.AuditLog` and the existing `INTERVIEW` status already cover this milestone's actual needs.
 - **Notification delivery beyond in-app** (email/push) — `Notification`'s shape was deliberately designed to make this additive later (a delivery layer consuming existing records), but no such layer exists yet; see ARCHITECTURE.md's "Notifications."
-- **`ModerationReport`** (optional lightweight abuse-reporting model) — see "Admin Operations" above.
 - **Saved-search notification digests/scheduling** — alerts are synchronous, in-app-only, one per genuinely new match; no daily/weekly digest, email delivery, or cron/Celery/Redis infrastructure exists for this feature, matching the brief's explicit boundary.
+- **AI moderation, public trust/reputation scores, an appeals workflow, and legal/compliance case management** — all explicitly out of scope for Milestone 3.10's `ModerationReport`; `escalated` is a deliberate dead-end status with no reopening/appeal path this milestone, and no report count or "bad actor" label of any kind is ever surfaced publicly. See ARCHITECTURE.md's "Moderation Reports & Trust/Safety" for the boundary.
 
 ## Integrity Rules (already applied where relevant, and to carry forward)
 
