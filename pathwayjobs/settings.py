@@ -21,7 +21,7 @@ SECRET_KEY = env("DJANGO_SECRET_KEY", default="django-insecure-dev-key-change-in
 
 DEBUG = env("DEBUG")
 
-ALLOWED_HOSTS = ["pathwayjobs-production.up.railway.app", ".railway.app", "127.0.0.1", "localhost"]
+ALLOWED_HOSTS = ["pathwayjobs-production.up.railway.app", ".railway.app", "127.0.0.1", "localhost", "www.pathwayjob.com","pathwayjob.com"]
 
 # The same "fail loudly instead of silently doing the wrong thing"
 # guard `DATABASE_URL` gets below, applied to the secret key too:
