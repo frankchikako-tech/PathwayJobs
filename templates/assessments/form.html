@@ -3,7 +3,7 @@
 {% block content %}
 <div class="card" style="max-width: 720px;">
     <h1 class="section-title">{% if assessment %}Edit Assessment{% else %}Create Assessment{% endif %}</h1>
-    <p style="color:#777; font-size:0.9rem;">Optional — an opportunity works exactly the same with or without an assessment.</p>
+    <p style="color:var(--color-text-muted); font-size:0.9rem;">Optional — an opportunity works exactly the same with or without an assessment.</p>
 
     <form method="post" novalidate>
         {% csrf_token %}

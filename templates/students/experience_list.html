@@ -8,7 +8,7 @@
     {% for item in items %}
     <div class="card">
         <h3 style="margin:0 0 0.25rem;">{{ item.job_title }} — {{ item.organization }}</h3>
-        <p style="color:#555; margin:0 0 0.5rem;">
+        <p style="color:var(--color-text-muted); margin:0 0 0.5rem;">
             {{ item.get_employment_type_display }}
             {% if item.start_date or item.end_date or item.is_current %}
                 &middot; {{ item.start_date|date:"M Y"|default:"" }} – {% if item.is_current %}Present{% else %}{{ item.end_date|date:"M Y"|default:"" }}{% endif %}
@@ -17,7 +17,7 @@
         </p>
         {% if item.description %}<p>{{ item.description }}</p>{% endif %}
         {% if item.skills_used.all %}
-            <p style="color:#555; font-size:0.9rem;">{% for s in item.skills_used.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+            <p style="color:var(--color-text-muted); font-size:0.9rem;">{% for s in item.skills_used.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
         {% endif %}
         <div class="quick-actions">
             <a class="btn" href="{% url 'experience-edit' item.pk %}">Edit</a>

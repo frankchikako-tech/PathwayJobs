@@ -7,7 +7,7 @@
     <h1>{{ task.title }}</h1>
     {% if task.description %}<p>{{ task.description }}</p>{% endif %}
     {% if task.instructions %}<p style="white-space: pre-wrap;">{{ task.instructions }}</p>{% endif %}
-    {% if task.due_date %}<p style="color:#777;">Due {{ task.due_date|date:"M j, Y" }}</p>{% endif %}
+    {% if task.due_date %}<p style="color:var(--color-text-muted);">Due {{ task.due_date|date:"M j, Y" }}</p>{% endif %}
 
     {% if existing and existing.is_submitted %}
         <div class="message message-success" style="margin-bottom:1rem;">

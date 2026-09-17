@@ -11,8 +11,8 @@
             {{ item.name }}
             {% if item.is_verified %}<span class="status-badge status-verified">&#10003; Independently Verified</span>{% endif %}
         </h3>
-        {% if item.is_verified %}<p style="color:#777; font-size:0.8rem; margin:0 0 0.5rem;">PathwayJobs independently reviewed this credential using an approved verification process.</p>{% endif %}
-        <p style="color:#555; margin:0 0 0.5rem;">
+        {% if item.is_verified %}<p style="color:var(--color-text-muted); font-size:0.8rem; margin:0 0 0.5rem;">PathwayJobs independently reviewed this credential using an approved verification process.</p>{% endif %}
+        <p style="color:var(--color-text-muted); margin:0 0 0.5rem;">
             {{ item.issuing_organization }}
             {% if item.issue_date %} &middot; Issued {{ item.issue_date|date:"M Y" }}{% endif %}
             {% if item.expiration_date %} &middot; Expires {{ item.expiration_date|date:"M Y" }}{% endif %}

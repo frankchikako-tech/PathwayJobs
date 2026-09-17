@@ -24,14 +24,14 @@
             {% endif %}
         </p>
     {% else %}
-        <p style="color:#777;">Awaiting review — one or more responses still need manual grading below.</p>
+        <p style="color:var(--color-text-muted);">Awaiting review — one or more responses still need manual grading below.</p>
     {% endif %}
 </div>
 
 <div class="card">
     <h2 class="section-title">Responses</h2>
     {% for response in attempt.responses.all %}
-        <div class="card" style="background:#f5f6f8;">
+        <div class="card card-subtle">
             <p style="margin:0 0 0.35rem;"><strong>{{ response.question.text }}</strong> ({{ response.question.points }} pt{{ response.question.points|pluralize }})</p>
 
             {% if response.question.question_type == "multiple_choice" or response.question.question_type == "multiple_select" %}
@@ -40,11 +40,11 @@
             {% else %}
                 {% if response.text_response %}<p style="margin:0; white-space: pre-wrap;">{{ response.text_response }}</p>{% endif %}
                 {% if response.link_url %}<p style="margin:0.35rem 0 0;"><a href="{{ response.link_url }}">{{ response.link_url }}</a></p>{% endif %}
-                {% if not response.text_response and not response.link_url %}<p style="margin:0; color:#777;">No response submitted.</p>{% endif %}
+                {% if not response.text_response and not response.link_url %}<p style="margin:0; color:var(--color-text-muted);">No response submitted.</p>{% endif %}
 
                 {% if response.review_status == "reviewed" %}
                     <p style="margin:0.5rem 0 0;">Awarded: {{ response.points_awarded }} / {{ response.question.points }} point{{ response.question.points|pluralize }}</p>
-                    {% if response.reviewer_feedback %}<p style="margin:0.25rem 0 0; color:#555;">Feedback: {{ response.reviewer_feedback }}</p>{% endif %}
+                    {% if response.reviewer_feedback %}<p style="margin:0.25rem 0 0; color:var(--color-text-muted);">Feedback: {{ response.reviewer_feedback }}</p>{% endif %}
                 {% else %}
                     <form method="post" action="{% url 'application-assessment-review' opportunity.pk application.pk response.pk %}" style="margin-top:0.5rem;">
                         {% csrf_token %}

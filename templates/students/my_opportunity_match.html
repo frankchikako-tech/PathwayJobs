@@ -7,7 +7,7 @@
 <article class="card company-header">
     <div class="company-meta">
         <h1>Your Evidence — {{ opportunity.title }}</h1>
-        <p style="color:#777;">How your current evidence on PathwayJobs corresponds to this opportunity's requirements. This is not a prediction of whether you'll be hired — PathwayJobs does not rank or score candidates, and a missing item is an information gap, not proof you lack a skill.</p>
+        <p style="color:var(--color-text-muted);">How your current evidence on PathwayJobs corresponds to this opportunity's requirements. This is not a prediction of whether you'll be hired — PathwayJobs does not rank or score candidates, and a missing item is an information gap, not proof you lack a skill.</p>
     </div>
 </article>
 
@@ -25,7 +25,7 @@
             <tr>
                 <td>{{ row.skill_name }}</td>
                 <td><span class="status-badge{% if row.state == "independently_verified" or row.state == "employer_confirmed" %} status-verified{% endif %}">{{ row.state_label }}</span></td>
-                <td style="color:#555;">{{ row.explanation }}</td>
+                <td style="color:var(--color-text-muted);">{{ row.explanation }}</td>
             </tr>
             {% endif %}
             {% endfor %}
@@ -47,7 +47,7 @@
             <tr>
                 <td>{{ row.skill_name }}</td>
                 <td><span class="status-badge{% if row.state == "independently_verified" or row.state == "employer_confirmed" %} status-verified{% endif %}">{{ row.state_label }}</span></td>
-                <td style="color:#555;">{{ row.explanation }}</td>
+                <td style="color:var(--color-text-muted);">{{ row.explanation }}</td>
             </tr>
             {% endif %}
             {% endfor %}

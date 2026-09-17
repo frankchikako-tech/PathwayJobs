@@ -5,10 +5,10 @@
 
 <article class="card">
     <h1>Performance Evaluation</h1>
-    <p style="margin:0 0 0.25rem; color:#555;">{{ opportunity.employer.name }} — {{ opportunity.title }}</p>
+    <p style="margin:0 0 0.25rem; color:var(--color-text-muted);">{{ opportunity.employer.name }} — {{ opportunity.title }}</p>
 
     {% if evaluation %}
-        <p style="color:#777; font-size:0.85rem;">Submitted {{ evaluation.submitted_at|date:"M j, Y" }}</p>
+        <p style="color:var(--color-text-muted); font-size:0.85rem;">Submitted {{ evaluation.submitted_at|date:"M j, Y" }}</p>
 
         <h2 class="section-title">Overall Performance: {{ evaluation.overall_performance }}/5</h2>
 
@@ -21,7 +21,7 @@
             <div class="stat-tile"><span class="stat-value">{{ evaluation.deadline_management }}</span><span class="stat-label">Meeting Deadlines</span></div>
             <div class="stat-tile"><span class="stat-value">{{ evaluation.professionalism }}</span><span class="stat-label">Professionalism</span></div>
         </div>
-        <p style="color:#777; font-size:0.8rem;">Ratings are 1 (Needs Significant Improvement) to 5 (Exceptional).</p>
+        <p style="color:var(--color-text-muted); font-size:0.8rem;">Ratings are 1 (Needs Significant Improvement) to 5 (Exceptional).</p>
 
         {% if evaluation.strengths %}
             <h2 class="section-title">Strengths</h2>
@@ -48,11 +48,11 @@
         <h2 class="section-title">Employer Feedback</h2>
         <p>Would work with you again: <strong>{{ evaluation.get_would_work_again_display }}</strong></p>
         <p>Would consider hiring you: <strong>{{ evaluation.get_would_consider_hiring_display }}</strong></p>
-        <p style="color:#777; font-size:0.8rem; margin-top:0.75rem;">This is employer feedback based on your work during this specific experience — not a guarantee of future employment.</p>
+        <p style="color:var(--color-text-muted); font-size:0.8rem; margin-top:0.75rem;">This is employer feedback based on your work during this specific experience — not a guarantee of future employment.</p>
     {% else %}
         <div class="card empty-state">
             <p>Your evaluation isn't available yet.</p>
-            <p style="color:#777;">Once the employer submits their performance evaluation for this experience, it will appear here.</p>
+            <p style="color:var(--color-text-muted);">Once the employer submits their performance evaluation for this experience, it will appear here.</p>
         </div>
     {% endif %}
 </article>

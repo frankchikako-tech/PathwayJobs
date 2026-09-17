@@ -6,13 +6,13 @@
         <p>{% for s in profile.skills.all %}{{ s.skill.name }}{% if not forloop.last %} &middot; {% endif %}{% endfor %}</p>
     {% endif %}
 
-    <p style="color:#777; font-size:0.85rem;">
+    <p style="color:var(--color-text-muted); font-size:0.85rem;">
         {{ profile.education.all|length }} education &middot;
         {{ profile.projects.all|length }} project{{ profile.projects.all|length|pluralize }} &middot;
         {{ profile.experiences.all|length }} experience{{ profile.experiences.all|length|pluralize }}
     </p>
 
-    <p style="color:#777; font-size:0.85rem;">
+    <p style="color:var(--color-text-muted); font-size:0.85rem;">
         {% if profile.availability %}{{ profile.get_availability_display }}{% endif %}
         {% if profile.work_mode_preference %} &middot; {{ profile.get_work_mode_preference_display }}{% endif %}
     </p>

@@ -27,7 +27,7 @@
     {% endif %}
 
     {% if assessment.has_attempts %}
-        <p style="color:#777; font-size:0.85rem;">This assessment has at least one candidate attempt, so questions are locked to protect historical results. You can still edit the title, instructions, passing score, and skills.</p>
+        <p style="color:var(--color-text-muted); font-size:0.85rem;">This assessment has at least one candidate attempt, so questions are locked to protect historical results. You can still edit the title, instructions, passing score, and skills.</p>
     {% endif %}
 
     <div class="quick-actions">
@@ -96,7 +96,7 @@
                                 {% csrf_token %}<button class="btn-danger" type="submit">Delete</button>
                             </form>
                         {% else %}
-                            <span style="color:#777; font-size:0.85rem;">Locked</span>
+                            <span style="color:var(--color-text-muted); font-size:0.85rem;">Locked</span>
                         {% endif %}
                     </div>
                 </td>
@@ -105,7 +105,7 @@
         </tbody>
     </table>
     {% else %}
-    <p style="color:#777;">No questions yet.</p>
+    <p style="color:var(--color-text-muted);">No questions yet.</p>
     {% endif %}
 </div>
 {% endif %}

@@ -5,13 +5,13 @@
 
 <article class="card">
     <h1>Evaluate Participant</h1>
-    <p style="color:#777;">You are evaluating {{ participation.student.username }}'s performance during "{{ opportunity.title }}." Base your evaluation on the work completed, submissions, communication, reliability, and other observable evidence below.</p>
+    <p style="color:var(--color-text-muted);">You are evaluating {{ participation.student.username }}'s performance during "{{ opportunity.title }}." Base your evaluation on the work completed, submissions, communication, reliability, and other observable evidence below.</p>
     <p><span class="status-badge {% if evaluation.status == 'submitted' %}status-verified{% endif %}">{{ evaluation.get_status_display }}</span></p>
 
     <h2 class="section-title">Evidence</h2>
 
     {% if assessment_attempt %}
-        <div class="card" style="background:#f5f6f8;">
+        <div class="card card-subtle">
             <p style="margin:0;"><strong>Assessment:</strong> {{ assessment_attempt.assessment.title }} — {{ assessment_attempt.display_status }}
                 {% if assessment_attempt.graded_at %}
                     &middot; {{ assessment_attempt.score }} / {{ assessment_attempt.max_score }}
@@ -23,10 +23,10 @@
 
     {% if task_pairs %}
         {% for task, submission in task_pairs %}
-        <div class="card" style="background:#f5f6f8;">
+        <div class="card card-subtle">
             <p style="margin:0 0 0.35rem;">
                 <strong>{{ task.title }}</strong>
-                {% if not task.required %}<span style="color:#777;">(optional)</span>{% endif %}
+                {% if not task.required %}<span style="color:var(--color-text-muted);">(optional)</span>{% endif %}
                 &middot;
                 {% if submission and submission.is_submitted %}
                     <span class="status-badge">Submitted{% if submission.reviewed %} &middot; Reviewed{% endif %}</span>
@@ -41,7 +41,7 @@
         </div>
         {% endfor %}
     {% else %}
-        <p style="color:#777;">No tasks were assigned for this experience.</p>
+        <p style="color:var(--color-text-muted);">No tasks were assigned for this experience.</p>
     {% endif %}
 
     <h2 class="section-title">Performance Ratings</h2>
@@ -49,7 +49,7 @@
     {% if form %}
     <form method="post">
         {% csrf_token %}
-        <p style="color:#777; font-size:0.85rem;">1 — Needs Significant Improvement &middot; 2 — Developing &middot; 3 — Meets Expectations &middot; 4 — Strong &middot; 5 — Exceptional</p>
+        <p style="color:var(--color-text-muted); font-size:0.85rem;">1 — Needs Significant Improvement &middot; 2 — Developing &middot; 3 — Meets Expectations &middot; 4 — Strong &middot; 5 — Exceptional</p>
         {% for field in form %}
             <div class="form-field">
                 <label for="{{ field.id_for_label }}">{{ field.label }}</label>
@@ -94,8 +94,8 @@
         </div>
     {% endif %}
     {% else %}
-        <p style="color:#777;">This evaluation was submitted on {{ evaluation.submitted_at|date:"M j, Y g:i A" }} and can no longer be changed.</p>
-        <div class="card" style="background:#f5f6f8;">
+        <p style="color:var(--color-text-muted);">This evaluation was submitted on {{ evaluation.submitted_at|date:"M j, Y g:i A" }} and can no longer be changed.</p>
+        <div class="card card-subtle">
             <p><strong>Overall Performance:</strong> {{ evaluation.overall_performance }}/5</p>
             <p><strong>Quality of Work:</strong> {{ evaluation.quality_of_work }}/5 &middot; <strong>Reliability:</strong> {{ evaluation.reliability }}/5 &middot; <strong>Communication:</strong> {{ evaluation.communication }}/5</p>
             <p><strong>Problem Solving:</strong> {{ evaluation.problem_solving }}/5 &middot; <strong>Ability to Learn:</strong> {{ evaluation.ability_to_learn }}/5 &middot; <strong>Meeting Deadlines:</strong> {{ evaluation.deadline_management }}/5 &middot; <strong>Professionalism:</strong> {{ evaluation.professionalism }}/5</p>

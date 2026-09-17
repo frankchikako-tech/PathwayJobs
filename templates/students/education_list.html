@@ -8,7 +8,7 @@
     {% for item in items %}
     <div class="card">
         <h3 style="margin:0 0 0.25rem;">{{ item.program|default:"Education" }} — {{ item.institution }}</h3>
-        <p style="color:#555; margin:0 0 0.5rem;">
+        <p style="color:var(--color-text-muted); margin:0 0 0.5rem;">
             {{ item.field_of_study }}
             {% if item.start_date or item.end_date or item.currently_studying %}
                 &middot; {{ item.start_date|date:"Y"|default:"" }} – {% if item.currently_studying %}Present{% else %}{{ item.end_date|date:"Y"|default:"" }}{% endif %}

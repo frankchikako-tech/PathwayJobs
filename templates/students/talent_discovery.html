@@ -2,7 +2,7 @@
 {% block title %}Discover Talent — PathwayJobs{% endblock %}
 {% block content %}
 <h1>Discover Talent</h1>
-<p style="color:#555;">Search PathwayJobs students by skills, experience, education, and work preferences.</p>
+<p style="color:var(--color-text-muted);">Search PathwayJobs students by skills, experience, education, and work preferences.</p>
 <p><a href="{% url 'talent-saved-list' %}">Saved candidates</a> &middot; <a href="{% url 'saved-talent-searches' %}">Saved searches</a></p>
 
 <form method="get" class="card filter-bar" role="search" aria-label="Talent search and filters">
@@ -102,7 +102,7 @@
 </form>
 
 {% if page_obj.object_list %}
-<p style="color:#555;">{{ page_obj.paginator.count }} student{{ page_obj.paginator.count|pluralize }} found</p>
+<p style="color:var(--color-text-muted);">{{ page_obj.paginator.count }} student{{ page_obj.paginator.count|pluralize }} found</p>
 <div class="opportunity-grid">
     {% for profile in page_obj %}
         {% include "students/_talent_card.html" %}

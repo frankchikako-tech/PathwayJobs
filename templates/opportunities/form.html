@@ -44,7 +44,7 @@
         {% endfor %}
 
         <h2 class="section-title">Real-world experience details (Experience opportunities only)</h2>
-        <p style="color:#777; font-size:0.85rem;">Only applies to the "Real-World Experience" opportunity type — leave blank for jobs/internships.</p>
+        <p style="color:var(--color-text-muted); font-size:0.85rem;">Only applies to the "Real-World Experience" opportunity type — leave blank for jobs/internships.</p>
         {% for field in form %}
             {% if field.name in "expected_outcomes,duration_weeks,weekly_hours_estimate,start_date,end_date" %}
                 <div class="form-field">

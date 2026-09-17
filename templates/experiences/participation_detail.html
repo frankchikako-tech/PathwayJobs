@@ -9,7 +9,7 @@
 {% endif %}
 
 <article class="card">
-    <p style="margin:0 0 0.25rem; color:#555;">{{ opportunity.employer.name }}</p>
+    <p style="margin:0 0 0.25rem; color:var(--color-text-muted);">{{ opportunity.employer.name }}</p>
     <h1 style="margin:0 0 0.5rem;">{{ opportunity.title }}</h1>
     <p>
         <span class="status-badge status-{{ participation.status }}">{{ participation.get_status_display }}</span>
@@ -25,20 +25,20 @@
                 {% csrf_token %}
                 <button type="submit" class="btn">Message Student</button>
             </form>
-            <a href="{% url 'report-experience-employer' opportunity.pk participation.pk %}" style="color:#777; font-size:0.85rem; margin-left:0.5rem;">Report</a>
+            <a href="{% url 'report-experience-employer' opportunity.pk participation.pk %}" style="color:var(--color-text-muted); font-size:0.85rem; margin-left:0.5rem;">Report</a>
         {% else %}
             <form method="post" action="{% url 'experience-message' participation.pk %}" class="inline-form">
                 {% csrf_token %}
                 <button type="submit" class="btn">Message Employer</button>
             </form>
-            <a href="{% url 'report-experience' participation.pk %}" style="color:#777; font-size:0.85rem; margin-left:0.5rem;">Report</a>
+            <a href="{% url 'report-experience' participation.pk %}" style="color:var(--color-text-muted); font-size:0.85rem; margin-left:0.5rem;">Report</a>
         {% endif %}
     </p>
 
     <p>
         {% if participation_verification %}
             <span class="status-badge{% if participation_verification.level == "independently_verified" %} status-verified{% endif %}">{{ participation_verification.get_level_display }}</span>
-            <span style="color:#777; font-size:0.85rem;">This experience is not independently verified by PathwayJobs unless noted above.</span>
+            <span style="color:var(--color-text-muted); font-size:0.85rem;">This experience is not independently verified by PathwayJobs unless noted above.</span>
         {% else %}
             <span class="status-badge">Platform recorded</span>
             {% if is_employer_view %}
@@ -55,7 +55,7 @@
             <div class="progress-fill" style="width: {{ progress_percent }}%;"></div>
         </div>
     {% else %}
-        <p style="color:#777;">No required tasks assigned yet.</p>
+        <p style="color:var(--color-text-muted);">No required tasks assigned yet.</p>
     {% endif %}
 
     {% if is_employer_view %}
@@ -93,7 +93,7 @@
             <p><span class="status-badge">Draft</span></p>
             <p><a class="btn" href="{% url 'experience-evaluation' opportunity.pk participation.pk %}">Continue Evaluation</a></p>
         {% else %}
-            <p style="color:#777;">Not started.</p>
+            <p style="color:var(--color-text-muted);">Not started.</p>
             <p><a class="btn" href="{% url 'experience-evaluation' opportunity.pk participation.pk %}">Evaluate Participant</a></p>
         {% endif %}
     {% elif not is_employer_view and participation.status == "completed" %}
@@ -101,22 +101,22 @@
         {% if evaluation %}
             <p><a class="btn" href="{% url 'my-experience-evaluation' participation.pk %}">View My Evaluation</a></p>
         {% else %}
-            <p style="color:#777;">Your evaluation isn't available yet.</p>
+            <p style="color:var(--color-text-muted);">Your evaluation isn't available yet.</p>
         {% endif %}
     {% endif %}
 
     <h2 class="section-title">Tasks</h2>
     {% if task_pairs %}
         {% for task, submission in task_pairs %}
-        <div class="card" style="background:#f5f6f8;">
+        <div class="card card-subtle">
             <p style="margin:0 0 0.35rem;">
                 <strong>{{ task.title }}</strong>
-                {% if not task.required %}<span style="color:#777;">(optional)</span>{% endif %}
+                {% if not task.required %}<span style="color:var(--color-text-muted);">(optional)</span>{% endif %}
                 {% if task.due_date %} &middot; Due {{ task.due_date|date:"M j, Y" }}{% endif %}
             </p>
             {% if task.description %}<p style="margin:0 0 0.35rem;">{{ task.description }}</p>{% endif %}
             {% if task.instructions %}<p style="margin:0 0 0.35rem; white-space: pre-wrap;">{{ task.instructions }}</p>{% endif %}
-            {% if task.skills.all %}<p style="margin:0 0 0.35rem; color:#777; font-size:0.85rem;">{% for s in task.skills.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+            {% if task.skills.all %}<p style="margin:0 0 0.35rem; color:var(--color-text-muted); font-size:0.85rem;">{% for s in task.skills.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
 
             {% if submission %}
                 <p style="margin:0.35rem 0;"><span class="status-badge">{% if submission.is_submitted %}Submitted{% else %}In Progress{% endif %}</span>
@@ -148,7 +148,7 @@
                     <p><a class="btn" href="{% url 'experience-task-submit' participation.pk task.pk %}">{% if submission.is_submitted %}View / Update{% else %}Continue{% endif %}</a></p>
                 {% endif %}
             {% else %}
-                <p style="margin:0.35rem 0; color:#777;">Not started</p>
+                <p style="margin:0.35rem 0; color:var(--color-text-muted);">Not started</p>
                 {% if not is_employer_view %}
                     <p><a class="btn" href="{% url 'experience-task-submit' participation.pk task.pk %}">Start Task</a></p>
                 {% endif %}
@@ -156,7 +156,7 @@
         </div>
         {% endfor %}
     {% else %}
-        <p style="color:#777;">No tasks assigned yet.</p>
+        <p style="color:var(--color-text-muted);">No tasks assigned yet.</p>
     {% endif %}
 </article>
 {% endblock %}

@@ -8,7 +8,7 @@
     <form method="post">
         {% csrf_token %}
         {% for question in questions %}
-        <div class="card" style="background:#f5f6f8;">
+        <div class="card card-subtle">
             <p style="margin:0 0 0.5rem;">
                 <strong>{{ forloop.counter }}. {{ question.text }}</strong>
                 ({{ question.points }} point{{ question.points|pluralize }}{% if not question.required %}, optional{% endif %})

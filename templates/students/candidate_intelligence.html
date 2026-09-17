@@ -7,14 +7,14 @@
 <article class="card company-header">
     <div class="company-meta">
         <h1>Talent Intelligence — {{ student.username }}</h1>
-        <p style="color:#777;">Evidence for <strong>{{ opportunity.title }}</strong>, organized against this opportunity's required and preferred skills. This is decision support, not a recommendation — PathwayJobs does not rank or score candidates.</p>
+        <p style="color:var(--color-text-muted);">Evidence for <strong>{{ opportunity.title }}</strong>, organized against this opportunity's required and preferred skills. This is decision support, not a recommendation — PathwayJobs does not rank or score candidates.</p>
     </div>
 </article>
 
 {% if matrix.requirements %}
 <section class="card" aria-labelledby="requirements-heading">
     <h2 id="requirements-heading" class="section-title">Requirement Coverage</h2>
-    <p style="color:#777; font-size:0.9rem;">
+    <p style="color:var(--color-text-muted); font-size:0.9rem;">
         Required: {{ matrix.summary.required_with_evidence }} of {{ matrix.summary.required_total }} with demonstrated-or-better evidence
         {% if matrix.summary.required_claimed_only %}&middot; {{ matrix.summary.required_claimed_only }} claimed only{% endif %}
         {% if matrix.summary.required_without_evidence %}&middot; {{ matrix.summary.required_without_evidence }} with no evidence{% endif %}
@@ -35,15 +35,15 @@
                 <td>{{ row.priority|title }}</td>
                 <td>
                     <span class="status-badge{% if row.state == "independently_verified" or row.state == "employer_confirmed" %} status-verified{% endif %}">{{ row.state_label }}</span>
-                    <p style="color:#555; margin:0.35rem 0 0;">{{ row.explanation }}</p>
+                    <p style="color:var(--color-text-muted); margin:0.35rem 0 0;">{{ row.explanation }}</p>
                     {% if row.items %}
                     <ul style="margin:0.5rem 0 0; padding-left:1.1rem;">
                         {% for item in row.items %}
                         <li style="margin-bottom:0.35rem;">
                             <strong>{{ item.source_label }}</strong> — {{ item.title }}<br>
-                            <span style="color:#555;">{{ item.detail }}</span>
-                            {% if item.date %} &middot; <span style="color:#777;">{{ item.date|date:"M j, Y" }}</span>{% endif %}
-                            {% if item.verification_level %} &middot; <span style="color:#777;">{{ item.verification_label }}</span>{% endif %}
+                            <span style="color:var(--color-text-muted);">{{ item.detail }}</span>
+                            {% if item.date %} &middot; <span style="color:var(--color-text-muted);">{{ item.date|date:"M j, Y" }}</span>{% endif %}
+                            {% if item.verification_level %} &middot; <span style="color:var(--color-text-muted);">{{ item.verification_label }}</span>{% endif %}
                         </li>
                         {% endfor %}
                     </ul>
@@ -108,7 +108,7 @@
         <li>{{ note }}</li>
         {% endfor %}
     </ul>
-    <p style="color:#777; font-size:0.8rem; margin-top:0.5rem;">Decision support only — PathwayJobs does not recommend a hiring decision. Absence of evidence is not proof of absence of skill.</p>
+    <p style="color:var(--color-text-muted); font-size:0.8rem; margin-top:0.5rem;">Decision support only — PathwayJobs does not recommend a hiring decision. Absence of evidence is not proof of absence of skill.</p>
 </section>
 {% endif %}
 

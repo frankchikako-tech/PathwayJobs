@@ -10,11 +10,11 @@
         <span class="status-badge status-{% if report.status == 'resolved' %}verified{% elif report.status == 'dismissed' %}suspended{% endif %}">{{ report.get_status_display }}</span>
         &middot; {{ report.get_target_type_display }} &middot; {{ report.get_reason_display }}
     </p>
-    <p style="color:#777; font-size:0.9rem;">Submitted {{ report.created_at|date:"M j, Y, g:i a" }}{% if report.resolved_at %} &middot; Reviewed {{ report.resolved_at|date:"M j, Y" }}{% endif %}</p>
+    <p style="color:var(--color-text-muted); font-size:0.9rem;">Submitted {{ report.created_at|date:"M j, Y, g:i a" }}{% if report.resolved_at %} &middot; Reviewed {{ report.resolved_at|date:"M j, Y" }}{% endif %}</p>
     {% if report.status == "open" or report.status == "under_review" %}
-        <p style="color:#777;">Your report is being reviewed. We'll let you know once there's an update.</p>
+        <p style="color:var(--color-text-muted);">Your report is being reviewed. We'll let you know once there's an update.</p>
     {% elif report.status == "escalated" %}
-        <p style="color:#777;">Your report has been escalated for further review.</p>
+        <p style="color:var(--color-text-muted);">Your report has been escalated for further review.</p>
     {% endif %}
 </article>
 

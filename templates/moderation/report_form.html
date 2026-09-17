@@ -5,8 +5,8 @@
 <p><a href="{{ back_url }}">&larr; Back</a></p>
 
 <h1>Report a problem</h1>
-<p style="color:#555;">{{ target_label }}</p>
-<p style="color:#777; font-size:0.9rem;">Your report is submitted for review by PathwayJobs staff. We won't tell the reported party who filed this report.</p>
+<p style="color:var(--color-text-muted);">{{ target_label }}</p>
+<p style="color:var(--color-text-muted); font-size:0.9rem;">Your report is submitted for review by PathwayJobs staff. We won't tell the reported party who filed this report.</p>
 
 <form method="post" action="{{ post_url }}" class="card">
     {% csrf_token %}

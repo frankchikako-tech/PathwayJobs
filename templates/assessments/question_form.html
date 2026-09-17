@@ -3,7 +3,7 @@
 {% block content %}
 <div class="card" style="max-width: 720px;">
     <h1 class="section-title">{% if question %}Edit Question{% else %}Add Question{% endif %}</h1>
-    <p style="color:#777; font-size:0.9rem;">For multiple choice/select, fill in at least two options and check the correct one(s). Short answer and practical submissions are always reviewed by you after the candidate submits.</p>
+    <p style="color:var(--color-text-muted); font-size:0.9rem;">For multiple choice/select, fill in at least two options and check the correct one(s). Short answer and practical submissions are always reviewed by you after the candidate submits.</p>
 
     <form method="post" novalidate>
         {% csrf_token %}

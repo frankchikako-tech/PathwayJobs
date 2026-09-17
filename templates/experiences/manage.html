@@ -45,7 +45,7 @@
             </tbody>
         </table>
     {% else %}
-        <p style="color:#777;">No tasks yet.</p>
+        <p style="color:var(--color-text-muted);">No tasks yet.</p>
     {% endif %}
     <p><a class="btn" href="{% url 'experience-task-add' opportunity.pk %}">Add Task</a></p>
 </div>
@@ -67,7 +67,7 @@
             </tbody>
         </table>
     {% else %}
-        <p style="color:#777;">No pending applicants right now.</p>
+        <p style="color:var(--color-text-muted);">No pending applicants right now.</p>
     {% endif %}
 </div>
 

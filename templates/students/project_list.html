@@ -8,14 +8,14 @@
     {% for item in items %}
     <div class="card">
         <h3 style="margin:0 0 0.25rem;">{{ item.title }}{% if item.role %} — {{ item.role }}{% endif %}</h3>
-        <p style="color:#555; margin:0 0 0.5rem;">
+        <p style="color:var(--color-text-muted); margin:0 0 0.5rem;">
             {% if item.start_date or item.end_date or item.is_current %}
                 {{ item.start_date|date:"M Y"|default:"" }} – {% if item.is_current %}Present{% else %}{{ item.end_date|date:"M Y"|default:"" }}{% endif %}
             {% endif %}
         </p>
         {% if item.description %}<p>{{ item.description }}</p>{% endif %}
         {% if item.skills_used.all %}
-            <p style="color:#555; font-size:0.9rem;">{% for s in item.skills_used.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+            <p style="color:var(--color-text-muted); font-size:0.9rem;">{% for s in item.skills_used.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
         {% endif %}
         {% if item.project_url or item.github_url %}
             <p>{% if item.project_url %}<a href="{{ item.project_url }}">Project link</a>{% endif %}{% if item.project_url and item.github_url %} &middot; {% endif %}{% if item.github_url %}<a href="{{ item.github_url }}">GitHub</a>{% endif %}</p>

@@ -15,7 +15,7 @@
             {% for search in searches %}
             <tr>
                 <td>{{ search.name }}</td>
-                <td style="color:#555; font-size:0.85rem;">
+                <td style="color:var(--color-text-muted); font-size:0.85rem;">
                     {% for key, value in search.criteria.items %}{{ key }}: {{ value }}{% if not forloop.last %} &middot; {% endif %}{% empty %}Any candidate{% endfor %}
                 </td>
                 <td><span class="status-badge status-{% if search.is_active %}verified{% else %}suspended{% endif %}">{% if search.is_active %}Active{% else %}Paused{% endif %}</span></td>

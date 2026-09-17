@@ -3,21 +3,21 @@
 {% block content %}
 <div class="card" style="max-width: 640px;">
     <h1 class="section-title">Apply to {{ opportunity.title }}</h1>
-    <p style="color:#555;">{{ opportunity.employer.name }} &middot; {{ opportunity.get_opportunity_type_display }}</p>
+    <p style="color:var(--color-text-muted);">{{ opportunity.employer.name }} &middot; {{ opportunity.get_opportunity_type_display }}</p>
 
-    <p style="background:#f5f6f8; padding:0.75rem; border-radius:6px; font-size:0.9rem;">
+    <p style="background:var(--color-bg-subtle); padding:0.75rem; border-radius:6px; font-size:0.9rem;">
         This information will be shared with {{ opportunity.employer.name }} for recruitment purposes only.
     </p>
 
     {% if profile %}
-        <div class="card" style="background:#f5f6f8;">
+        <div class="card card-subtle">
             <p style="margin:0; font-size:0.9rem;">
                 <strong>Applying as:</strong> {{ profile.headline|default:request.user.username }}
                 {% if profile.skills.exists %} &middot; {{ profile.skills.count }} skill{{ profile.skills.count|pluralize }}{% endif %}
                 {% if profile.education.exists %} &middot; {{ profile.education.count }} education entr{{ profile.education.count|pluralize:"y,ies" }}{% endif %}
             </p>
             {% if profile.resume %}
-                <p style="margin:0.35rem 0 0; font-size:0.85rem; color:#555;">
+                <p style="margin:0.35rem 0 0; font-size:0.85rem; color:var(--color-text-muted);">
                     Leave the resume field below empty to automatically use the resume on your profile
                     ({{ profile.resume.name|slice:"-40:" }}).
                 </p>
