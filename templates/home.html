@@ -1,24 +1,163 @@
 {% extends "base.html" %}
-{% block title %}PathwayJobs — build real experience, get hired{% endblock %}
+{% block title %}PathwayJobs — build experience, show what you can do, get hired{% endblock %}
+{% block meta_description %}PathwayJobs is a career and talent platform where students find jobs, internships, and real-world opportunities, build evidence of their skills, and connect with employers — and employers discover talent through demonstrated ability, not just a resume.{% endblock %}
 {% block content %}
-<div class="card card-warm">
-    <h1>Don't just apply for jobs. Build experience that makes you hireable.</h1>
-    <p>PathwayJobs connects students with employers willing to train, evaluate, and hire — through real opportunities, real tasks, and real feedback, not just a resume.</p>
-    <div class="quick-actions u-mt-4">
-        <a class="btn" href="{% url 'register-page' %}">Get started</a>
-        <a class="btn-secondary" href="{% url 'opportunity-browse' %}">Browse opportunities</a>
+
+<section class="card hero card-warm">
+    <h1>Build experience. Show what you can do. Get hired.</h1>
+    <p>PathwayJobs connects students with jobs, internships, and real-world opportunities while helping them build experience and demonstrate the skills they bring to employers.</p>
+    <div class="quick-actions">
+        <a class="btn" href="{{ cta.primary_url }}">{{ cta.primary_label }}</a>
+        <a class="btn-secondary" href="{{ cta.secondary_url }}">{{ cta.secondary_label }}</a>
     </div>
-</div>
+</section>
 
 <div class="stack">
-    <section class="card">
-        <h2 class="section-title">For students</h2>
-        <p>Discover opportunities, apply, complete assessments and real-world tasks, and build a record of evidence — verified by the employers you work with — that shows what you can actually do.</p>
+
+    <section class="card" aria-labelledby="problem-heading">
+        <h2 id="problem-heading" class="section-title">Getting started can be the hardest part</h2>
+        <div class="two-col">
+            <div>
+                <h3>For students</h3>
+                <p>Students can have the education and skills to contribute, but getting that first opportunity to prove themselves can be difficult — many employers look for previous experience before they'll take a chance on someone.</p>
+            </div>
+            <div>
+                <h3>For employers</h3>
+                <p>Employers need capable people, but a resume alone doesn't always give them enough evidence of how someone will actually perform on the job.</p>
+            </div>
+        </div>
+        <p class="u-mt-3 u-mb-0"><strong>PathwayJobs brings both sides together.</strong></p>
     </section>
 
-    <section class="card">
-        <h2 class="section-title">For employers</h2>
-        <p>Post opportunities, discover students, and see evidence of their skills before you hire — assessment results, completed work, and your own team's evaluations, not just a claim on a resume.</p>
+    <section class="card" aria-labelledby="what-heading">
+        <h2 id="what-heading" class="section-title">More than a place to apply for jobs</h2>
+        <p>PathwayJobs gives students a pathway that goes beyond submitting an application — and gives employers a way to see more than a list of claims. Not every opportunity includes every stage below: some are simply about applying and getting hired, others include a skills assessment, a real-world experience, or both.</p>
+        <div class="flow-steps u-mt-3">
+            <div class="flow-step"><span class="flow-step-number">1</span> Find opportunities</div>
+            <div class="flow-step"><span class="flow-step-number">2</span> Apply</div>
+            <div class="flow-step"><span class="flow-step-number">3</span> Demonstrate skills</div>
+            <div class="flow-step"><span class="flow-step-number">4</span> Gain practical experience</div>
+            <div class="flow-step"><span class="flow-step-number">5</span> Build evidence</div>
+            <div class="flow-step"><span class="flow-step-number">6</span> Connect with employers</div>
+            <div class="flow-step"><span class="flow-step-number">7</span> Get hired</div>
+        </div>
     </section>
+
+    <section class="card" aria-labelledby="students-heading">
+        <h2 id="students-heading" class="section-title">Your education is a start. Experience helps you move forward.</h2>
+        <p>On PathwayJobs, students can:</p>
+        <div class="trust-grid">
+            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Create a professional profile</div>
+            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Discover opportunities</div>
+            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Apply for jobs and internships</div>
+            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Complete assessments</div>
+            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Participate in real-world experiences</div>
+            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Submit real work</div>
+            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Build an evidence profile</div>
+            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Receive employer evaluations</div>
+            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Communicate with employers</div>
+            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Receive and respond to offers</div>
+        </div>
+        <div class="quick-actions u-mt-4">
+            <a class="btn-secondary" href="{% url 'opportunity-browse' %}">Explore opportunities</a>
+        </div>
+    </section>
+
+    <section class="card" aria-labelledby="employers-heading">
+        <h2 id="employers-heading" class="section-title">Hire with more than a resume</h2>
+        <p>On PathwayJobs, employers can:</p>
+        <div class="trust-grid">
+            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Create a company profile</div>
+            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Post opportunities</div>
+            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Review applications</div>
+            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Discover student talent</div>
+            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> View candidate evidence</div>
+            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Assess skills</div>
+            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Create practical experience opportunities</div>
+            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Review submitted work</div>
+            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Evaluate participants</div>
+            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Communicate with candidates</div>
+            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Make offers</div>
+        </div>
+        <p class="u-mt-3 text-muted">Find people who can show you what they can do, not just tell you what they have done.</p>
+        <div class="quick-actions u-mt-3">
+            {% if user.is_authenticated and user.role == "employer" %}
+                <a class="btn-secondary" href="{% url 'talent-discover' %}">Find Talent</a>
+            {% else %}
+                <a class="btn-secondary" href="{% url 'register-page' %}?role=employer">Find Talent</a>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="card" aria-labelledby="evidence-heading">
+        <h2 id="evidence-heading" class="section-title">Don't just say you can do it. Show it.</h2>
+        <div class="two-col">
+            <div>
+                <h3>Profile</h3>
+                <p class="text-muted">What a student tells employers about themselves — education, self-reported skills, and background.</p>
+            </div>
+            <div>
+                <h3>Evidence</h3>
+                <p class="text-muted">What the platform and employers can actually observe: completed assessments, practical work submitted for real tasks, completed real-world experiences, employer evaluations, and independently verified evidence where it applies.</p>
+            </div>
+        </div>
+        <p class="u-mt-3 u-mb-0">The goal isn't a score. PathwayJobs doesn't calculate a "talent score" or predict who will succeed — it gives employers more, and better, information than a resume alone.</p>
+    </section>
+
+    <section class="card" aria-labelledby="how-heading">
+        <h2 id="how-heading" class="section-title">How it works</h2>
+        <h3 class="u-mb-2">For students</h3>
+        <div class="flow-steps">
+            <div class="flow-step"><span class="flow-step-number">1</span> Discover</div>
+            <div class="flow-step"><span class="flow-step-number">2</span> Apply</div>
+            <div class="flow-step"><span class="flow-step-number">3</span> Demonstrate</div>
+            <div class="flow-step"><span class="flow-step-number">4</span> Build experience</div>
+            <div class="flow-step"><span class="flow-step-number">5</span> Show evidence</div>
+            <div class="flow-step"><span class="flow-step-number">6</span> Get hired</div>
+        </div>
+        <h3 class="u-mt-4 u-mb-2">For employers</h3>
+        <div class="flow-steps">
+            <div class="flow-step"><span class="flow-step-number">1</span> Post</div>
+            <div class="flow-step"><span class="flow-step-number">2</span> Discover</div>
+            <div class="flow-step"><span class="flow-step-number">3</span> Assess</div>
+            <div class="flow-step"><span class="flow-step-number">4</span> Give experience</div>
+            <div class="flow-step"><span class="flow-step-number">5</span> Evaluate</div>
+            <div class="flow-step"><span class="flow-step-number">6</span> Hire</div>
+        </div>
+    </section>
+
+    <section class="card" aria-labelledby="why-heading">
+        <h2 id="why-heading" class="section-title">Why PathwayJobs is different</h2>
+        <p>Most job platforms are built around <strong>finding and applying</strong>. PathwayJobs is built around <strong>finding, demonstrating, gaining experience, evaluating, and hiring</strong> — the parts of the process that usually happen off-platform, if they happen at all.</p>
+        <p class="u-mb-0">A resume is still useful — it's how a student first introduces themselves. Demonstrated ability just gives employers more to go on before they decide.</p>
+    </section>
+
+    <section class="card" aria-labelledby="trust-heading">
+        <h2 id="trust-heading" class="section-title">What you can count on</h2>
+        <div class="trust-grid">
+            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Employer verification for company accounts</div>
+            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Evidence-based candidate information, not guesswork</div>
+            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Structured, gradable skills assessments</div>
+            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Real, paid or stipended real-world experience opportunities</div>
+            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Structured employer evaluations after completed work</div>
+            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Contextual messaging, tied to a real application or experience</div>
+            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> Privacy-aware candidate information — visible only where a real relationship exists</div>
+            <div class="trust-item"><span class="trust-item-mark" aria-hidden="true">&#10003;</span> A clear, visible application and hiring workflow</div>
+        </div>
+    </section>
+
+    <section aria-label="Mission and vision">
+        <div class="mission-vision-grid">
+            <div class="mission-block">
+                <h2>Mission</h2>
+                <p>To help students turn their education and skills into real opportunities by connecting them with employers, practical experience, and ways to demonstrate what they can do.</p>
+            </div>
+            <div class="vision-block">
+                <h2>Vision</h2>
+                <p>A world where every capable student has a path to meaningful experience, and every employer can discover talent through demonstrated ability.</p>
+            </div>
+        </div>
+    </section>
+
 </div>
 {% endblock %}

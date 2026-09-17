@@ -110,18 +110,72 @@
         <div class="site-footer-inner">
             <div class="site-footer-brand">
                 <a class="brand" href="{% url 'home' %}">PathwayJobs</a>
-                <p class="text-muted text-small">Find opportunities, build experience, and show what you can do.</p>
+                <p class="text-muted text-small">Build experience. Show what you can do. Get hired.</p>
+
+                <div class="site-footer-statement">
+                    <h2>Mission</h2>
+                    <p>Help students turn education and skills into real opportunities through employers, practical experience, and demonstrated ability.</p>
+                    <h2>Vision</h2>
+                    <p>A world where every capable student has a path to meaningful experience, and employers can discover talent through demonstrated ability.</p>
+                </div>
             </div>
-            <nav class="site-footer-links" aria-label="Footer">
-                <a href="{% url 'opportunity-browse' %}?type=job">Find Jobs</a>
-                <a href="{% url 'opportunity-browse' %}?type=internship">Find Internships</a>
-                {% if user.is_authenticated %}
-                    <a href="{% url 'notification-list' %}">Notifications</a>
-                {% else %}
-                    <a href="{% url 'login' %}">Log in</a>
-                    <a href="{% url 'register-page' %}">Register</a>
-                {% endif %}
-            </nav>
+
+            <div class="site-footer-groups">
+                <nav class="site-footer-group" aria-label="PathwayJobs">
+                    <h2>PathwayJobs</h2>
+                    <ul>
+                        <li><a href="{% url 'home' %}">Home</a></li>
+                        <li><a href="{% url 'opportunity-browse' %}?type=job">Find Jobs</a></li>
+                        <li><a href="{% url 'opportunity-browse' %}?type=internship">Find Internships</a></li>
+                    </ul>
+                </nav>
+
+                <nav class="site-footer-group" aria-label="Students">
+                    <h2>Students</h2>
+                    <ul>
+                        {% if user.is_authenticated and user.role == "student" %}
+                            <li><a href="{% url 'my-applications' %}">My Applications</a></li>
+                            <li><a href="{% url 'profile-edit' %}">My Profile</a></li>
+                            <li><a href="{% url 'my-evidence-profile' %}">My Evidence</a></li>
+                        {% else %}
+                            <li><a href="{% url 'opportunity-browse' %}">Find Opportunities</a></li>
+                            <li><a href="{% url 'register-page' %}?role=student">Register as a Student</a></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+
+                <nav class="site-footer-group" aria-label="Employers">
+                    <h2>Employers</h2>
+                    <ul>
+                        {% if user.is_authenticated and user.role == "employer" %}
+                            <li><a href="{% url 'talent-discover' %}">Find Talent</a></li>
+                            <li><a href="{% url 'opportunity-create' %}">Post an Opportunity</a></li>
+                            <li><a href="{% url 'opportunity-list' %}">My Opportunities</a></li>
+                        {% else %}
+                            <li><a href="{% url 'register-page' %}?role=employer">Register as an Employer</a></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+
+                <nav class="site-footer-group" aria-label="Account">
+                    <h2>Account</h2>
+                    <ul>
+                        {% if user.is_authenticated %}
+                            {% if user.role == "student" %}
+                                <li><a href="{% url 'student-dashboard' %}">Dashboard</a></li>
+                            {% elif user.role == "employer" %}
+                                <li><a href="{% url 'dashboard' %}">Dashboard</a></li>
+                            {% elif user.role == "admin" %}
+                                <li><a href="{% url 'staff-dashboard' %}">Dashboard</a></li>
+                            {% endif %}
+                            <li><a href="{% url 'notification-list' %}">Notifications</a></li>
+                        {% else %}
+                            <li><a href="{% url 'login' %}">Log in</a></li>
+                            <li><a href="{% url 'register-page' %}">Register</a></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
         </div>
         <div class="site-footer-inner site-footer-legal">
             <p class="text-muted text-xs u-mb-0">&copy; {% now "Y" %} PathwayJobs</p>

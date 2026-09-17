@@ -4,7 +4,7 @@ from django.template.loader import render_to_string
 from django.test import override_settings
 from django.urls import reverse
 
-from core.factories import StudentFactory
+from core.factories import AdminFactory, EmployerFactory, StudentFactory
 
 
 @pytest.mark.django_db
@@ -43,6 +43,96 @@ class TestErrorPages:
 
 
 @pytest.mark.django_db
+class TestHomepageContent:
+    """Phase 4.3 — the homepage tells the actual product story (problem,
+    what the platform does, student/employer sections, evidence,
+    how-it-works, differentiation, trust, mission/vision) rather than a
+    minimal hero+three-cards page, and adapts its call-to-action by who's
+    looking at it instead of showing "Register" to someone already
+    signed in."""
+
+    def test_anonymous_sees_full_story_and_register_ctas(self, client):
+        response = client.get(reverse("home"))
+        content = response.content.decode()
+        assert response.status_code == 200
+        # The core message and every required story beat.
+        assert "Build experience. Show what you can do. Get hired." in content
+        assert "Getting started can be the hardest part" in content
+        assert "just say you can do it. Show it." in content
+        assert "Why PathwayJobs is different" in content
+        assert "What you can count on" in content
+        assert "Mission" in content
+        assert "Vision" in content
+        # Adaptive CTA: anonymous visitor gets a way to find opportunities
+        # and a way into employer registration, never a bare dashboard link.
+        assert reverse("opportunity-browse") in content
+        assert "Find Opportunities" in content
+        assert "I&#x27;m an Employer" in content or "I'm an Employer" in content
+
+    def test_no_fake_statistics_or_ai_marketing_language(self, client):
+        response = client.get(reverse("home"))
+        content = response.content.decode().lower()
+        for banned in [
+            "unlock your potential",
+            "transform your career",
+            "revolutionize",
+            "next-generation talent",
+            "seamless experience",
+            "empower your future",
+            "supercharge",
+            "ai-powered",
+            "10,000+",
+            "5,000 employers",
+            "98%",
+        ]:
+            assert banned not in content
+
+    def test_no_talent_score_or_hireability_score_claimed(self, client):
+        """The homepage explicitly disclaims a talent/hireability score
+        as a real feature ("PathwayJobs doesn't calculate a 'talent
+        score'") — a deliberate, honest negation, not the phrase being
+        absent altogether. What must never appear is the phrase used to
+        *offer* one, e.g. "your talent score" or "calculate your
+        hireability score:"."""
+        response = client.get(reverse("home"))
+        content = response.content.decode().lower()
+        assert "your talent score" not in content
+        assert "hireability score" not in content
+        assert "calculate a" in content and "talent score" in content
+
+    def test_student_sees_explore_opportunities_not_register(self, client):
+        student = StudentFactory()
+        client.force_login(student)
+        response = client.get(reverse("home"))
+        content = response.content.decode()
+        assert "Explore Opportunities" in content
+        assert "Go to My Dashboard" in content
+        assert reverse("student-dashboard") in content
+
+    def test_employer_sees_find_talent_not_register(self, client):
+        employer = EmployerFactory()
+        client.force_login(employer.owner)
+        response = client.get(reverse("home"))
+        content = response.content.decode()
+        assert "Find Talent" in content
+        assert "Go to My Dashboard" in content
+        assert reverse("dashboard") in content
+
+    def test_admin_sees_operations_cta(self, client):
+        admin = AdminFactory()
+        client.force_login(admin)
+        response = client.get(reverse("home"))
+        content = response.content.decode()
+        assert "Go to Operations" in content
+        assert reverse("staff-dashboard") in content
+
+    def test_homepage_title_identifies_pathwayjobs(self, client):
+        response = client.get(reverse("home"))
+        content = response.content.decode()
+        assert "<title>PathwayJobs" in content
+
+
+@pytest.mark.django_db
 class TestFooter:
     """Phase 4.2 — a reusable global footer in base.html, so it appears
     on every page. Only links to real, already-existing pages."""
@@ -66,6 +156,43 @@ class TestFooter:
         response = client.get(reverse("student-dashboard"))
         assert response.status_code == 200
         assert "site-footer" in response.content.decode()
+
+    def test_footer_shows_mission_and_vision(self, client):
+        response = client.get(reverse("home"))
+        content = response.content.decode()
+        assert "Mission" in content
+        assert "Vision" in content
+        assert "help students turn education and skills into real opportunities" in content.lower()
+
+    def test_footer_shows_real_account_links_for_authenticated_student(self, client):
+        student = StudentFactory()
+        client.force_login(student)
+        response = client.get(reverse("home"))
+        content = response.content.decode()
+        assert reverse("my-applications") in content
+        assert reverse("my-evidence-profile") in content
+        # No dead-end "Register as a Student" link shown to someone who
+        # already has a student account.
+        assert "Register as a Student" not in content
+
+    def test_footer_shows_real_account_links_for_authenticated_employer(self, client):
+        employer = EmployerFactory()
+        client.force_login(employer.owner)
+        response = client.get(reverse("home"))
+        content = response.content.decode()
+        assert reverse("talent-discover") in content
+        assert reverse("opportunity-create") in content
+        assert "Register as an Employer" not in content
+
+    def test_footer_never_shows_employer_only_links_to_a_student(self, client):
+        """Section 17's "do not expose links that require permissions
+        without handling authentication correctly" — a student should
+        never be shown the employer-only Post-an-Opportunity link."""
+        student = StudentFactory()
+        client.force_login(student)
+        response = client.get(reverse("home"))
+        content = response.content.decode()
+        assert reverse("opportunity-create") not in content
 
 
 @pytest.mark.django_db

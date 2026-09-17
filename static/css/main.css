@@ -1296,20 +1296,56 @@ table.data-table {
     max-width: 1100px;
     margin: 0 auto;
     padding: var(--space-5) var(--space-4);
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-5);
 }
 
 .site-footer-brand p { margin: var(--space-1) 0 0; max-width: 40ch; }
 
-.site-footer-links {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
+/* Mission/Vision, condensed — one line of label, one or two of copy;
+   see the homepage's own full-size Mission/Vision section for the
+   complete statement. A footer is not the place for a wall of text. */
+.site-footer-statement {
+    margin-top: var(--space-3);
+    max-width: 36ch;
 }
 
-.site-footer-links a {
+.site-footer-statement h2 {
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-text-muted);
+    margin: 0 0 var(--space-1);
+}
+
+.site-footer-statement p {
+    margin: 0 0 var(--space-3);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+}
+
+.site-footer-groups {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+}
+
+.site-footer-group h2 {
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-text-muted);
+    margin: 0 0 var(--space-2);
+}
+
+.site-footer-group ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.site-footer-group a {
     color: var(--color-text-muted);
     text-decoration: none;
     padding: var(--space-2) 0;
@@ -1318,7 +1354,7 @@ table.data-table {
     align-items: center;
 }
 
-.site-footer-links a:hover { color: var(--color-accent); text-decoration: underline; }
+.site-footer-group a:hover { color: var(--color-accent); text-decoration: underline; }
 
 .site-footer-legal {
     padding-top: 0;
@@ -1327,20 +1363,15 @@ table.data-table {
 
 @media (min-width: 640px) {
     .site-footer-inner {
-        flex-direction: row;
-        align-items: flex-start;
-        justify-content: space-between;
+        grid-template-columns: minmax(0, 1.3fr) minmax(0, 2fr);
         padding-top: var(--space-6);
     }
 
-    .site-footer-links {
-        flex-direction: row;
-        gap: var(--space-5);
+    .site-footer-groups {
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
     }
 
-    .site-footer-links a { min-height: 0; padding: 0; }
-
-    .site-footer-legal { justify-content: flex-start; }
+    .site-footer-group a { min-height: 0; padding: 0 0 var(--space-2); }
 }
 
 /* ==========================================================================
@@ -1380,6 +1411,164 @@ table.data-table {
 .role-choice-option:hover {
     border-color: var(--color-accent);
     background: var(--color-accent-subtle);
+}
+
+/* ==========================================================================
+   Homepage — the product-story sections (hero, problem, evidence,
+   how-it-works, trust, mission/vision). Deliberately built from the
+   same primitives as the rest of the app (.card, .stack, .cluster,
+   .section-title) plus a handful of homepage-only layout helpers below
+   — never a separate "marketing page" visual language.
+   ========================================================================== */
+
+.hero {
+    padding: var(--space-6) var(--space-4);
+    text-align: center;
+}
+
+.hero h1 {
+    font-size: var(--text-2xl);
+    max-width: 20ch;
+    margin: 0 auto var(--space-3);
+}
+
+@media (min-width: 640px) {
+    .hero h1 { font-size: 2.1rem; }
+}
+
+.hero p {
+    max-width: 56ch;
+    margin: 0 auto var(--space-4);
+    color: var(--color-text-muted);
+    font-size: var(--text-lg);
+}
+
+.hero .quick-actions { justify-content: center; }
+
+/* A two-column layout at tablet+ (the student/employer problem, the
+   profile-vs-evidence comparison) — a single column, naturally stacked,
+   below that. */
+.two-col {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+}
+
+@media (min-width: 640px) {
+    .two-col { grid-template-columns: 1fr 1fr; }
+}
+
+/* A short numbered/arrowed sequence (the pathway, the two "how it
+   works" flows) — stacked rows on mobile, an inline arrow-separated row
+   on wider screens. Deliberately plain text and small numbered
+   circles, not a large flowchart graphic. */
+.flow-steps {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.flow-step {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) 0;
+}
+
+.flow-step-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--color-accent-subtle);
+    color: var(--color-accent);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+@media (min-width: 768px) {
+    .flow-steps {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .flow-step { padding: 0; }
+
+    .flow-step:not(:last-child)::after {
+        content: "\2192";
+        margin-left: var(--space-3);
+        color: var(--color-border-strong);
+    }
+}
+
+.trust-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-3);
+}
+
+@media (min-width: 640px) {
+    .trust-grid { grid-template-columns: 1fr 1fr; }
+}
+
+.trust-item {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+}
+
+.trust-item-mark {
+    color: var(--color-success);
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+/* Mission/Vision — two distinct but restrained blocks, not identical
+   twin cards; a small color cue (warm vs. accent) is the only
+   difference, never a decorative illustration. */
+.mission-vision-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+}
+
+@media (min-width: 640px) {
+    .mission-vision-grid { grid-template-columns: 1fr 1fr; }
+}
+
+.mission-block, .vision-block {
+    padding: var(--space-5);
+    border-radius: var(--radius);
+    border: 1px solid var(--color-border);
+}
+
+.mission-block {
+    background: var(--color-warm-subtle);
+    border-color: var(--color-warm);
+}
+
+.vision-block {
+    background: var(--color-accent-subtle);
+    border-color: var(--color-open-border);
+}
+
+.mission-block h2, .vision-block h2 {
+    font-size: var(--text-base);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-text-muted);
+    margin-bottom: var(--space-2);
+}
+
+.mission-block p, .vision-block p {
+    font-size: var(--text-lg);
+    color: var(--color-text);
+    margin: 0;
+    max-width: none;
 }
 
 /* ==========================================================================
