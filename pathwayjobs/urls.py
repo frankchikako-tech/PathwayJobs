@@ -5,11 +5,16 @@ from django.contrib.auth import views as auth_views
 from django.urls import include, path
 
 from accounts.views import RegisterPageView
-from core.views import home
+from core.views import health_live, health_ready, home
 from employers.web_views import CompanyProfileEditView, DashboardView
 
 urlpatterns = [
     path("django-admin/", admin.site.urls),
+    # Deployment health checks — unauthenticated, on purpose (a load
+    # balancer/orchestrator has no PathwayJobs credentials); see
+    # core/views.py for why each is deliberately minimal.
+    path("health/", health_live, name="health-live"),
+    path("health/ready/", health_ready, name="health-ready"),
     path("api/auth/", include("accounts.urls")),
     path("api/", include("employers.urls")),
     path("api/", include("opportunities.api_urls")),

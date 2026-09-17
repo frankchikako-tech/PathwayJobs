@@ -192,6 +192,28 @@ def send_message(conversation, sender, body):
     _check_rate_limit(sender)
 
     with transaction.atomic():
+        # Locks the conversation row for the rest of this transaction
+        # *before* the message is created — not just before the cache
+        # update — so two participants sending at the same instant are
+        # fully serialized rather than merely non-corrupting. Real
+        # concurrent-request testing against PostgreSQL (this project's
+        # deployment target; see ARCHITECTURE.md's "select_for_update()
+        # is a documented no-op on SQLite" caveat, the same one
+        # `accept_applicant_into_experience`/`accept_offer` already
+        # carry) found that locking only around the cache write — the
+        # first version of this function — still let two senders each
+        # read the pre-update `conversation` row, create their own
+        # `Message` independently, and then race to overwrite the
+        # denormalized `last_message_*` cache with whichever commit won,
+        # regardless of which message was actually newer: the message
+        # table itself stayed correct (no lost/duplicated rows), but the
+        # conversation list's "last message" preview could end up
+        # showing a stale, earlier message. Locking before creation
+        # instead forces the second sender's whole critical section —
+        # message creation, timestamp assignment, and the cache update —
+        # to wait for the first's commit, so `created_at` values (and
+        # therefore the cache) come out in true commit order every time.
+        conversation = Conversation.objects.select_for_update().get(pk=conversation.pk)
         message = Message.objects.create(conversation=conversation, sender=sender, body=body)
         update_fields = [
             "last_message_at",

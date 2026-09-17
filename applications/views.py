@@ -1,3 +1,4 @@
+from django.db.models import Prefetch
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, permissions, status
@@ -9,7 +10,7 @@ from core.permissions import IsEmployerRole, IsStudentRole
 from opportunities.models import Opportunity
 
 from .forms import ApplicationNoteForm
-from .models import Application, JobOffer
+from .models import Application, ApplicationNote, JobOffer
 from .serializers import (
     ApplicationCreateSerializer,
     EmployerApplicationSerializer,
@@ -164,6 +165,36 @@ def _employer_owned_opportunity(request, pk):
     return get_object_or_404(Opportunity, pk=pk, employer=employer)
 
 
+# `EmployerApplicationSerializer` (see serializers.py) reaches
+# `student.student_profile` directly and `CandidateProfileSerializer`
+# reaches five more reverse-FK sets off that profile — none of which the
+# original `select_related("student")`-only queryset covered, so every
+# row triggered its own extra round trip for the profile plus one each
+# for notes/education/projects/experiences/certifications/skills. Real
+# N+1, not a hypothetical: found by measuring an actual applicant-list
+# request under a seeded 60-applicant opportunity (Phase 4.0 load
+# testing), which issued 146 queries for one page — not by inspection
+# alone. `select_related` follows the to-one chain (student ->
+# student_profile) in the same JOIN; `prefetch_related` batches each
+# to-many set into one extra query total, regardless of applicant count.
+# Two further second-level gaps, found the same way once the first fix's
+# query count (33, still not flat) was itself re-measured rather than
+# assumed correct: `ApplicationNoteSerializer` shows `author.username`
+# (a plain FK, not covered by prefetching the bare `"notes"` relation —
+# fixed with an explicit `Prefetch` that `select_related`s it), and
+# `CandidateProjectSerializer`/`CandidateExperienceSerializer` each show
+# `skills_used`, an M2M that needs its own prefetch path.
+_APPLICANT_SELECT_RELATED = ("student", "student__student_profile")
+_APPLICANT_PREFETCH_RELATED = (
+    Prefetch("notes", queryset=ApplicationNote.objects.select_related("author")),
+    "student__student_profile__education",
+    "student__student_profile__projects__skills_used",
+    "student__student_profile__experiences__skills_used",
+    "student__student_profile__certifications",
+    "student__student_profile__skills__skill",
+)
+
+
 class EmployerApplicantListAPIView(generics.ListAPIView):
     """GET /api/employers/me/opportunities/<pk>/applicants/ — scoped to the
     caller's own opportunity; another employer's opportunity pk 404s."""
@@ -173,7 +204,9 @@ class EmployerApplicantListAPIView(generics.ListAPIView):
 
     def get_queryset(self):
         opportunity = _employer_owned_opportunity(self.request, self.kwargs["pk"])
-        queryset = Application.objects.filter(opportunity=opportunity).select_related("student")
+        queryset = Application.objects.filter(opportunity=opportunity).select_related(
+            *_APPLICANT_SELECT_RELATED
+        ).prefetch_related(*_APPLICANT_PREFETCH_RELATED)
         status_filter = self.request.query_params.get("status")
         if status_filter in Application.Status.values:
             queryset = queryset.filter(status=status_filter)
@@ -186,7 +219,9 @@ class EmployerApplicationDetailAPIView(generics.RetrieveAPIView):
 
     def get_queryset(self):
         opportunity = _employer_owned_opportunity(self.request, self.kwargs["pk"])
-        return Application.objects.filter(opportunity=opportunity).select_related("student")
+        return Application.objects.filter(opportunity=opportunity).select_related(
+            *_APPLICANT_SELECT_RELATED
+        ).prefetch_related(*_APPLICANT_PREFETCH_RELATED)
 
     def get_object(self):
         return get_object_or_404(self.get_queryset(), pk=self.kwargs["app_pk"])

@@ -22,6 +22,18 @@ DEBUG = env("DEBUG")
 
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
 
+# The same "fail loudly instead of silently doing the wrong thing"
+# guard `DATABASE_URL` gets below, applied to the secret key too:
+# without this, an operator who forgets `DJANGO_SECRET_KEY` in a real
+# environment would silently ship with a well-known, publicly-visible
+# (it's right here in this file) default key, defeating session/CSRF/
+# password-reset-token signing for everyone.
+if not DEBUG and SECRET_KEY == "django-insecure-dev-key-change-in-production":
+    raise ImproperlyConfigured(
+        "DJANGO_SECRET_KEY must be set to a real, random value when DEBUG=False. "
+        "Generate one with: python -c \"import secrets; print(secrets.token_urlsafe(50))\""
+    )
+
 
 # Application definition
 
@@ -53,6 +65,13 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # Immediately after SecurityMiddleware, per WhiteNoise's own required
+    # ordering — serves everything under STATIC_ROOT directly from the
+    # WSGI process (gzip/Brotli-compressed, far-future-cached via the
+    # manifest storage above), so a production deploy needs no separate
+    # nginx/CDN static-file layer to satisfy Section 23's "don't use the
+    # dev server as the production static solution."
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -156,6 +175,22 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
+# `collectstatic`'s target — unset before Phase 4.0, which meant
+# `collectstatic` (a required deploy step; see DEPLOYMENT.md) had nowhere
+# to write. WhiteNoise (below) serves everything collected here directly
+# from the WSGI app itself, so no separate nginx/CDN static-file server
+# is required to deploy correctly — "do not use the dev server as the
+# production static solution" is satisfied without introducing new
+# infrastructure.
+STATIC_ROOT = BASE_DIR / "staticfiles"
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    },
+}
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
@@ -193,6 +228,58 @@ if "pytest" in sys.modules:
     # never used outside this test-only branch.
     PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
+# Logging — stdout/stderr only, the standard "let the host's platform
+# capture and ship it" 12-factor pattern (Render/Railway/Fly/Heroku-style
+# hosts, and `journald` under a plain systemd unit, all already collect a
+# process's stdout automatically; no file handler/rotation is configured
+# here, deliberately, since a file written into the app's own filesystem
+# is exactly the kind of state a real (often ephemeral/container)
+# deployment shouldn't depend on). `django.request` at WARNING+ is what
+# actually surfaces unhandled 500s (with a full traceback, server-side
+# only — never shown to the client, since that's independently governed
+# by `DEBUG`/the 500 template) and 4xx security-relevant events like
+# `SuspiciousOperation`. Nothing here ever logs request bodies, headers,
+# or any application-level object — no password, token, private message
+# body, or moderation report content is ever passed to `logging` anywhere
+# in this codebase (confirmed by inspection); only Django's/DRF's own
+# built-in request-lifecycle logging is enabled.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "verbose": {
+            "format": "%(asctime)s %(levelname)s %(name)s %(message)s",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "verbose",
+        },
+    },
+    "root": {
+        "handlers": ["console"],
+        "level": "INFO",
+    },
+    "loggers": {
+        "django": {
+            "handlers": ["console"],
+            "level": "INFO",
+            "propagate": False,
+        },
+        "django.request": {
+            "handlers": ["console"],
+            "level": "WARNING",
+            "propagate": False,
+        },
+        "django.security": {
+            "handlers": ["console"],
+            "level": "WARNING",
+            "propagate": False,
+        },
+    },
+}
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Session-based auth for the server-rendered web UI (login/dashboard pages).
@@ -223,9 +310,41 @@ REST_FRAMEWORK = {
 SECURE_BROWSER_XSS_FILTER = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
+# No JS on any page ever reads the CSRF cookie (grepped — every form uses
+# the server-rendered hidden `csrfmiddlewaretoken` input, and the JSON API
+# is token-authenticated, not session+CSRF-header-authenticated from a
+# browser script); safe to deny JS access to it entirely, tightening
+# Django's own default (`False`, kept permissive for apps that do need
+# JS to read it).
+CSRF_COOKIE_HTTPONLY = True
 if not DEBUG:
     SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=True)
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
-    SECURE_HSTS_SECONDS = 31536000
+    SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=31536000)
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    # Opt-in only, via env — submitting a domain to browsers' HSTS
+    # preload list is a one-way door (removal takes months and requires
+    # every browser vendor to ship the update), so this must never
+    # default on before a real HTTPS deployment has been running
+    # error-free long enough for the operator to make that call
+    # deliberately, per Section 28's "keep the status honest" instruction.
+    SECURE_HSTS_PRELOAD = env.bool("SECURE_HSTS_PRELOAD", default=False)
+    # Most real hosting (Render/Railway/Fly/Heroku-style platforms, or
+    # any deployment behind nginx/a load balancer) terminates TLS at a
+    # reverse proxy and forwards plain HTTP internally — without this,
+    # `request.is_secure()` is always False behind such a proxy, which
+    # both defeats `SECURE_SSL_REDIRECT` detection (the app thinks every
+    # already-HTTPS request needs redirecting, producing a redirect loop)
+    # and would wrongly mark secure cookies as unsendable. Only trusted
+    # because it's paired with `SECURE_SSL_REDIRECT` — never set this
+    # without a reverse proxy in front that actually strips/overwrites
+    # any client-supplied `X-Forwarded-Proto` header itself.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    # Required once the deployed domain differs from `ALLOWED_HOSTS`'
+    # bare hostnames — Django's CSRF check compares the request's Origin/
+    # Referer against this explicit scheme+host allowlist, never against
+    # `ALLOWED_HOSTS` alone. Empty by default (fails closed): an operator
+    # must explicitly opt a real HTTPS origin in, e.g.
+    # `CSRF_TRUSTED_ORIGINS=https://app.pathwayjobs.example`.
+    CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])

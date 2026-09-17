@@ -2,7 +2,8 @@ from datetime import date, timedelta
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.db import IntegrityError
+from django.db import IntegrityError, connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APIClient
@@ -441,6 +442,38 @@ class TestEmployerApplicationAPI:
         response = client.get(reverse("api-employer-applicant-list", args=[opportunity_a.pk]))
         assert response.status_code == status.HTTP_200_OK
         assert response.data["count"] == 1
+
+    def test_applicant_list_query_count_is_bounded(self):
+        """Regression test for a real N+1 found during Phase 4.0 load
+        testing: `EmployerApplicationSerializer` reaches
+        `student.student_profile` plus five more reverse-FK sets off it
+        (education/projects/experiences/certifications/skills) and
+        `application.notes`, none of which the original
+        `select_related("student")`-only queryset covered — a real
+        60-applicant request issued 146 queries before the fix
+        (`select_related`/`prefetch_related` added in
+        `applications/views.py::_APPLICANT_SELECT_RELATED`/
+        `_APPLICANT_PREFETCH_RELATED`). Asserts the query count stays
+        bounded (not proportional to applicant count) with several
+        applicants who each have a full profile."""
+        employer = EmployerFactory()
+        opportunity = publish(make_publishable_opportunity(employer))
+        for i in range(8):
+            student = StudentFactory()
+            profile = StudentProfile.objects.create(user=student, headline=f"Candidate {i}")
+            profile.education.create(institution="Test University", program="B.Sc.")
+            profile.projects.create(title="A project")
+            profile.experiences.create(job_title="Intern", organization="Acme")
+            profile.certifications.create(name="A certification")
+            application = create_application(opportunity, student, cover_letter="Hi.")
+            application.notes.create(author=employer.owner, text="A note.")
+
+        client = authed_client(employer.owner)
+        with CaptureQueriesContext(connection) as ctx:
+            response = client.get(reverse("api-employer-applicant-list", args=[opportunity.pk]))
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data["count"] == 8
+        assert len(ctx.captured_queries) < 20
 
     def test_employer_a_cannot_see_employer_b_applicants(self):
         employer_a = EmployerFactory()
