@@ -304,25 +304,37 @@ class TestSecurityHeaders:
         assert response["X-Content-Type-Options"] == "nosniff"
 
     def test_csp_allows_every_origin_the_tawk_to_widget_actually_uses(self, client):
-        """A regression test for a real incident: the original CSP only
-        allowed `*.tawk.to` (a subdomain wildcard), guessed without a
-        browser to verify it — the widget then visibly failed to
-        display. Reading Tawk.to's actual served JS (not guessing again)
-        showed it also loads from the bare `tawk.to` domain (which
-        `*.tawk.to` never matches), `tawk.link` (a different domain
-        entirely), and `s3.amazonaws.com` (profile image uploads). This
-        pins all four so a future CSP edit can't silently drop one."""
+        """A regression test for two real, successive incidents, each
+        found by actually reading Tawk.to's served JS bundle rather than
+        guessing at its infrastructure: (1) the original CSP only
+        allowed `*.tawk.to`, a subdomain wildcard that misses the bare
+        `tawk.to` domain, `tawk.link` (a different domain entirely), and
+        `s3.amazonaws.com` (profile-image uploads) — the widget failed
+        to display at all; (2) after fixing that, the widget still
+        rendered with broken/missing pieces, because `style-src` and
+        `font-src` had never been given any Tawk.to origin — the bundle
+        dynamically injects its own `<link rel="stylesheet">`, so
+        without it the widget's DOM renders completely unstyled. Checks
+        each origin against the *specific* directive that needs it, not
+        just "appears somewhere in the header," so a future edit that
+        drops one directive's entry can't hide behind another
+        directive's mention of the same string."""
         response = client.get(reverse("home"))
         csp = response["Content-Security-Policy"]
-        for origin in [
-            "https://embed.tawk.to",
-            "https://*.tawk.to",
-            "https://tawk.to",
-            "https://tawk.link",
-            "https://s3.amazonaws.com",
-            "wss://*.tawk.to",
-        ]:
-            assert origin in csp, f"{origin} missing from CSP"
+        directives = dict(part.strip().split(" ", 1) for part in csp.split(";") if part.strip())
+
+        tawk_origins = ["https://embed.tawk.to", "https://*.tawk.to", "https://tawk.to"]
+        for directive in ["script-src", "style-src", "font-src"]:
+            for origin in tawk_origins:
+                assert origin in directives[directive], f"{origin} missing from {directive}"
+
+        assert "https://tawk.link" in directives["img-src"]
+        assert "https://s3.amazonaws.com" in directives["img-src"]
+        assert "wss://*.tawk.to" in directives["connect-src"]
+        # media-src doesn't list embed.tawk.to explicitly -- https://*.tawk.to
+        # already covers it as a subdomain wildcard.
+        assert "https://*.tawk.to" in directives["media-src"]
+        assert "https://tawk.to" in directives["media-src"]
 
     def test_debug_is_false_style_error_pages_do_not_leak_internals(self, settings, client):
         """DEBUG=True locally is expected — but the custom error
