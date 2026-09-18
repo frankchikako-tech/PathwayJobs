@@ -25,13 +25,37 @@ Relevant once behind HTTPS (all optional, sensible defaults):
 - `SECURE_HSTS_SECONDS` (default one year), `SECURE_HSTS_PRELOAD` (default `false`, deliberately — see below).
 - `CONN_MAX_AGE` (default 60 seconds) — persistent database connections; only active when `DEBUG=false`.
 
-## 3. Install, migrate, collect static
+**Required for registration email to actually work** (added when email
+verification shipped; a real incident found these were missing from
+this checklist — see ARCHITECTURE.md's registration-email section, and
+`accounts/checks.py`, which now surfaces both as `manage.py check`
+warnings so this can't silently happen again):
+
+- `RESEND_API_KEY` — a real Resend API key for a domain you've verified in your Resend account. Without this, `accounts/emails.py` deliberately no-ops on every send (correct behavior for local dev/test — never a real network call without an explicit key — but that same silence is invisible in production if this is left unset). Registration and login both still work without it; the account just never receives a verification email and can never pass `EmailVerifiedAuthenticationForm`'s / `EmailVerifiedAuthTokenSerializer`'s login gate.
+- `SITE_URL` — the real deployed origin (e.g. `https://pathwayjob.com`), used to build the link inside the verification email. Left at its local-dev default in production, every verification email sent contains a link to `127.0.0.1` that no real user's browser can reach.
+
+Run `python manage.py check --deploy` (see step 3 below) after setting
+environment variables — it will warn by name (`accounts.W001` /
+`accounts.W002`) if either of these is missing or still points at
+localhost.
+
+## 3. Install, migrate, collect static, check
 
 ```bash
 pip install -r requirements.txt
 python manage.py migrate
 python manage.py collectstatic --noinput
+python manage.py check --deploy
 ```
+
+The last step is not optional in practice: it is the only thing that
+actually surfaces a missing `RESEND_API_KEY`/`SITE_URL` (or any of
+Django's own production-readiness warnings) in your deploy logs. Django
+does not run system checks automatically when a WSGI server like
+gunicorn imports `pathwayjobs.wsgi:application` — only `manage.py`
+subcommands trigger them — so this must be an explicit step in whatever
+build/release command your host runs, not something assumed to happen
+on its own.
 
 `collectstatic` writes to `STATIC_ROOT` (`staticfiles/`, gitignored — a build artifact, never committed). WhiteNoise (`whitenoise.middleware.WhiteNoiseMiddleware`, added in Phase 4.0) then serves everything under it directly from the WSGI process — compressed, far-future-cached via `CompressedManifestStaticFilesStorage` — so **no separate nginx/CDN static-file layer is required** to deploy correctly. Before Phase 4.0, `STATIC_ROOT` was unset entirely and `collectstatic` had nowhere to write — a real gap this phase found and fixed.
 

@@ -1,10 +1,18 @@
+import time
+from unittest import mock
+
 import pytest
+from django.test import override_settings
 from django.urls import reverse
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_encode
 from rest_framework import status
 from rest_framework.test import APIClient
 
+from accounts.emails import send_verification_email
 from accounts.models import User
 from accounts.services import DuplicateEmailError, create_student_user, generate_username_base
+from accounts.tokens import email_verification_token
 from core.factories import StudentFactory
 
 
@@ -316,3 +324,156 @@ class TestAPILogin:
 
         assert response.status_code == status.HTTP_429_TOO_MANY_REQUESTS
         assert "token" not in response.data
+
+
+@pytest.mark.django_db
+class TestVerificationEmailSending:
+    """Added after a real production incident: registration was
+    succeeding but no verification email ever arrived. Root cause was a
+    missing RESEND_API_KEY in the production environment, not a code
+    defect (see accounts/checks.py and DEPLOYMENT.md) — these tests
+    cover the code paths that incident review actually needed covered
+    and didn't have: that the email is genuinely *triggered* (not just
+    that the user ends up unverified, which was already tested), that
+    its content is correct, that a provider failure can't break
+    registration, and that failures are logged rather than swallowed
+    silently. `RESEND_API_KEY` is forced empty under pytest (see
+    settings.py) — every test here that needs to exercise the actual
+    `resend.Emails.send` call path uses `override_settings` to supply a
+    fake (non-functional) key and mocks the Resend SDK call itself, so
+    nothing here ever makes a real network request."""
+
+    FAKE_KEY = "re_test_fake_key_never_a_real_secret"
+
+    def test_student_registration_triggers_verification_email(self):
+        client = APIClient()
+        with mock.patch("accounts.services.send_verification_email") as mocked:
+            response = client.post(
+                reverse("register"),
+                {
+                    "first_name": "Trig",
+                    "last_name": "Ger",
+                    "email": "trigger@example.com",
+                    "password": "a-strong-password-1",
+                    "role": "student",
+                },
+            )
+        assert response.status_code == status.HTTP_201_CREATED
+        mocked.assert_called_once()
+        (called_user,), _ = mocked.call_args
+        assert called_user.email == "trigger@example.com"
+
+    def test_employer_registration_triggers_verification_email(self):
+        client = APIClient()
+        with mock.patch("accounts.serializers.send_verification_email") as mocked:
+            response = client.post(
+                reverse("register"),
+                {
+                    "username": "triggeremployer",
+                    "email": "triggeremployer@example.com",
+                    "password": "a-strong-password-1",
+                    "role": "employer",
+                },
+            )
+        assert response.status_code == status.HTTP_201_CREATED
+        mocked.assert_called_once()
+
+    @override_settings(RESEND_API_KEY=FAKE_KEY)
+    def test_verification_email_contains_correct_verification_url(self):
+        user = StudentFactory(email_verified=False)
+        with mock.patch("resend.Emails.send") as mocked_send:
+            mocked_send.return_value = {"id": "fake-message-id"}
+            send_verification_email(user)
+
+        mocked_send.assert_called_once()
+        (params,), _ = mocked_send.call_args
+        assert params["to"] == [user.email]
+        uidb64 = urlsafe_base64_encode(force_bytes(user.pk))
+        token = email_verification_token.make_token(user)
+        expected_path = reverse("verify-email", kwargs={"uidb64": uidb64, "token": token})
+        assert expected_path in params["html"]
+        # The link is absolute (a relative path is useless inside an
+        # email — there is no "current origin" for an email client).
+        assert params["html"].count("http") >= 2  # the <a href> and the plaintext fallback
+
+    @override_settings(RESEND_API_KEY=FAKE_KEY)
+    def test_resend_email_id_is_returned_on_success(self):
+        """Confirms the app can see Resend's own message id — useful for
+        support/debugging, and proof the call round-tripped successfully
+        rather than the SDK silently no-oping."""
+        user = StudentFactory(email_verified=False)
+        with mock.patch("resend.Emails.send") as mocked_send:
+            mocked_send.return_value = {"id": "fake-message-id-123"}
+            result = send_verification_email(user)
+        assert result == {"id": "fake-message-id-123"}
+
+    @override_settings(RESEND_API_KEY=FAKE_KEY)
+    def test_email_provider_failure_does_not_break_registration(self):
+        """The most important behavior this incident review needed
+        proven: if Resend itself is down, misconfigured, or rejects the
+        request for any reason, registration must still succeed — the
+        account is created, just left unverified, exactly as if the
+        email had sent and simply not arrived yet."""
+        client = APIClient()
+        with mock.patch("resend.Emails.send", side_effect=Exception("Resend is down")):
+            response = client.post(
+                reverse("register"),
+                {
+                    "first_name": "Still",
+                    "last_name": "Works",
+                    "email": "stillworks@example.com",
+                    "password": "a-strong-password-1",
+                    "role": "student",
+                },
+            )
+        assert response.status_code == status.HTTP_201_CREATED
+        assert User.objects.filter(email="stillworks@example.com", email_verified=False).exists()
+
+    @override_settings(RESEND_API_KEY=FAKE_KEY)
+    def test_email_provider_failure_is_logged_not_silently_swallowed(self, caplog):
+        user = StudentFactory(email_verified=False)
+        with mock.patch("resend.Emails.send", side_effect=Exception("Resend is down")):
+            with caplog.at_level("ERROR", logger="accounts.emails"):
+                result = send_verification_email(user)
+        assert result is None
+        assert any("Failed to send email" in record.message for record in caplog.records)
+
+    @override_settings(RESEND_API_KEY=FAKE_KEY)
+    def test_no_secret_key_value_appears_in_logs_or_registration_response(self, caplog):
+        client = APIClient()
+        with mock.patch("resend.Emails.send", side_effect=Exception("boom")):
+            with caplog.at_level("ERROR", logger="accounts.emails"):
+                response = client.post(
+                    reverse("register"),
+                    {
+                        "first_name": "Secret",
+                        "last_name": "Safe",
+                        "email": "secretsafe@example.com",
+                        "password": "a-strong-password-1",
+                        "role": "student",
+                    },
+                )
+        assert self.FAKE_KEY not in str(response.content)
+        for record in caplog.records:
+            assert self.FAKE_KEY not in record.getMessage()
+
+    def test_expired_verification_token_is_rejected(self, client):
+        user = StudentFactory(email_verified=False)
+        uidb64 = urlsafe_base64_encode(force_bytes(user.pk))
+        with override_settings(PASSWORD_RESET_TIMEOUT=1):
+            token = email_verification_token.make_token(user)
+            time.sleep(2)
+            response = client.get(reverse("verify-email", args=[uidb64, token]))
+
+        assert response.status_code == 400
+        user.refresh_from_db()
+        assert user.email_verified is False
+
+    def test_resend_verification_triggers_email_service_on_success(self, client):
+        StudentFactory(email="needsresend@example.com", email_verified=False)
+        with mock.patch("accounts.views.send_verification_email") as mocked:
+            response = client.post(
+                reverse("resend-verification"), {"email": "needsresend@example.com"}
+            )
+        assert response.status_code == 302
+        mocked.assert_called_once()

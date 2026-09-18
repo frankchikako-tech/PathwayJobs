@@ -16,15 +16,26 @@ def _send(*, to, subject, html):
     skipped send must never break the request that triggered it — and
     never make a real network call unless `settings.RESEND_API_KEY` is
     actually configured (empty in local dev/test; forced empty under
-    pytest regardless of what .env has, see settings.py)."""
+    pytest regardless of what .env has, see settings.py).
+
+    Both outcomes are logged — not just failures. A prior incident (see
+    accounts/checks.py) was registration silently producing no email
+    with nothing anywhere recording *why*; logging the successful case
+    too (Resend's own message id, never the API key or the email body)
+    is what makes "did this actually attempt to send, and did Resend
+    accept it" answerable from production logs alone, without needing
+    to reproduce the issue."""
     if not settings.RESEND_API_KEY:
+        logger.warning(
+            "Skipped sending email (%s) to %s: RESEND_API_KEY is not configured.", subject, to
+        )
         return None
 
     try:
         import resend
 
         resend.api_key = settings.RESEND_API_KEY
-        return resend.Emails.send(
+        result = resend.Emails.send(
             {
                 "from": "PathwayJobs <welcome@pathwayjob.com>",
                 "to": [to],
@@ -32,6 +43,11 @@ def _send(*, to, subject, html):
                 "html": html,
             }
         )
+        logger.info(
+            "Sent email (%s) to %s (Resend id: %s)",
+            subject, to, result.get("id") if hasattr(result, "get") else None,
+        )
+        return result
     except Exception:
         logger.exception("Failed to send email (%s) to %s", subject, to)
         return None
