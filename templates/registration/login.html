@@ -24,5 +24,9 @@
         <button type="submit" class="btn">Log in</button>
     </form>
     <p class="u-mt-4">No account yet? <a href="{% url 'register-page' %}">Register</a></p>
+    <p class="u-mt-1 text-small">
+        Didn't get a verification email?
+        <a href="{% url 'resend-verification' %}">Resend it</a>
+    </p>
 </div>
 {% endblock %}

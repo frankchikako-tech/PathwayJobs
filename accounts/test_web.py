@@ -1,8 +1,11 @@
 import pytest
 from django.urls import reverse
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_encode
 
 from accounts.models import User
-from core.factories import StudentFactory
+from accounts.tokens import email_verification_token
+from core.factories import AdminFactory, EmployerUserFactory, StudentFactory
 
 
 @pytest.mark.django_db
@@ -35,7 +38,7 @@ class TestWebRegistrationRolePicker:
 
 @pytest.mark.django_db
 class TestWebRegistration:
-    def test_employer_registration_logs_in_and_redirects_to_profile_setup(self, client):
+    def test_employer_registration_does_not_log_in_and_redirects_to_login(self, client):
         response = client.post(
             reverse("register-page"),
             {
@@ -46,14 +49,15 @@ class TestWebRegistration:
             },
         )
         assert response.status_code == 302
-        assert response.url == reverse("company-profile-edit")
+        assert response.url == reverse("login")
         user = User.objects.get(username="webemployer")
         assert user.role == "employer"
-        # logged in: a follow-up request should be authenticated
+        assert user.email_verified is False
+        # not logged in: the account can't authenticate until verified
         me = client.get(reverse("home"))
-        assert me.wsgi_request.user.is_authenticated
+        assert not me.wsgi_request.user.is_authenticated
 
-    def test_student_registration_generates_username_and_redirects_home(self, client):
+    def test_student_registration_generates_username_and_redirects_to_login(self, client):
         response = client.post(
             reverse("register-page"),
             {
@@ -67,15 +71,16 @@ class TestWebRegistration:
             },
         )
         assert response.status_code == 302
-        assert response.url == reverse("home")
+        assert response.url == reverse("login")
         user = User.objects.get(email="webstudent@example.com")
         assert user.username == "frank_chika_ukeje"
         assert user.role == "student"
         assert user.first_name == "Frank"
         assert user.middle_name == "Chika"
         assert user.last_name == "Ukeje"
+        assert user.email_verified is False
         me = client.get(reverse("home"))
-        assert me.wsgi_request.user.is_authenticated
+        assert not me.wsgi_request.user.is_authenticated
 
     def test_student_registration_without_middle_name(self, client):
         response = client.post(
@@ -229,3 +234,108 @@ class TestWebLogin:
         response = client.post(reverse("login"), {"username": "nobody", "password": "wrong"})
         assert response.status_code == 200
         assert not response.wsgi_request.user.is_authenticated
+
+    def test_unverified_email_blocks_login(self, client):
+        StudentFactory(
+            username="unverified", password="known-password-1", email_verified=False
+        )
+        response = client.post(
+            reverse("login"), {"username": "unverified", "password": "known-password-1"}
+        )
+        assert response.status_code == 200
+        assert not response.wsgi_request.user.is_authenticated
+        assert b"verify your email" in response.content
+
+    def test_unverified_staff_can_still_log_in(self, client):
+        """Staff accounts are exempt — there is no public, email-driven
+        flow for how one gets created, so there is nothing to verify."""
+        AdminFactory(
+            username="unverifiedstaff", password="known-password-1", email_verified=False
+        )
+        response = client.post(
+            reverse("login"), {"username": "unverifiedstaff", "password": "known-password-1"}
+        )
+        assert response.status_code == 302
+
+
+@pytest.mark.django_db
+class TestEmailVerification:
+    def test_valid_link_verifies_and_logs_in(self, client):
+        user = StudentFactory(email_verified=False)
+        uidb64 = urlsafe_base64_encode(force_bytes(user.pk))
+        token = email_verification_token.make_token(user)
+
+        response = client.get(reverse("verify-email", args=[uidb64, token]))
+
+        assert response.status_code == 302
+        user.refresh_from_db()
+        assert user.email_verified is True
+        me = client.get(reverse("home"))
+        assert me.wsgi_request.user.is_authenticated
+        assert me.wsgi_request.user.pk == user.pk
+
+    def test_employer_verification_redirects_to_company_profile_edit(self, client):
+        user = EmployerUserFactory(email_verified=False)
+        uidb64 = urlsafe_base64_encode(force_bytes(user.pk))
+        token = email_verification_token.make_token(user)
+
+        response = client.get(reverse("verify-email", args=[uidb64, token]))
+
+        assert response.status_code == 302
+        assert response.url == reverse("company-profile-edit")
+
+    def test_tampered_token_is_rejected(self, client):
+        user = StudentFactory(email_verified=False)
+        uidb64 = urlsafe_base64_encode(force_bytes(user.pk))
+
+        response = client.get(reverse("verify-email", args=[uidb64, "not-a-real-token"]))
+
+        assert response.status_code == 400
+        user.refresh_from_db()
+        assert user.email_verified is False
+
+    def test_unknown_uid_is_rejected(self, client):
+        response = client.get(reverse("verify-email", args=["not-base64", "sometoken"]))
+        assert response.status_code == 400
+
+    def test_reusing_a_link_after_verification_redirects_to_login(self, client):
+        """The token was signed against `email_verified=False`; once the
+        first click flips that to True, the same token stops matching —
+        this must read as a friendly "already verified," not an error."""
+        user = StudentFactory(email_verified=False)
+        uidb64 = urlsafe_base64_encode(force_bytes(user.pk))
+        token = email_verification_token.make_token(user)
+        client.get(reverse("verify-email", args=[uidb64, token]))
+        client.logout()
+
+        response = client.get(reverse("verify-email", args=[uidb64, token]))
+
+        assert response.status_code == 302
+        assert response.url == reverse("login")
+
+
+@pytest.mark.django_db
+class TestResendVerification:
+    def test_resend_for_unverified_account_sends_a_new_link(self, client):
+        StudentFactory(email="needsverify@example.com", email_verified=False)
+        response = client.post(
+            reverse("resend-verification"), {"email": "needsverify@example.com"}
+        )
+        assert response.status_code == 302
+        assert response.url == reverse("login")
+
+    def test_resend_response_identical_for_unknown_email(self, client):
+        """Never confirms whether an account exists — the same redirect
+        either way, matching this app's existing privacy convention."""
+        known = client.post(
+            reverse("resend-verification"), {"email": "doesnotexist@example.com"}
+        )
+        assert known.status_code == 302
+        assert known.url == reverse("login")
+
+    def test_resend_for_already_verified_account_does_not_error(self, client):
+        StudentFactory(email="alreadyverified@example.com", email_verified=True)
+        response = client.post(
+            reverse("resend-verification"), {"email": "alreadyverified@example.com"}
+        )
+        assert response.status_code == 302

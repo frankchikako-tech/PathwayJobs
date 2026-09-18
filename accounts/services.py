@@ -5,7 +5,7 @@ from django.db import IntegrityError, transaction
 
 from core.models import AuditLog
 
-from .emails import send_welcome_email
+from .emails import send_verification_email
 from .models import User
 
 # Django's own UnicodeUsernameValidator (AbstractUser.username) already
@@ -104,7 +104,7 @@ def create_student_user(*, first_name, middle_name, last_name, email, password):
         # Only after the transaction above has actually committed — a
         # welcome email for a row that then rolled back would be worse
         # than not sending one at all.
-        send_welcome_email(user.email, user.full_name)
+        send_verification_email(user)
         return user
     raise ValueError("Could not generate a unique username.")
 

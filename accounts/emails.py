@@ -1,18 +1,22 @@
 import logging
 
 from django.conf import settings
+from django.urls import reverse
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_encode
+
+from .tokens import email_verification_token
 
 logger = logging.getLogger(__name__)
 
 
-def send_welcome_email(user_email, user_name):
-    """Best-effort registration welcome email via Resend. Never raises —
-    a failed or skipped send must never break registration itself, which
-    is why every failure mode here (no API key configured, a network
-    error, Resend rejecting the request) just logs and returns None
-    instead of propagating. Disabled by default: `settings.RESEND_API_KEY`
-    is empty unless explicitly set (see .env.example), so local dev/test
-    never makes a real network call."""
+def _send(*, to, subject, html):
+    """Shared Resend send, with the one guard/error-handling policy every
+    transactional email in this app follows: never raise — a failed or
+    skipped send must never break the request that triggered it — and
+    never make a real network call unless `settings.RESEND_API_KEY` is
+    actually configured (empty in local dev/test; forced empty under
+    pytest regardless of what .env has, see settings.py)."""
     if not settings.RESEND_API_KEY:
         return None
 
@@ -20,17 +24,57 @@ def send_welcome_email(user_email, user_name):
         import resend
 
         resend.api_key = settings.RESEND_API_KEY
-        params = {
-            # resend.dev works for testing before a sending domain is verified.
-            "from": "onboarding@resend.dev",
-            "to": [user_email],
-            "subject": "Welcome to PathwayJobs!",
-            "html": (
-                f"<strong>Hi {user_name},</strong>"
-                "<p>Welcome aboard! We are excited to help you find your next opportunity.</p>"
-            ),
-        }
-        return resend.Emails.send(params)
+        return resend.Emails.send(
+            {
+                "from": "PathwayJobs <welcome@pathwayjob.com>",
+                "to": [to],
+                "subject": subject,
+                "html": html,
+            }
+        )
     except Exception:
-        logger.exception("Failed to send welcome email to %s", user_email)
+        logger.exception("Failed to send email (%s) to %s", subject, to)
         return None
+
+
+def send_welcome_email(user_email, user_name):
+    """Sent once — after email verification succeeds (see
+    accounts/views.py::VerifyEmailView), not at raw registration, since
+    "welcome aboard" only makes sense once registration is actually
+    complete."""
+    return _send(
+        to=user_email,
+        subject="Welcome to PathwayJobs!",
+        html=(
+            f"<strong>Hi {user_name},</strong>"
+            "<p>Welcome to PathwayJobs! We're excited to have you on board.</p>"
+        ),
+    )
+
+
+def send_verification_email(user):
+    """Sent at registration, for every new self-registered account (see
+    accounts/services.py::create_student_user and the employer
+    form/serializer `save`/`create`). The link encodes the user's pk
+    (base64, the same `uidb64` pattern Django's own password reset flow
+    uses) and a signed, single-use token (accounts/tokens.py) — nothing
+    is stored server-side to make this work or to expire it."""
+    uidb64 = urlsafe_base64_encode(force_bytes(user.pk))
+    token = email_verification_token.make_token(user)
+    path = reverse("verify-email", kwargs={"uidb64": uidb64, "token": token})
+    verify_url = f"{settings.SITE_URL.rstrip('/')}{path}"
+
+    return _send(
+        to=user.email,
+        subject="Verify your email — PathwayJobs",
+        html=(
+            f"<strong>Hi {user.full_name},</strong>"
+            "<p>Thanks for registering with PathwayJobs. Please confirm this is your "
+            f'email address by clicking the link below: <a href="{verify_url}">'
+            "Verify my email</a></p>"
+            "<p>If the link doesn't work, copy and paste this URL into your browser:</p>"
+            f"<p>{verify_url}</p>"
+            "<p>You won't be able to log in until your email is verified. If you "
+            "didn't create a PathwayJobs account, you can safely ignore this email.</p>"
+        ),
+    )

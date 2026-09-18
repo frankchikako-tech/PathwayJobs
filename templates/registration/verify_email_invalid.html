@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Verification link invalid — PathwayJobs{% endblock %}
+{% block content %}
+<div class="error-page">
+    <p class="error-code">Verification link invalid</p>
+    <h1>That link didn't work</h1>
+    <p>It may have already been used, or it may have expired. Request a new one below.</p>
+    <div class="quick-actions">
+        <a class="btn" href="{% url 'resend-verification' %}">Resend verification email</a>
+        <a class="btn-secondary" href="{% url 'login' %}">Back to log in</a>
+    </div>
+</div>
+{% endblock %}

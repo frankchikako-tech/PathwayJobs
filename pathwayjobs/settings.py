@@ -204,14 +204,22 @@ MEDIA_ROOT = BASE_DIR / "media"
 # streaming the file. See ARCHITECTURE.md.
 PROTECTED_MEDIA_ROOT = BASE_DIR / "protected_media"
 
-# Transactional email (Resend) — currently just the registration welcome
-# email, see accounts/emails.py. Empty by default: nothing sets this in
-# .env during local dev, so sending is a no-op there (never a real
-# network call, and never a reason registration itself could fail) — the
-# same "disabled until explicitly configured" pattern DATABASE_URL uses
-# above. Defined here (before the pytest test-mode block immediately
-# below) so a real key present in .env can still be forced off for tests.
+# Transactional email (Resend) — the registration verification email and
+# the post-verification welcome email, see accounts/emails.py. Empty by
+# default: nothing sets this in .env during local dev, so sending is a
+# no-op there (never a real network call, and never a reason registration
+# itself could fail) — the same "disabled until explicitly configured"
+# pattern DATABASE_URL uses above. Defined here (before the pytest
+# test-mode block immediately below) so a real key present in .env can
+# still be forced off for tests.
 RESEND_API_KEY = env("RESEND_API_KEY", default="")
+
+# The base URL used to build absolute links in emails (currently just the
+# email-verification link) — email is read outside any HTTP request, so
+# there is no `request` to build an absolute URL from the way a view
+# normally would. Defaults to local dev's own address; set this to the
+# real deployed origin (e.g. https://pathwayjob.com) in production.
+SITE_URL = env("SITE_URL", default="http://127.0.0.1:8000")
 
 # Test-only speedups. `"pytest" in sys.modules` is a reliable test-mode
 # check because pytest is already imported by the time Django settings load

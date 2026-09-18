@@ -1,9 +1,30 @@
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
+from rest_framework.authtoken.serializers import AuthTokenSerializer
 
 from . import services
-from .emails import send_welcome_email
+from .emails import send_verification_email
 from .models import User
+
+
+class EmailVerifiedAuthTokenSerializer(AuthTokenSerializer):
+    """API login (see accounts/urls.py's `login` route) — the same extra
+    check as the web login form's `EmailVerifiedAuthenticationForm`
+    (accounts/forms.py), applied after DRF's own `AuthTokenSerializer`
+    has already authenticated username+password, so a wrong password
+    still fails with DRF's own "Unable to log in with provided
+    credentials" rather than ever hinting at verification status for
+    credentials that were wrong anyway."""
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        user = attrs["user"]
+        if not user.email_verified and not user.is_staff:
+            raise serializers.ValidationError(
+                "Please verify your email address before logging in.",
+                code="email_not_verified",
+            )
+        return attrs
 
 
 class EmployerRegisterSerializer(serializers.ModelSerializer):
@@ -22,7 +43,7 @@ class EmployerRegisterSerializer(serializers.ModelSerializer):
         user = User(**validated_data, role=User.Role.EMPLOYER)
         user.set_password(password)
         user.save()
-        send_welcome_email(user.email, user.full_name)
+        send_verification_email(user)
         return user
 
 
@@ -60,5 +81,14 @@ class StudentRegisterSerializer(serializers.Serializer):
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ["id", "username", "email", "role", "first_name", "middle_name", "last_name"]
+        fields = [
+            "id",
+            "username",
+            "email",
+            "role",
+            "first_name",
+            "middle_name",
+            "last_name",
+            "email_verified",
+        ]
         read_only_fields = fields

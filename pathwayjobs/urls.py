@@ -4,7 +4,8 @@ from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import include, path
 
-from accounts.views import RegisterPageView
+from accounts.forms import EmailVerifiedAuthenticationForm
+from accounts.views import RegisterPageView, ResendVerificationView, VerifyEmailView
 from core.views import health_live, health_ready, home
 from employers.web_views import CompanyProfileEditView, DashboardView
 
@@ -34,11 +35,24 @@ urlpatterns = [
     path("", home, name="home"),
     path(
         "login/",
-        auth_views.LoginView.as_view(template_name="registration/login.html"),
+        auth_views.LoginView.as_view(
+            template_name="registration/login.html",
+            authentication_form=EmailVerifiedAuthenticationForm,
+        ),
         name="login",
     ),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("register/", RegisterPageView.as_view(), name="register-page"),
+    path(
+        "verify-email/<uidb64>/<token>/",
+        VerifyEmailView.as_view(),
+        name="verify-email",
+    ),
+    path(
+        "verify-email/resend/",
+        ResendVerificationView.as_view(),
+        name="resend-verification",
+    ),
     path("dashboard/", DashboardView.as_view(), name="dashboard"),
     path("company/edit/", CompanyProfileEditView.as_view(), name="company-profile-edit"),
     path("", include("opportunities.urls")),

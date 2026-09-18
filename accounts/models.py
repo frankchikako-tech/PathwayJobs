@@ -17,6 +17,17 @@ class User(AbstractUser):
     # student's username at registration.
     middle_name = models.CharField(max_length=150, blank=True)
 
+    # New self-registered accounts must verify email ownership before they
+    # can log in (see accounts/tokens.py, accounts/emails.py, and the
+    # login-gating in accounts/forms.py / accounts/serializers.py). Staff
+    # accounts are exempt (see the same login-gating code) — there is no
+    # public, email-driven flow for how a staff account gets created, so
+    # there is nothing to verify. The migration that added this column
+    # backfills every pre-existing row as `True`: this is a gate on *new*
+    # registrations, not a retroactive lockout of accounts that already
+    # existed before this feature did.
+    email_verified = models.BooleanField(default=False)
+
     REQUIRED_FIELDS = ["email"]
 
     @property

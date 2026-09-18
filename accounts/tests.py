@@ -26,8 +26,11 @@ class TestRegistration:
         assert response.status_code == status.HTTP_201_CREATED
         assert response.data["user"]["role"] == "student"
         assert response.data["user"]["username"] == "frank_chika_ukeje"
-        assert "token" in response.data
-        assert User.objects.filter(username="frank_chika_ukeje").exists()
+        # No token: the account cannot log in yet — see TestEmailVerification.
+        assert "token" not in response.data
+        assert response.data["user"]["email_verified"] is False
+        user = User.objects.get(username="frank_chika_ukeje")
+        assert user.email_verified is False
 
     def test_employer_can_register(self):
         client = APIClient()
@@ -238,3 +241,34 @@ class TestMeEndpoint:
         assert response.status_code == status.HTTP_200_OK
         assert response.data["username"] == "looked-up-user"
         assert response.data["role"] == "student"
+
+
+@pytest.mark.django_db
+class TestAPILogin:
+    """`accounts/urls.py`'s `login` name collides with the web login
+    page's own `name="login"` (`reverse("login")` resolves to the web
+    page — pre-existing, unrelated to this feature) — hardcoding the API
+    path directly here rather than fighting that collision."""
+
+    API_LOGIN_URL = "/api/auth/login/"
+
+    def test_verified_user_can_obtain_token(self):
+        StudentFactory(username="apiuser", password="known-password-1")
+        client = APIClient()
+        response = client.post(
+            self.API_LOGIN_URL, {"username": "apiuser", "password": "known-password-1"}
+        )
+        assert response.status_code == status.HTTP_200_OK
+        assert "token" in response.data
+
+    def test_unverified_user_cannot_obtain_token(self):
+        StudentFactory(
+            username="apiunverified", password="known-password-1", email_verified=False
+        )
+        client = APIClient()
+        response = client.post(
+            self.API_LOGIN_URL,
+            {"username": "apiunverified", "password": "known-password-1"},
+        )
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert "token" not in response.data

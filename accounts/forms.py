@@ -1,10 +1,33 @@
 from django import forms
+from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 
 from . import services
-from .emails import send_welcome_email
+from .emails import send_verification_email
 from .models import User
+
+
+class EmailVerifiedAuthenticationForm(AuthenticationForm):
+    """The web login form (see pathwayjobs/urls.py's `login` route) —
+    identical to Django's own `AuthenticationForm` except for the one
+    extra check in `confirm_login_allowed`, the exact hook Django's own
+    docs describe for adding conditions beyond "is this account active"
+    (which `is_active` already means something else for in this app —
+    account suspension, see accounts/services.py::suspend_user — so this
+    is deliberately a second, independent check, not a repurposing of
+    that one). Staff accounts are exempt: there is no public, email-
+    verification-driven flow for how one of those gets created, so there
+    is nothing for them to have verified."""
+
+    def confirm_login_allowed(self, user):
+        super().confirm_login_allowed(user)
+        if not user.email_verified and not user.is_staff:
+            raise ValidationError(
+                "Please verify your email address before logging in. "
+                "Check your inbox for the verification link we sent when you registered.",
+                code="email_not_verified",
+            )
 
 
 class EmployerRegistrationForm(forms.ModelForm):
@@ -26,7 +49,7 @@ class EmployerRegistrationForm(forms.ModelForm):
         user.set_password(self.cleaned_data["password"])
         if commit:
             user.save()
-            send_welcome_email(user.email, user.full_name)
+            send_verification_email(user)
         return user
 
 

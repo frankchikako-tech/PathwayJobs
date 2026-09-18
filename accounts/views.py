@@ -1,16 +1,33 @@
+from django.contrib import messages
 from django.contrib.auth import login
 from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
+from django.utils.encoding import force_str
+from django.utils.http import urlsafe_base64_decode
 from django.views import View
 from rest_framework import generics, permissions, status
-from rest_framework.authtoken.models import Token
+from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .emails import send_verification_email, send_welcome_email
 from .forms import EmployerRegistrationForm, StudentRegistrationForm
 from .models import User
-from .serializers import EmployerRegisterSerializer, StudentRegisterSerializer, UserSerializer
+from .serializers import (
+    EmailVerifiedAuthTokenSerializer,
+    EmployerRegisterSerializer,
+    StudentRegisterSerializer,
+    UserSerializer,
+)
+from .tokens import email_verification_token
+
+
+class EmailVerifiedObtainAuthToken(ObtainAuthToken):
+    """See EmailVerifiedAuthTokenSerializer — identical to DRF's own
+    `obtain_auth_token` view otherwise."""
+
+    serializer_class = EmailVerifiedAuthTokenSerializer
 
 _ROLE_SERIALIZERS = {
     User.Role.STUDENT: StudentRegisterSerializer,
@@ -24,7 +41,13 @@ class RegisterView(generics.CreateAPIView):
     off the public API surface entirely. `role` picks which serializer
     handles the request — student registration never has a `username`
     field to spoof at all (see StudentRegisterSerializer); employer
-    registration is unchanged by Phase 4.2."""
+    registration is unchanged by Phase 4.2.
+
+    Deliberately does not return an auth token: the account this creates
+    cannot log in yet (see accounts/forms.py::EmailVerifiedAuthenticationForm
+    and its API equivalent in accounts/serializers.py) until the address
+    is verified via the link `serializer.save()` (through
+    send_verification_email) just sent."""
 
     queryset = User.objects.all()
     permission_classes = [permissions.AllowAny]
@@ -39,9 +62,12 @@ class RegisterView(generics.CreateAPIView):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
-        token, _ = Token.objects.get_or_create(user=user)
         return Response(
-            {"user": UserSerializer(user).data, "token": token.key},
+            {
+                "user": UserSerializer(user).data,
+                "detail": "Registration successful. Check your email to verify your "
+                "account before logging in.",
+            },
             status=status.HTTP_201_CREATED,
         )
 
@@ -62,7 +88,11 @@ class RegisterPageView(View):
     role selected at all, this renders a plain "which are you"
     role-picker instead of a form — never a generic form accepting an
     arbitrary `role` value, which is also what keeps `role=admin` (or
-    any other junk) from doing anything but re-showing that picker."""
+    any other junk) from doing anything but re-showing that picker.
+
+    Deliberately does not log the new account in: it cannot log in yet
+    (see EmailVerifiedAuthenticationForm) until its email is verified via
+    the link `form.save()` (through send_verification_email) just sent."""
 
     template_name = "registration/register.html"
 
@@ -83,11 +113,79 @@ class RegisterPageView(View):
         if not form.is_valid():
             return render(request, self.template_name, {"role": role, "form": form})
 
-        user = form.save()
+        form.save()
+        messages.success(
+            request,
+            "Registration successful! Check your email for a link to verify your "
+            "account before logging in.",
+        )
+        return redirect(reverse_lazy("login"))
+
+
+class VerifyEmailView(View):
+    """The link sent by send_verification_email. `uidb64`/`token` mirror
+    Django's own password-reset URL shape exactly (same base64-encoded pk,
+    same kind of signed token — see accounts/tokens.py) — a well-trodden,
+    already-audited pattern rather than a new one invented for this.
+
+    An already-verified account decoding successfully but re-using a
+    since-invalidated token (its own first use flips `email_verified`,
+    which changes what the token was signed against — see
+    EmailVerificationTokenGenerator's docstring) is treated as a friendly
+    no-op, not an error: there is nothing left to do but point them at
+    login."""
+
+    invalid_template_name = "registration/verify_email_invalid.html"
+
+    def get(self, request, uidb64, token):
+        try:
+            uid = force_str(urlsafe_base64_decode(uidb64))
+            user = User.objects.get(pk=uid)
+        except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+            user = None
+
+        if user is None:
+            return render(request, self.invalid_template_name, status=400)
+
+        if user.email_verified:
+            messages.info(request, "Your email is already verified — you can log in.")
+            return redirect(reverse_lazy("login"))
+
+        if not email_verification_token.check_token(user, token):
+            return render(request, self.invalid_template_name, status=400)
+
+        user.email_verified = True
+        user.save(update_fields=["email_verified"])
+        send_welcome_email(user.email, user.full_name)
+
         login(request, user)
+        messages.success(request, "Your email is verified. Welcome to PathwayJobs!")
         if user.role == User.Role.EMPLOYER:
             return redirect(reverse_lazy("company-profile-edit"))
         return redirect(reverse_lazy("home"))
+
+
+class ResendVerificationView(View):
+    """A deliberately minimal escape hatch for an expired/lost
+    verification email — same "never confirm whether an account exists"
+    privacy convention this app already applies elsewhere (see e.g.
+    students' public-profile 404s): the response is identical whether or
+    not the address matched an unverified account."""
+
+    template_name = "registration/resend_verification.html"
+
+    def get(self, request):
+        return render(request, self.template_name)
+
+    def post(self, request):
+        email = request.POST.get("email", "").strip()
+        user = User.objects.filter(email=email, email_verified=False).first()
+        if user is not None:
+            send_verification_email(user)
+        messages.success(
+            request, "If that address needs verifying, we've just sent a new link."
+        )
+        return redirect(reverse_lazy("login"))
 
 
 class MeView(APIView):
