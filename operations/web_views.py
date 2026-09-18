@@ -20,6 +20,7 @@ from accounts.services import (
     suspend_user,
 )
 from core.mixins import RoleRequiredMixin
+from core.utils import safe_next_url
 from employers.models import Employer
 from employers.services import InvalidTransitionError as EmployerInvalidTransitionError
 from employers.services import transition_employer_status
@@ -91,7 +92,7 @@ class StaffUserActionView(StaffRoleRequiredMixin, View):
                 messages.error(request, str(exc))
         else:
             messages.error(request, f"Unknown action '{action}'.")
-        return redirect(request.POST.get("next") or "staff-users")
+        return redirect(safe_next_url(request, "staff-users"))
 
 
 class StaffEmployerListView(StaffRoleRequiredMixin, View):
@@ -132,7 +133,7 @@ class StaffEmployerActionView(StaffRoleRequiredMixin, View):
             )
         except (EmployerInvalidTransitionError, ValueError) as exc:
             messages.error(request, str(exc))
-        return redirect(request.POST.get("next") or "staff-employers")
+        return redirect(safe_next_url(request, "staff-employers"))
 
 
 class StaffOpportunityListView(StaffRoleRequiredMixin, View):
@@ -171,7 +172,7 @@ class StaffOpportunityActionView(StaffRoleRequiredMixin, View):
                 messages.error(request, str(exc))
         else:
             messages.error(request, f"Unknown action '{action}'.")
-        return redirect(request.POST.get("next") or "staff-opportunities")
+        return redirect(safe_next_url(request, "staff-opportunities"))
 
 
 class StaffAuditLogView(StaffRoleRequiredMixin, View):

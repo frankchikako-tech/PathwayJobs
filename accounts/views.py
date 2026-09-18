@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth import login
+from django.contrib.auth import views as auth_views
 from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
 from django.utils.encoding import force_str
@@ -10,6 +11,8 @@ from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+from core.ratelimit import RateLimitExceeded, check_and_record
 
 from .emails import send_verification_email, send_welcome_email
 from .forms import EmployerRegistrationForm, StudentRegistrationForm
@@ -22,12 +25,57 @@ from .serializers import (
 )
 from .tokens import email_verification_token
 
+# Rate limits shared by the web and API views below — see
+# core/ratelimit.py for the mechanism (per-IP, DB-backed via AuditLog).
+# Deliberately per-IP, not per-account: locking out an *account* after N
+# failed attempts lets an attacker who doesn't even have the password
+# deny a real user access just by failing it on purpose (a well-known
+# footgun with naive login-lockout implementations).
+_LOGIN_RATE_LIMIT = {"limit": 10, "window_seconds": 300}
+_REGISTRATION_RATE_LIMIT = {"limit": 5, "window_seconds": 600}
+_RESEND_VERIFICATION_RATE_LIMIT = {"limit": 5, "window_seconds": 600}
+
+
+class RateLimitedLoginView(auth_views.LoginView):
+    """The web login route (see pathwayjobs/urls.py) — identical to
+    Django's own `LoginView` except for the rate-limit check before any
+    credential is even looked at."""
+
+    def post(self, request, *args, **kwargs):
+        try:
+            check_and_record(
+                request, "login.attempt", identifier=request.POST.get("username", ""),
+                **_LOGIN_RATE_LIMIT,
+            )
+        except RateLimitExceeded:
+            form = self.get_form()
+            form.add_error(
+                None, "Too many login attempts. Please wait a few minutes and try again."
+            )
+            return self.render_to_response(self.get_context_data(form=form))
+        return super().post(request, *args, **kwargs)
+
 
 class EmailVerifiedObtainAuthToken(ObtainAuthToken):
     """See EmailVerifiedAuthTokenSerializer — identical to DRF's own
-    `obtain_auth_token` view otherwise."""
+    `obtain_auth_token` view otherwise, plus the same rate limit as the
+    web login route above."""
 
     serializer_class = EmailVerifiedAuthTokenSerializer
+
+    def post(self, request, *args, **kwargs):
+        try:
+            check_and_record(
+                request, "login.attempt", identifier=request.data.get("username", ""),
+                **_LOGIN_RATE_LIMIT,
+            )
+        except RateLimitExceeded:
+            return Response(
+                {"detail": "Too many login attempts. Please wait a few minutes and try again."},
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+        return super().post(request, *args, **kwargs)
+
 
 _ROLE_SERIALIZERS = {
     User.Role.STUDENT: StudentRegisterSerializer,
@@ -59,6 +107,18 @@ class RegisterView(generics.CreateAPIView):
         return serializer_class
 
     def create(self, request, *args, **kwargs):
+        try:
+            check_and_record(
+                request,
+                "registration.attempt",
+                identifier=request.data.get("email", ""),
+                **_REGISTRATION_RATE_LIMIT,
+            )
+        except RateLimitExceeded:
+            return Response(
+                {"detail": "Too many registration attempts. Please try again later."},
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
@@ -108,6 +168,17 @@ class RegisterPageView(View):
         form_class = _ROLE_FORMS.get(role)
         if form_class is None:
             return render(request, self.template_name, {"role": None})
+
+        try:
+            check_and_record(
+                request,
+                "registration.attempt",
+                identifier=request.POST.get("email", ""),
+                **_REGISTRATION_RATE_LIMIT,
+            )
+        except RateLimitExceeded:
+            messages.error(request, "Too many registration attempts. Please try again later.")
+            return render(request, self.template_name, {"role": role, "form": form_class()})
 
         form = form_class(request.POST)
         if not form.is_valid():
@@ -179,6 +250,22 @@ class ResendVerificationView(View):
 
     def post(self, request):
         email = request.POST.get("email", "").strip()
+        try:
+            check_and_record(
+                request,
+                "resend_verification.attempt",
+                identifier=email,
+                **_RESEND_VERIFICATION_RATE_LIMIT,
+            )
+        except RateLimitExceeded:
+            # Same generic message as the normal path — a distinct
+            # "you're rate limited" response would itself leak whether
+            # the address is close to some other signal; simplest to
+            # keep the response identical either way.
+            messages.success(
+                request, "If that address needs verifying, we've just sent a new link."
+            )
+            return redirect(reverse_lazy("login"))
         user = User.objects.filter(email=email, email_verified=False).first()
         if user is not None:
             send_verification_email(user)

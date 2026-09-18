@@ -1,3 +1,5 @@
+from unittest import mock
+
 import pytest
 from django.urls import reverse
 from django.utils.encoding import force_bytes
@@ -339,3 +341,71 @@ class TestResendVerification:
             reverse("resend-verification"), {"email": "alreadyverified@example.com"}
         )
         assert response.status_code == 302
+
+
+@pytest.mark.django_db
+class TestRateLimiting:
+    """core.ratelimit.check_and_record, exercised through the real web
+    routes it protects — see accounts/views.py's `_LOGIN_RATE_LIMIT` /
+    `_REGISTRATION_RATE_LIMIT` / `_RESEND_VERIFICATION_RATE_LIMIT`."""
+
+    def test_login_is_rate_limited_after_repeated_attempts(self, client):
+        StudentFactory(username="ratelimited", password="known-password-1")
+        for _ in range(10):
+            client.post(reverse("login"), {"username": "ratelimited", "password": "wrong"})
+
+        response = client.post(
+            reverse("login"), {"username": "ratelimited", "password": "known-password-1"}
+        )
+
+        assert response.status_code == 200
+        assert b"Too many login attempts" in response.content
+        assert not response.wsgi_request.user.is_authenticated
+
+    def test_registration_is_rate_limited_after_repeated_attempts(self, client):
+        for i in range(5):
+            client.post(
+                reverse("register-page"),
+                {
+                    "role": "student",
+                    "first_name": "Spam",
+                    "last_name": str(i),
+                    "email": f"spam{i}@example.com",
+                    "password": "a-strong-password-1",
+                    "password_confirm": "a-strong-password-1",
+                },
+            )
+
+        response = client.post(
+            reverse("register-page"),
+            {
+                "role": "student",
+                "first_name": "Once",
+                "last_name": "More",
+                "email": "oncemore@example.com",
+                "password": "a-strong-password-1",
+                "password_confirm": "a-strong-password-1",
+            },
+        )
+
+        assert b"Too many registration attempts" in response.content
+        assert not User.objects.filter(email="oncemore@example.com").exists()
+
+    def test_resend_verification_is_rate_limited_after_repeated_attempts(self, client):
+        """The response is deliberately identical whether or not the
+        limit was hit (never reveal the rate limit to the caller — same
+        privacy convention as not confirming account existence), so the
+        only way to prove the 6th attempt was actually blocked is to
+        confirm send_verification_email itself was never called for it."""
+        StudentFactory(email="target@example.com", email_verified=False)
+        for _ in range(5):
+            client.post(reverse("resend-verification"), {"email": "target@example.com"})
+
+        with mock.patch("accounts.views.send_verification_email") as mocked_send:
+            response = client.post(
+                reverse("resend-verification"), {"email": "target@example.com"}
+            )
+
+        assert response.status_code == 302
+        assert response.url == reverse("login")
+        mocked_send.assert_not_called()

@@ -1,10 +1,48 @@
 import pytest
 from django.contrib.staticfiles.storage import staticfiles_storage
 from django.template.loader import render_to_string
-from django.test import override_settings
+from django.test import RequestFactory, override_settings
 from django.urls import reverse
 
 from core.factories import AdminFactory, EmployerFactory, StudentFactory
+from core.utils import safe_next_url
+
+
+class TestSafeNextUrl:
+    """core.utils.safe_next_url — the guard every `redirect(request.POST.
+    get("next") or ...)` call site in this codebase goes through, since
+    an unvalidated `next` is a known Django open-redirect vector (a
+    request path starting with `//` is browser-interpreted as
+    protocol-relative to a *different host*)."""
+
+    factory = RequestFactory()
+
+    def _request(self, next_value, method="post"):
+        data = {"next": next_value} if next_value is not None else {}
+        request = getattr(self.factory, method)("/some/path/", data)
+        return request
+
+    def test_missing_next_uses_fallback(self):
+        request = self._request(None)
+        assert safe_next_url(request, "home") == reverse("home")
+
+    def test_same_origin_relative_path_is_allowed(self):
+        request = self._request("/find-opportunities/?type=job")
+        assert safe_next_url(request, "home") == "/find-opportunities/?type=job"
+
+    @pytest.mark.parametrize(
+        "malicious",
+        [
+            "https://evil.example.com/phish",
+            "//evil.example.com/phish",
+            "http://evil.example.com",
+            "javascript:alert(1)",
+            "\t//evil.example.com",
+        ],
+    )
+    def test_off_site_or_dangerous_scheme_falls_back(self, malicious):
+        request = self._request(malicious)
+        assert safe_next_url(request, "home") == reverse("home")
 
 
 @pytest.mark.django_db
@@ -237,3 +275,43 @@ class TestThemeToggle:
         body = b"".join(response.streaming_content).decode()
         assert '[data-theme="dark"]' in body
         assert "prefers-color-scheme: dark" in body
+
+
+@pytest.mark.django_db
+class TestSecurityHeaders:
+    """Security-hardening pass — see core/security_headers.py and
+    pathwayjobs/settings.py's SECURE_* block."""
+
+    def test_content_security_policy_present_on_every_page(self, client):
+        response = client.get(reverse("home"))
+        assert "Content-Security-Policy" in response
+        csp = response["Content-Security-Policy"]
+        assert "default-src 'self'" in csp
+        assert "object-src 'none'" in csp
+        assert "frame-ancestors 'none'" in csp
+
+    def test_content_security_policy_present_on_404(self, client):
+        """Headers must not depend on the view actually rendering
+        content — a 404 (or any error page) still needs the same
+        protections."""
+        response = client.get("/this-page-does-not-exist/")
+        assert response.status_code == 404
+        assert "Content-Security-Policy" in response
+
+    def test_x_frame_options_and_nosniff_present(self, client):
+        response = client.get(reverse("home"))
+        assert response["X-Frame-Options"] == "DENY"
+        assert response["X-Content-Type-Options"] == "nosniff"
+
+    def test_debug_is_false_style_error_pages_do_not_leak_internals(self, settings, client):
+        """DEBUG=True locally is expected — but the custom error
+        templates themselves (used whenever DEBUG=False) must never
+        reference anything that would leak internals regardless."""
+        settings.DEBUG = False
+        settings.ALLOWED_HOSTS = ["testserver"]
+        response = client.get("/this-page-does-not-exist/")
+        assert response.status_code == 404
+        content = response.content.decode()
+        assert "Traceback" not in content
+        assert "SECRET_KEY" not in content
+        assert str(settings.BASE_DIR) not in content

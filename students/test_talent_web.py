@@ -112,6 +112,29 @@ class TestSaveUnsaveWeb:
         assert b"Saved by A" in response.content
         assert b"Saved by B" not in response.content
 
+    def test_malicious_next_does_not_cause_open_redirect(self, client):
+        """`next` is validated through core.utils.safe_next_url — a
+        crafted off-site (or protocol-relative `//host`) value must fall
+        back to the view's own default redirect, never be followed."""
+        profile = make_discoverable_profile()
+        employer = EmployerFactory()
+        client.force_login(employer.owner)
+
+        for malicious_next in [
+            "https://evil.example.com/phish",
+            "//evil.example.com/phish",
+            "http://evil.example.com",
+            "javascript:alert(1)",
+        ]:
+            response = client.post(
+                reverse("talent-save", args=[profile.user.username]),
+                {"next": malicious_next},
+            )
+            assert response.status_code == 302
+            assert response.url == reverse("talent-discover")
+            assert "evil.example.com" not in response.url
+            assert not response.url.startswith("javascript:")
+
     def test_saved_candidate_appears_in_dashboard_count(self, client):
         profile = make_discoverable_profile()
         employer = EmployerFactory()

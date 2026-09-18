@@ -10,6 +10,7 @@ from django.views import View
 
 from accounts.models import User
 from core.mixins import RoleRequiredMixin
+from core.utils import safe_next_url
 from employers.web_views import EmployerRoleRequiredMixin
 
 from . import services
@@ -76,7 +77,7 @@ class SaveTalentSearchView(EmployerRoleRequiredMixin, View):
         name = (request.POST.get("name") or "").strip()
         if not name:
             messages.error(request, "Give your saved search a name.")
-            return redirect(request.POST.get("next") or "talent-discover")
+            return redirect(safe_next_url(request, "talent-discover"))
         criteria = _talent_criteria_from_querystring(request.POST)
         try:
             services.create_talent_search(employer, name, criteria)
@@ -117,7 +118,7 @@ class SaveOpportunitySearchView(StudentRoleRequiredMixin, View):
         name = (request.POST.get("name") or "").strip()
         if not name:
             messages.error(request, "Give your saved search a name.")
-            return redirect(request.POST.get("next") or "opportunity-browse")
+            return redirect(safe_next_url(request, "opportunity-browse"))
         criteria = _opportunity_criteria_from_querystring(request.POST)
         try:
             services.create_opportunity_search(request.user, name, criteria)

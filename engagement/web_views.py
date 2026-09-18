@@ -10,6 +10,7 @@ from django.views import View
 
 from accounts.models import User
 from core.mixins import RoleRequiredMixin
+from core.utils import safe_next_url
 from employers.web_views import EmployerRoleRequiredMixin
 from opportunities.models import Opportunity
 
@@ -111,7 +112,7 @@ class ExpressInterestView(EmployerRoleRequiredMixin, View):
             messages.success(request, f"Interest sent to {student.username}.")
         except services.EngagementError as exc:
             messages.error(request, str(exc))
-        return redirect(request.POST.get("next") or "talent-discover")
+        return redirect(safe_next_url(request, "talent-discover"))
 
 
 class InviteCandidateView(EmployerRoleRequiredMixin, View):

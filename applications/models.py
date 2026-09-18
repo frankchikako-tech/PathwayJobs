@@ -11,6 +11,21 @@ from .storage import protected_storage
 ALLOWED_RESUME_EXTENSIONS = {".pdf", ".doc", ".docx"}
 MAX_RESUME_SIZE_BYTES = 5 * 1024 * 1024  # 5MB
 
+# The first few bytes of each allowed format are a well-known, stable
+# signature — checked below in addition to the extension, since the
+# extension alone is entirely client-controlled (an uploader can rename
+# any file, including an executable or an HTML file, to end in ".pdf").
+# DOCX is a ZIP archive (OOXML); legacy DOC is an OLE2 compound file —
+# both formats' own signatures, not something invented for this project.
+_PDF_SIGNATURE = b"%PDF-"
+_DOCX_SIGNATURE = b"PK\x03\x04"
+_DOC_SIGNATURE = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
+_SIGNATURES_BY_EXTENSION = {
+    ".pdf": (_PDF_SIGNATURE,),
+    ".docx": (_DOCX_SIGNATURE,),
+    ".doc": (_DOC_SIGNATURE,),
+}
+
 
 def validate_resume_file(uploaded_file):
     ext = os.path.splitext(uploaded_file.name)[1].lower()
@@ -20,6 +35,14 @@ def validate_resume_file(uploaded_file):
         )
     if uploaded_file.size > MAX_RESUME_SIZE_BYTES:
         raise ValidationError("Resume file is too large — the limit is 5MB.")
+
+    header = uploaded_file.read(8)
+    uploaded_file.seek(0)
+    if not any(header.startswith(sig) for sig in _SIGNATURES_BY_EXTENSION[ext]):
+        raise ValidationError(
+            f"This doesn't look like a valid {ext} file — its content doesn't match "
+            "that file type. Make sure it wasn't renamed from something else."
+        )
 
 
 class Application(models.Model):

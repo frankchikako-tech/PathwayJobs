@@ -12,6 +12,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views import View
 
+from core.utils import safe_next_url
+
 from .forms import NotificationPreferenceForm
 from .models import Notification
 from .queries import mark_all_read, mark_read, notifications_for
@@ -51,14 +53,14 @@ class MarkNotificationReadView(LoginRequiredMixin, View):
     def post(self, request, pk):
         notification = get_object_or_404(Notification, pk=pk, recipient=request.user)
         mark_read(notification)
-        return redirect(request.POST.get("next") or reverse("notification-list"))
+        return redirect(safe_next_url(request, "notification-list"))
 
 
 class MarkAllNotificationsReadView(LoginRequiredMixin, View):
     def post(self, request):
         mark_all_read(request.user)
         messages.success(request, "All notifications marked as read.")
-        return redirect(request.POST.get("next") or reverse("notification-list"))
+        return redirect(safe_next_url(request, "notification-list"))
 
 
 class NotificationPreferencesView(LoginRequiredMixin, View):

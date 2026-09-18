@@ -30,6 +30,12 @@ ONE_PIXEL_GIF = (
     b"\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D\x01\x00;"
 )
 
+# Content-only fixture for anything uploaded as a ".pdf" — Application.
+# resume's validator now checks the file's actual leading bytes (see
+# applications/models.py::validate_resume_file), not just its extension,
+# so a fixture actually needs to start with a real PDF signature.
+FAKE_PDF_CONTENT = b"%PDF-1.4\n%fake pdf content for tests\n"
+
 
 def authed_client(user):
     client = APIClient()
@@ -316,6 +322,38 @@ class TestApplicationForm:
             "resume.pdf", b"%PDF-1.4 fake pdf content", content_type="application/pdf"
         )
         form = ApplicationForm(data={"cover_letter": "Hi."}, files={"resume": resume})
+        assert form.is_valid(), form.errors
+
+    def test_resume_content_spoofing_rejected(self):
+        """Security hardening: the extension and declared Content-Type
+        are both entirely client-controlled — a file whose actual bytes
+        don't match its claimed type (e.g. an HTML/script payload renamed
+        to .pdf) must be rejected even though the filename and
+        content_type header both look legitimate."""
+        resume = SimpleUploadedFile(
+            "resume.pdf",
+            b"<html><script>alert(document.cookie)</script></html>",
+            content_type="application/pdf",
+        )
+        form = ApplicationForm(data={"cover_letter": "Hi."}, files={"resume": resume})
+        assert not form.is_valid()
+        assert "resume" in form.errors
+
+    def test_docx_and_doc_signatures_accepted(self):
+        docx = SimpleUploadedFile(
+            "resume.docx",
+            b"PK\x03\x04" + b"fake docx bytes",
+            content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        )
+        form = ApplicationForm(data={"cover_letter": "Hi."}, files={"resume": docx})
+        assert form.is_valid(), form.errors
+
+        doc = SimpleUploadedFile(
+            "resume.doc",
+            b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"fake doc bytes",
+            content_type="application/msword",
+        )
+        form = ApplicationForm(data={"cover_letter": "Hi."}, files={"resume": doc})
         assert form.is_valid(), form.errors
 
 
@@ -677,7 +715,7 @@ class TestProfileResumeReuse:
         StudentProfile.objects.create(
             user=student,
             resume=SimpleUploadedFile(
-                "profile_resume.pdf", ONE_PIXEL_GIF, content_type="application/pdf"
+                "profile_resume.pdf", FAKE_PDF_CONTENT, content_type="application/pdf"
             ),
         )
 
@@ -695,11 +733,11 @@ class TestProfileResumeReuse:
         StudentProfile.objects.create(
             user=student,
             resume=SimpleUploadedFile(
-                "profile_resume.pdf", ONE_PIXEL_GIF, content_type="application/pdf"
+                "profile_resume.pdf", FAKE_PDF_CONTENT, content_type="application/pdf"
             ),
         )
         explicit_resume = SimpleUploadedFile(
-            "application_specific.pdf", ONE_PIXEL_GIF, content_type="application/pdf"
+            "application_specific.pdf", FAKE_PDF_CONTENT, content_type="application/pdf"
         )
 
         application = create_application(
@@ -720,7 +758,7 @@ class TestProfileResumeReuse:
         profile = StudentProfile.objects.create(
             user=student,
             resume=SimpleUploadedFile(
-                "original.pdf", ONE_PIXEL_GIF, content_type="application/pdf"
+                "original.pdf", FAKE_PDF_CONTENT, content_type="application/pdf"
             ),
         )
 
@@ -729,7 +767,7 @@ class TestProfileResumeReuse:
 
         # Student replaces their profile resume after applying.
         profile.resume = SimpleUploadedFile(
-            "replacement.pdf", ONE_PIXEL_GIF, content_type="application/pdf"
+            "replacement.pdf", FAKE_PDF_CONTENT, content_type="application/pdf"
         )
         profile.save()
 

@@ -79,6 +79,10 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    # See core/security_headers.py's module docstring for exactly what
+    # this policy allows and why (inline scripts/styles this app
+    # actually has, Google Fonts, the Tawk.to widget).
+    "core.security_headers.ContentSecurityPolicyMiddleware",
 ]
 
 ROOT_URLCONF = "pathwayjobs.urls"
@@ -341,6 +345,15 @@ X_FRAME_OPTIONS = "DENY"
 # Django's own default (`False`, kept permissive for apps that do need
 # JS to read it).
 CSRF_COOKIE_HTTPONLY = True
+# Explicit even though "Lax" is Django's own default as of the version
+# this project runs — audited and documented here rather than left
+# implicit. "Lax" (not "Strict") deliberately still sends the session
+# cookie on a top-level cross-site GET navigation (e.g. clicking the
+# emailed verification link from a webmail tab) while still withholding
+# it from cross-site POSTs/embeds, which is what actually matters for
+# CSRF defense-in-depth alongside the CSRF token itself.
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SAMESITE = "Lax"
 if not DEBUG:
     SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=True)
     SESSION_COOKIE_SECURE = True

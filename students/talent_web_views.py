@@ -12,6 +12,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
 
 from accounts.models import User
+from core.utils import safe_next_url
 from employers.web_views import EmployerRoleRequiredMixin
 from engagement.models import CandidateInterest
 
@@ -97,7 +98,7 @@ class SaveCandidateView(EmployerRoleRequiredMixin, View):
         student = get_object_or_404(User, username=username, role=User.Role.STUDENT)
         SavedCandidate.objects.get_or_create(employer=employer, student=student)
         messages.success(request, f"Saved {student.username}.")
-        return redirect(request.POST.get("next") or "talent-discover")
+        return redirect(safe_next_url(request, "talent-discover"))
 
 
 class UnsaveCandidateView(EmployerRoleRequiredMixin, View):
@@ -108,7 +109,7 @@ class UnsaveCandidateView(EmployerRoleRequiredMixin, View):
         student = get_object_or_404(User, username=username, role=User.Role.STUDENT)
         SavedCandidate.objects.filter(employer=employer, student=student).delete()
         messages.success(request, f"Removed {student.username} from saved candidates.")
-        return redirect(request.POST.get("next") or "talent-saved-list")
+        return redirect(safe_next_url(request, "talent-saved-list"))
 
 
 class SavedCandidatesListView(EmployerRoleRequiredMixin, View):

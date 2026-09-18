@@ -7,7 +7,7 @@ from django.urls import reverse
 
 from applications.models import Application, ApplicationNote, JobOffer
 from applications.services import create_application, create_offer, transition_application_status
-from applications.tests import ONE_PIXEL_GIF, publish
+from applications.tests import FAKE_PDF_CONTENT, publish
 from core.factories import EmployerFactory, StudentFactory
 from opportunities.models import Opportunity
 from opportunities.tests import make_publishable_opportunity
@@ -196,7 +196,7 @@ class TestResumeDownloadWeb:
         employer = EmployerFactory()
         opportunity = publish(make_publishable_opportunity(employer))
         student = StudentFactory()
-        resume = SimpleUploadedFile("resume.pdf", ONE_PIXEL_GIF, content_type="application/pdf")
+        resume = SimpleUploadedFile("resume.pdf", FAKE_PDF_CONTENT, content_type="application/pdf")
         application = create_application(opportunity, student, cover_letter="Hi.", resume=resume)
         return employer, student, application
 

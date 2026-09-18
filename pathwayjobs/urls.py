@@ -5,7 +5,12 @@ from django.contrib.auth import views as auth_views
 from django.urls import include, path
 
 from accounts.forms import EmailVerifiedAuthenticationForm
-from accounts.views import RegisterPageView, ResendVerificationView, VerifyEmailView
+from accounts.views import (
+    RateLimitedLoginView,
+    RegisterPageView,
+    ResendVerificationView,
+    VerifyEmailView,
+)
 from core.views import health_live, health_ready, home
 from employers.web_views import CompanyProfileEditView, DashboardView
 
@@ -35,7 +40,7 @@ urlpatterns = [
     path("", home, name="home"),
     path(
         "login/",
-        auth_views.LoginView.as_view(
+        RateLimitedLoginView.as_view(
             template_name="registration/login.html",
             authentication_form=EmailVerifiedAuthenticationForm,
         ),

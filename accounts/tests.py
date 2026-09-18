@@ -167,6 +167,34 @@ class TestRegistration:
         assert response.data["user"]["username"] != "jane_mary_doe"
         assert response.data["user"]["username"].startswith("jane_mary_doe")
 
+    def test_registration_is_rate_limited_after_repeated_attempts(self):
+        client = APIClient()
+        for i in range(5):
+            client.post(
+                reverse("register"),
+                {
+                    "first_name": "Spam",
+                    "last_name": str(i),
+                    "email": f"apispam{i}@example.com",
+                    "password": "a-strong-password-1",
+                    "role": "student",
+                },
+            )
+
+        response = client.post(
+            reverse("register"),
+            {
+                "first_name": "Once",
+                "last_name": "More",
+                "email": "apioncemore@example.com",
+                "password": "a-strong-password-1",
+                "role": "student",
+            },
+        )
+
+        assert response.status_code == status.HTTP_429_TOO_MANY_REQUESTS
+        assert not User.objects.filter(email="apioncemore@example.com").exists()
+
 
 @pytest.mark.django_db
 class TestUsernameGeneration:
@@ -271,4 +299,20 @@ class TestAPILogin:
             {"username": "apiunverified", "password": "known-password-1"},
         )
         assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert "token" not in response.data
+
+    def test_api_login_is_rate_limited_after_repeated_attempts(self):
+        StudentFactory(username="apiratelimited", password="known-password-1")
+        client = APIClient()
+        for _ in range(10):
+            client.post(
+                self.API_LOGIN_URL, {"username": "apiratelimited", "password": "wrong"}
+            )
+
+        response = client.post(
+            self.API_LOGIN_URL,
+            {"username": "apiratelimited", "password": "known-password-1"},
+        )
+
+        assert response.status_code == status.HTTP_429_TOO_MANY_REQUESTS
         assert "token" not in response.data
