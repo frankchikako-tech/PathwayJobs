@@ -1,8 +1,10 @@
+import re
+
 from django.conf import settings
-from django.conf.urls.static import static
 from django.contrib import admin
 from django.contrib.auth import views as auth_views
-from django.urls import include, path
+from django.urls import include, path, re_path
+from django.views.static import serve as serve_static
 
 from accounts.forms import EmailVerifiedAuthenticationForm
 from accounts.views import (
@@ -73,5 +75,31 @@ urlpatterns = [
     path("", include("moderation.urls")),
 ]
 
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+# Deliberately NOT the `django.conf.urls.static.static()` helper, and
+# deliberately NOT gated on `DEBUG` — see settings.py's own comment on
+# MEDIA_ROOT: it is intentionally the *public*, unprotected media area
+# (student avatars today; resumes and anything else access-controlled
+# live under PROTECTED_MEDIA_ROOT instead, served only through their own
+# authorization-checked views — see applications/web_views.py).
+#
+# `static()` looks like the obvious tool here, but its own source has a
+# hard-coded `if not settings.DEBUG: return []` — it silently produces
+# *zero* URL patterns outside DEBUG, no matter how it's called, which
+# was the actual, previously-invisible production bug: a student's
+# uploaded avatar saved successfully but 404'd on every attempt to
+# display it, because nothing served MEDIA_URL at all once DEBUG=False.
+# Wiring `django.views.static.serve` directly (what `static()` itself
+# wraps, once its DEBUG guard is out of the way) is the fix. Django's
+# own docs note this view is not optimized for high-traffic production
+# serving compared to a real web server/CDN/object-storage service —
+# true, and worth revisiting if this app outgrows it — but it is not a
+# security regression for this specific, narrow use: MEDIA_ROOT only
+# ever contains files that were already validated on upload
+# (ImageField/FileField) and were always intended to be public.
+urlpatterns += [
+    re_path(
+        r"^%s(?P<path>.*)$" % re.escape(settings.MEDIA_URL.lstrip("/")),
+        serve_static,
+        {"document_root": settings.MEDIA_ROOT},
+    ),
+]

@@ -348,3 +348,65 @@ class TestSecurityHeaders:
         assert "Traceback" not in content
         assert "SECRET_KEY" not in content
         assert str(settings.BASE_DIR) not in content
+
+
+@pytest.mark.django_db
+class TestMediaServingInProduction:
+    """A real incident: a student's uploaded avatar saved successfully
+    but always 404'd when displayed, because pathwayjobs/urls.py used
+    `django.conf.urls.static.static()`, which has its own hard-coded
+    `if not settings.DEBUG: return []` — it produces *zero* URL patterns
+    outside DEBUG mode no matter how it's called (confirmed by reading
+    Django's own source, not assumed). The fix wires
+    `django.views.static.serve` directly via `re_path`, bypassing that
+    guard — safe specifically because MEDIA_ROOT only ever holds files
+    already validated on upload and always intended to be public (see
+    settings.py's own comment distinguishing it from
+    PROTECTED_MEDIA_ROOT)."""
+
+    ONE_PIXEL_GIF = (
+        b"GIF87a\x01\x00\x01\x00\x80\x00\x00\xff\xff\xff\x00\x00\x00,"
+        b"\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D\x01\x00;"
+    )
+
+    def _profile_with_avatar(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        from students.models import StudentProfile
+
+        student = StudentFactory()
+        profile = StudentProfile.objects.create(user=student)
+        profile.avatar.save(
+            "test.gif",
+            SimpleUploadedFile("test.gif", self.ONE_PIXEL_GIF, content_type="image/gif"),
+        )
+        profile.save()
+        return profile
+
+    def test_uploaded_avatar_serves_in_debug_mode(self, client):
+        profile = self._profile_with_avatar()
+        response = client.get(profile.avatar.url)
+        assert response.status_code == 200
+
+    def test_uploaded_avatar_serves_with_debug_false(self, client, settings):
+        """The actual regression: this must not 404 once DEBUG=False,
+        which is the real production configuration."""
+        profile = self._profile_with_avatar()
+        settings.DEBUG = False
+        settings.ALLOWED_HOSTS = ["testserver"]
+
+        response = client.get(profile.avatar.url)
+
+        assert response.status_code == 200
+        content = (
+            b"".join(response.streaming_content)
+            if hasattr(response, "streaming_content")
+            else response.content
+        )
+        assert content == self.ONE_PIXEL_GIF
+
+    def test_unknown_media_path_is_a_clean_404_not_debug_false(self, client, settings):
+        settings.DEBUG = False
+        settings.ALLOWED_HOSTS = ["testserver"]
+        response = client.get("/media/student_avatars/does-not-exist.gif")
+        assert response.status_code == 404
