@@ -49,8 +49,8 @@
             </label>
 
             <ul class="nav-links" id="primary-navigation">
-                <li><a href="{% url 'opportunity-browse' %}?type=job">Find Jobs</a></li>
-                <li><a href="{% url 'opportunity-browse' %}?type=internship">Find Internships</a></li>
+                <li><a class="nav-cta" href="{% url 'opportunity-browse' %}?type=job">Find Jobs</a></li>
+                <li><a class="nav-cta" href="{% url 'opportunity-browse' %}?type=internship">Find Internships</a></li>
                 {% if user.is_authenticated %}
                     {% if user.role == "employer" %}
                         <li><a href="{% url 'dashboard' %}">Dashboard</a></li>
@@ -94,8 +94,8 @@
                         </form>
                     </li>
                 {% else %}
-                    <li><a href="{% url 'login' %}">Log in</a></li>
-                    <li><a href="{% url 'register-page' %}">Register</a></li>
+                    <li><a class="nav-cta" href="{% url 'login' %}">Log in</a></li>
+                    <li><a class="nav-cta" href="{% url 'register-page' %}">Register</a></li>
                 {% endif %}
             </ul>
         </nav>

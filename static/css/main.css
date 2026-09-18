@@ -523,6 +523,25 @@ textarea:focus-visible,
     background: var(--color-bg-subtle);
 }
 
+/* A handful of nav items ("Find Jobs", "Find Internships", "Log in",
+   "Register") rendered as solid brand-color pill buttons rather than
+   plain text links — deliberately higher specificity than `.nav-links
+   a` above (two classes vs one) so it wins without needing `!important`. */
+.nav-links a.nav-cta {
+    justify-content: center;
+    margin: 0 var(--space-4);
+    padding: 0.65rem 1.25rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-accent-solid);
+    color: #fff;
+    font-weight: 700;
+}
+
+.nav-links a.nav-cta:hover {
+    background: var(--color-accent-dark);
+    color: #fff;
+}
+
 .nav-user {
     color: var(--color-text-muted);
     font-size: var(--text-sm);
@@ -595,6 +614,17 @@ textarea:focus-visible,
     .nav-links .link-button:hover {
         background: none;
         text-decoration: underline;
+    }
+
+    .nav-links a.nav-cta {
+        margin: 0;
+        padding: 0.5rem 1.1rem;
+        min-height: 0;
+    }
+
+    .nav-links a.nav-cta:hover {
+        background: var(--color-accent-dark);
+        text-decoration: none;
     }
 
     .nav-user { padding: 0 !important; }
