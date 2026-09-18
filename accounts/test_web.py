@@ -226,23 +226,46 @@ class TestWebRegistration:
 @pytest.mark.django_db
 class TestWebLogin:
     def test_valid_login_succeeds(self, client):
-        StudentFactory(username="loginuser", password="known-password-1")
+        StudentFactory(email="loginuser@example.com", password="known-password-1")
         response = client.post(
-            reverse("login"), {"username": "loginuser", "password": "known-password-1"}
+            reverse("login"),
+            {"username": "loginuser@example.com", "password": "known-password-1"},
         )
         assert response.status_code == 302
 
+    def test_login_is_case_insensitive_on_email(self, client):
+        StudentFactory(email="caseuser@example.com", password="known-password-1")
+        response = client.post(
+            reverse("login"),
+            {"username": "CaseUser@Example.com", "password": "known-password-1"},
+        )
+        assert response.status_code == 302
+
+    def test_login_with_username_instead_of_email_fails(self, client):
+        """The whole point of this change: a username, even a real
+        account's actual username, must no longer work as login
+        credentials — only the email does."""
+        student = StudentFactory(email="notusername@example.com", password="known-password-1")
+        response = client.post(
+            reverse("login"), {"username": student.username, "password": "known-password-1"}
+        )
+        assert response.status_code == 200
+        assert not response.wsgi_request.user.is_authenticated
+
     def test_invalid_login_rerenders_with_error(self, client):
-        response = client.post(reverse("login"), {"username": "nobody", "password": "wrong"})
+        response = client.post(
+            reverse("login"), {"username": "nobody@example.com", "password": "wrong"}
+        )
         assert response.status_code == 200
         assert not response.wsgi_request.user.is_authenticated
 
     def test_unverified_email_blocks_login(self, client):
         StudentFactory(
-            username="unverified", password="known-password-1", email_verified=False
+            email="unverified@example.com", password="known-password-1", email_verified=False
         )
         response = client.post(
-            reverse("login"), {"username": "unverified", "password": "known-password-1"}
+            reverse("login"),
+            {"username": "unverified@example.com", "password": "known-password-1"},
         )
         assert response.status_code == 200
         assert not response.wsgi_request.user.is_authenticated
@@ -252,10 +275,13 @@ class TestWebLogin:
         """Staff accounts are exempt — there is no public, email-driven
         flow for how one gets created, so there is nothing to verify."""
         AdminFactory(
-            username="unverifiedstaff", password="known-password-1", email_verified=False
+            email="unverifiedstaff@example.com",
+            password="known-password-1",
+            email_verified=False,
         )
         response = client.post(
-            reverse("login"), {"username": "unverifiedstaff", "password": "known-password-1"}
+            reverse("login"),
+            {"username": "unverifiedstaff@example.com", "password": "known-password-1"},
         )
         assert response.status_code == 302
 

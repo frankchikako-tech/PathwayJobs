@@ -157,6 +157,15 @@ if not DEBUG:
 
 AUTH_USER_MODEL = "accounts.User"
 
+# Login is by email + password, not username + password — see
+# accounts/backends.py::EmailAuthBackend's own docstring for why this is
+# a custom backend rather than changing `USERNAME_FIELD` on the model
+# itself. This *replaces* Django's default `ModelBackend` (which is
+# username-based) rather than adding EmailAuthBackend alongside it —
+# deliberately, since the point is that username + password should no
+# longer work for logging in at all, not that both work.
+AUTHENTICATION_BACKENDS = ["accounts.backends.EmailAuthBackend"]
+
 
 # Password validation
 

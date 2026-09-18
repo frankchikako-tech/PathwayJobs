@@ -1,3 +1,4 @@
+from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 from rest_framework.authtoken.serializers import AuthTokenSerializer
@@ -8,22 +9,49 @@ from .models import User
 
 
 class EmailVerifiedAuthTokenSerializer(AuthTokenSerializer):
-    """API login (see accounts/urls.py's `login` route) — the same extra
-    check as the web login form's `EmailVerifiedAuthenticationForm`
-    (accounts/forms.py), applied after DRF's own `AuthTokenSerializer`
-    has already authenticated username+password, so a wrong password
-    still fails with DRF's own "Unable to log in with provided
+    """API login (see accounts/urls.py's `login` route) — login is by
+    email, not username (see accounts/backends.py::EmailAuthBackend),
+    so this replaces DRF's own `username` field with an explicit `email`
+    one, rather than keeping a field literally called "username" that
+    actually expects an email address — a client reading the API
+    shouldn't have to know that history. `validate()` is DRF's own
+    `AuthTokenSerializer.validate()`, copied rather than called via
+    `super()`, with `username` renamed to `email` throughout; the
+    `authenticate(username=email, ...)` call still passes it under the
+    keyword `EmailAuthBackend` expects (Django's generic
+    `authenticate()` convention, not a real username). The email-
+    verification check runs after, exactly as before, so a wrong
+    password still fails with DRF's own "Unable to log in with provided
     credentials" rather than ever hinting at verification status for
     credentials that were wrong anyway."""
 
+    username = None
+    email = serializers.EmailField(label="Email", write_only=True)
+
     def validate(self, attrs):
-        attrs = super().validate(attrs)
-        user = attrs["user"]
+        email = attrs.get("email")
+        password = attrs.get("password")
+
+        if email and password:
+            user = authenticate(
+                request=self.context.get("request"), username=email, password=password
+            )
+            if not user:
+                raise serializers.ValidationError(
+                    "Unable to log in with provided credentials.", code="authorization"
+                )
+        else:
+            raise serializers.ValidationError(
+                'Must include "email" and "password".', code="authorization"
+            )
+
         if not user.email_verified and not user.is_staff:
             raise serializers.ValidationError(
                 "Please verify your email address before logging in.",
                 code="email_not_verified",
             )
+
+        attrs["user"] = user
         return attrs
 
 

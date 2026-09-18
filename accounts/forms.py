@@ -10,15 +10,26 @@ from .models import User
 
 class EmailVerifiedAuthenticationForm(AuthenticationForm):
     """The web login form (see pathwayjobs/urls.py's `login` route) —
-    identical to Django's own `AuthenticationForm` except for the one
-    extra check in `confirm_login_allowed`, the exact hook Django's own
-    docs describe for adding conditions beyond "is this account active"
-    (which `is_active` already means something else for in this app —
-    account suspension, see accounts/services.py::suspend_user — so this
-    is deliberately a second, independent check, not a repurposing of
-    that one). Staff accounts are exempt: there is no public, email-
+    Django's own `AuthenticationForm` with two changes: login is by
+    email, not username (see accounts/backends.py::EmailAuthBackend for
+    why this form still submits it under the field name `username` —
+    that's Django's internal convention, not what the user sees, which
+    is the relabeled/re-typed field below), and the one extra check in
+    `confirm_login_allowed`, the exact hook Django's own docs describe
+    for adding conditions beyond "is this account active" (which
+    `is_active` already means something else for in this app — account
+    suspension, see accounts/services.py::suspend_user — so this is
+    deliberately a second, independent check, not a repurposing of that
+    one). Staff accounts are exempt: there is no public, email-
     verification-driven flow for how one of those gets created, so there
     is nothing for them to have verified."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        username_field = self.fields["username"]
+        username_field.label = "Email"
+        username_field.widget.input_type = "email"
+        username_field.widget.attrs["autocomplete"] = "email"
 
     def confirm_login_allowed(self, user):
         super().confirm_login_allowed(user)

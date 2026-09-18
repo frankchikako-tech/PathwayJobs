@@ -289,37 +289,52 @@ class TestAPILogin:
     API_LOGIN_URL = "/api/auth/login/"
 
     def test_verified_user_can_obtain_token(self):
-        StudentFactory(username="apiuser", password="known-password-1")
+        StudentFactory(email="apiuser@example.com", password="known-password-1")
         client = APIClient()
         response = client.post(
-            self.API_LOGIN_URL, {"username": "apiuser", "password": "known-password-1"}
+            self.API_LOGIN_URL, {"email": "apiuser@example.com", "password": "known-password-1"}
         )
         assert response.status_code == status.HTTP_200_OK
         assert "token" in response.data
 
-    def test_unverified_user_cannot_obtain_token(self):
-        StudentFactory(
-            username="apiunverified", password="known-password-1", email_verified=False
-        )
+    def test_login_with_username_field_no_longer_works_on_api(self):
+        """The API field is `email`, not `username` — the old field name
+        must not silently still work."""
+        StudentFactory(email="apinousername@example.com", password="known-password-1")
         client = APIClient()
         response = client.post(
             self.API_LOGIN_URL,
-            {"username": "apiunverified", "password": "known-password-1"},
+            {"username": "apinousername@example.com", "password": "known-password-1"},
         )
         assert response.status_code == status.HTTP_400_BAD_REQUEST
         assert "token" not in response.data
 
+    def test_unverified_user_cannot_obtain_token(self):
+        StudentFactory(
+            email="apiunverified@example.com",
+            password="known-password-1",
+            email_verified=False,
+        )
+        client = APIClient()
+        response = client.post(
+            self.API_LOGIN_URL,
+            {"email": "apiunverified@example.com", "password": "known-password-1"},
+        )
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert "token" not in response.data
+        assert "verify your email" in str(response.data)
+
     def test_api_login_is_rate_limited_after_repeated_attempts(self):
-        StudentFactory(username="apiratelimited", password="known-password-1")
+        StudentFactory(email="apiratelimited@example.com", password="known-password-1")
         client = APIClient()
         for _ in range(10):
             client.post(
-                self.API_LOGIN_URL, {"username": "apiratelimited", "password": "wrong"}
+                self.API_LOGIN_URL, {"email": "apiratelimited@example.com", "password": "wrong"}
             )
 
         response = client.post(
             self.API_LOGIN_URL,
-            {"username": "apiratelimited", "password": "known-password-1"},
+            {"email": "apiratelimited@example.com", "password": "known-password-1"},
         )
 
         assert response.status_code == status.HTTP_429_TOO_MANY_REQUESTS

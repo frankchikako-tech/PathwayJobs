@@ -66,7 +66,7 @@ class EmailVerifiedObtainAuthToken(ObtainAuthToken):
     def post(self, request, *args, **kwargs):
         try:
             check_and_record(
-                request, "login.attempt", identifier=request.data.get("username", ""),
+                request, "login.attempt", identifier=request.data.get("email", ""),
                 **_LOGIN_RATE_LIMIT,
             )
         except RateLimitExceeded:
