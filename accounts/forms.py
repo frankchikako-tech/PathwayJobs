@@ -2,6 +2,7 @@ from django import forms
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
+from django.utils.translation import gettext_lazy as _
 
 from . import services
 from .emails import send_verification_email
@@ -22,7 +23,24 @@ class EmailVerifiedAuthenticationForm(AuthenticationForm):
     deliberately a second, independent check, not a repurposing of that
     one). Staff accounts are exempt: there is no public, email-
     verification-driven flow for how one of those gets created, so there
-    is nothing for them to have verified."""
+    is nothing for them to have verified.
+
+    `error_messages["invalid_login"]` also needs overriding here: Django's
+    default fills in %(username)s from the *model* field's verbose_name
+    (self.username_field, set from UserModel.USERNAME_FIELD, which is
+    still "username" — see accounts/backends.py::EmailAuthBackend's
+    docstring for why that doesn't change), not from the form label above,
+    so without this override a wrong password would still be reported as
+    a wrong "username" even though the field the user typed into is
+    labeled and typed as an email address."""
+
+    error_messages = {
+        **AuthenticationForm.error_messages,
+        "invalid_login": _(
+            "Please enter a correct email and password. Note that both "
+            "fields may be case-sensitive."
+        ),
+    }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

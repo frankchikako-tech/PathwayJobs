@@ -258,6 +258,8 @@ class TestWebLogin:
         )
         assert response.status_code == 200
         assert not response.wsgi_request.user.is_authenticated
+        assert b"correct email and password" in response.content
+        assert b"correct username and password" not in response.content
 
     def test_unverified_email_blocks_login(self, client):
         StudentFactory(
