@@ -477,3 +477,157 @@ class TestVerificationEmailSending:
             )
         assert response.status_code == 302
         mocked.assert_called_once()
+
+
+@pytest.mark.django_db
+class TestVerificationUrlUsesSiteUrl:
+    """A second, related incident to the one TestVerificationEmailSending
+    covers: SITE_URL was *also* never set in production, so even though
+    the email itself sent successfully, every verification link pointed
+    at http://127.0.0.1:8000 — unreachable by any real user. These tests
+    prove the URL genuinely comes from `settings.SITE_URL` for every
+    email that builds one (registration and resend both go through the
+    same `send_verification_email`), across student and employer, with
+    no hardcoded production domain anywhere in the application itself —
+    see accounts/emails.py, which reads `settings.SITE_URL` and nothing
+    else."""
+
+    PRODUCTION_SITE_URL = "https://pathwayjob.com"
+    FAKE_KEY = "re_test_fake_key_never_a_real_secret"
+
+    @override_settings(SITE_URL=PRODUCTION_SITE_URL, RESEND_API_KEY=FAKE_KEY)
+    def test_verification_email_uses_configured_site_url_not_localhost(self):
+        user = StudentFactory(email_verified=False)
+        with mock.patch("resend.Emails.send") as mocked_send:
+            mocked_send.return_value = {"id": "fake-id"}
+            send_verification_email(user)
+
+        (params,), _ = mocked_send.call_args
+        assert self.PRODUCTION_SITE_URL in params["html"]
+        assert "127.0.0.1" not in params["html"]
+        assert "localhost" not in params["html"]
+
+    @override_settings(SITE_URL=PRODUCTION_SITE_URL, RESEND_API_KEY=FAKE_KEY)
+    def test_student_registration_email_link_uses_production_site_url(self):
+        client = APIClient()
+        with mock.patch("resend.Emails.send") as mocked_send:
+            mocked_send.return_value = {"id": "fake-id"}
+            response = client.post(
+                reverse("register"),
+                {
+                    "first_name": "Prod",
+                    "last_name": "Url",
+                    "email": "produrl@example.com",
+                    "password": "a-strong-password-1",
+                    "role": "student",
+                },
+            )
+        assert response.status_code == status.HTTP_201_CREATED
+        (params,), _ = mocked_send.call_args
+        assert params["html"].count(self.PRODUCTION_SITE_URL) >= 1
+
+    @override_settings(SITE_URL=PRODUCTION_SITE_URL, RESEND_API_KEY=FAKE_KEY)
+    def test_employer_registration_email_link_uses_production_site_url(self):
+        client = APIClient()
+        with mock.patch("resend.Emails.send") as mocked_send:
+            mocked_send.return_value = {"id": "fake-id"}
+            response = client.post(
+                reverse("register"),
+                {
+                    "username": "produrlemployer",
+                    "email": "produrlemployer@example.com",
+                    "password": "a-strong-password-1",
+                    "role": "employer",
+                },
+            )
+        assert response.status_code == status.HTTP_201_CREATED
+        (params,), _ = mocked_send.call_args
+        assert params["html"].count(self.PRODUCTION_SITE_URL) >= 1
+
+    @override_settings(SITE_URL=PRODUCTION_SITE_URL, RESEND_API_KEY=FAKE_KEY)
+    def test_resend_verification_email_link_uses_production_site_url(self, client):
+        StudentFactory(email="resendprodurl@example.com", email_verified=False)
+        with mock.patch("resend.Emails.send") as mocked_send:
+            mocked_send.return_value = {"id": "fake-id"}
+            response = client.post(
+                reverse("resend-verification"), {"email": "resendprodurl@example.com"}
+            )
+        assert response.status_code == 302
+        (params,), _ = mocked_send.call_args
+        assert params["html"].count(self.PRODUCTION_SITE_URL) >= 1
+
+    def test_local_dev_still_uses_localhost_by_default(self):
+        """Confirms the fix is purely env-var driven, not a hardcoded
+        swap — local dev (no SITE_URL set) must be completely
+        unaffected."""
+        from django.conf import settings
+
+        assert settings.SITE_URL == "http://127.0.0.1:8000"
+
+
+class TestSiteUrlAndResendSystemChecks:
+    """accounts/checks.py — registered via accounts/apps.py, surfaced by
+    `manage.py check` / `check --deploy`. Run in a subprocess per case,
+    the same technique pathwayjobs/tests.py already uses, since Django
+    settings (and therefore `django.core.checks.run_checks()`'s
+    results) are only ever evaluated once per process."""
+
+    def _run_checks(self, **env_overrides):
+        import os
+        import subprocess
+        import sys
+        from pathlib import Path
+
+        project_root = Path(__file__).resolve().parent.parent
+        env = {
+            key: os.environ[key]
+            for key in ("PATH", "SYSTEMROOT", "SYSTEMDRIVE", "TEMP", "TMP", "WINDIR")
+            if key in os.environ
+        }
+        env["DJANGO_SETTINGS_MODULE"] = "pathwayjobs.settings"
+        env["DJANGO_SECRET_KEY"] = "test-secret-key-for-checks-verification"
+        env["ALLOWED_HOSTS"] = "example.com"
+        env["DATABASE_URL"] = "postgres://user:password@localhost:5432/pathwayjobs"
+        env["DEBUG"] = "false"
+        env.update(env_overrides)
+        code = (
+            "import django; django.setup(); "
+            "from django.core.management import call_command; "
+            "call_command('check')"
+        )
+        return subprocess.run(
+            [sys.executable, "-c", code],
+            cwd=project_root, env=env, capture_output=True, text=True, timeout=30,
+        )
+
+    def test_missing_resend_api_key_warns(self):
+        result = self._run_checks(RESEND_API_KEY="", SITE_URL="https://pathwayjob.com")
+        assert "accounts.W001" in result.stderr
+        assert "RESEND_API_KEY is not set" in result.stderr
+
+    def test_configured_resend_api_key_does_not_warn(self):
+        result = self._run_checks(
+            RESEND_API_KEY="re_fake_key_for_test", SITE_URL="https://pathwayjob.com"
+        )
+        assert "accounts.W001" not in result.stderr
+        # The check must never echo the key value itself.
+        assert "re_fake_key_for_test" not in result.stderr
+
+    def test_missing_site_url_warns(self):
+        result = self._run_checks(RESEND_API_KEY="re_fake_key_for_test", SITE_URL="")
+        assert "accounts.W002" in result.stderr
+        assert "SITE_URL is not set" in result.stderr
+
+    def test_site_url_set_to_localhost_warns(self):
+        result = self._run_checks(
+            RESEND_API_KEY="re_fake_key_for_test", SITE_URL="http://127.0.0.1:8000"
+        )
+        assert "accounts.W003" in result.stderr
+        assert "local development address" in result.stderr
+
+    def test_site_url_set_to_production_domain_does_not_warn(self):
+        result = self._run_checks(
+            RESEND_API_KEY="re_fake_key_for_test", SITE_URL="https://pathwayjob.com"
+        )
+        assert "accounts.W002" not in result.stderr
+        assert "accounts.W003" not in result.stderr
