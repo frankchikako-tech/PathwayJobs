@@ -20,21 +20,47 @@ what this does and does not protect against.
 Third-party allowances exist for exactly two vendors this app actually
 loads: Google Fonts (Inter, imported in static/css/main.css and again in
 home.html's own inline styles) and Tawk.to (the live-chat widget in
-base.html). The Tawk.to allowance is deliberately broad (`*.tawk.to`)
-because its own script loads further first-party resources from
-subdomains this project does not control and cannot fully enumerate
-without live browser testing, which this environment cannot perform —
-see the security report's documented limitation on this point.
+base.html).
+
+The Tawk.to allowance was originally just `*.tawk.to`, guessed without
+being able to browser-test it (no headless browser in this
+environment) — and it turned out to be wrong: the widget visibly failed
+to display. Root cause, found by actually downloading and reading
+Tawk.to's own served JS (`embed.tawk.to/.../twk-main.js`, ~324KB,
+fetched directly via curl rather than guessed at) rather than guessing
+again: it loads resources from several origins a `*.tawk.to` wildcard
+does not cover, because a CSP wildcard matches subdomains only, never
+the bare parent domain —
+  - `https://tawk.to` itself (bare, not a subdomain — `*.tawk.to`
+    never matches this)
+  - `https://tawk.link` (a *different* domain entirely, used for
+    shortened chat/profile-image links)
+  - `https://s3.amazonaws.com` (agent profile-image uploads, under a
+    `tawk-to-pi/` prefix)
+  - `wss://<dynamic>.tawk.to` (the realtime socket server, still a
+    `*.tawk.to` subdomain, just chosen at runtime — already covered)
+This is what "browser-verified" actually means when there's no browser
+available: reading the vendor's real, current script instead of
+guessing its infrastructure from the vendor name alone.
 """
 
 CSP_DIRECTIVES = {
     "default-src": ["'self'"],
-    "script-src": ["'self'", "'unsafe-inline'", "https://embed.tawk.to", "https://*.tawk.to"],
+    "script-src": [
+        "'self'", "'unsafe-inline'",
+        "https://embed.tawk.to", "https://*.tawk.to", "https://tawk.to",
+    ],
     "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
     "font-src": ["'self'", "https://fonts.gstatic.com", "data:"],
-    "img-src": ["'self'", "data:", "https://*.tawk.to"],
-    "connect-src": ["'self'", "https://*.tawk.to", "wss://*.tawk.to"],
-    "frame-src": ["https://*.tawk.to"],
+    "img-src": [
+        "'self'", "data:",
+        "https://*.tawk.to", "https://tawk.to", "https://tawk.link", "https://s3.amazonaws.com",
+    ],
+    "connect-src": [
+        "'self'",
+        "https://*.tawk.to", "https://tawk.to", "wss://*.tawk.to", "https://s3.amazonaws.com",
+    ],
+    "frame-src": ["https://*.tawk.to", "https://tawk.to"],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
     # Belt-and-suspenders with X_FRAME_OPTIONS = "DENY" (settings.py) —

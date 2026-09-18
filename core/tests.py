@@ -303,6 +303,27 @@ class TestSecurityHeaders:
         assert response["X-Frame-Options"] == "DENY"
         assert response["X-Content-Type-Options"] == "nosniff"
 
+    def test_csp_allows_every_origin_the_tawk_to_widget_actually_uses(self, client):
+        """A regression test for a real incident: the original CSP only
+        allowed `*.tawk.to` (a subdomain wildcard), guessed without a
+        browser to verify it — the widget then visibly failed to
+        display. Reading Tawk.to's actual served JS (not guessing again)
+        showed it also loads from the bare `tawk.to` domain (which
+        `*.tawk.to` never matches), `tawk.link` (a different domain
+        entirely), and `s3.amazonaws.com` (profile image uploads). This
+        pins all four so a future CSP edit can't silently drop one."""
+        response = client.get(reverse("home"))
+        csp = response["Content-Security-Policy"]
+        for origin in [
+            "https://embed.tawk.to",
+            "https://*.tawk.to",
+            "https://tawk.to",
+            "https://tawk.link",
+            "https://s3.amazonaws.com",
+            "wss://*.tawk.to",
+        ]:
+            assert origin in csp, f"{origin} missing from CSP"
+
     def test_debug_is_false_style_error_pages_do_not_leak_internals(self, settings, client):
         """DEBUG=True locally is expected — but the custom error
         templates themselves (used whenever DEBUG=False) must never
