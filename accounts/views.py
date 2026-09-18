@@ -1,6 +1,8 @@
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth import views as auth_views
+from django.contrib.auth.forms import SetPasswordForm
+from django.contrib.auth.tokens import default_token_generator
 from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
 from django.utils.encoding import force_str
@@ -14,8 +16,8 @@ from rest_framework.views import APIView
 
 from core.ratelimit import RateLimitExceeded, check_and_record
 
-from .emails import send_verification_email, send_welcome_email
-from .forms import EmployerRegistrationForm, StudentRegistrationForm
+from .emails import send_password_reset_email, send_verification_email, send_welcome_email
+from .forms import EmployerRegistrationForm, PasswordResetRequestForm, StudentRegistrationForm
 from .models import User
 from .serializers import (
     EmailVerifiedAuthTokenSerializer,
@@ -34,6 +36,7 @@ from .tokens import email_verification_token
 _LOGIN_RATE_LIMIT = {"limit": 10, "window_seconds": 300}
 _REGISTRATION_RATE_LIMIT = {"limit": 5, "window_seconds": 600}
 _RESEND_VERIFICATION_RATE_LIMIT = {"limit": 5, "window_seconds": 600}
+_PASSWORD_RESET_RATE_LIMIT = {"limit": 5, "window_seconds": 600}
 
 
 class RateLimitedLoginView(auth_views.LoginView):
@@ -273,6 +276,94 @@ class ResendVerificationView(View):
             request, "If that address needs verifying, we've just sent a new link."
         )
         return redirect(reverse_lazy("login"))
+
+
+class PasswordResetRequestView(View):
+    """The "forgot password" request form. Same "never confirm whether an
+    account exists" privacy convention as ResendVerificationView above —
+    the response is identical whether or not the address matched an
+    account."""
+
+    template_name = "registration/password_reset_request.html"
+
+    def get(self, request):
+        return render(request, self.template_name, {"form": PasswordResetRequestForm()})
+
+    def post(self, request):
+        form = PasswordResetRequestForm(request.POST)
+        if not form.is_valid():
+            return render(request, self.template_name, {"form": form})
+
+        email = form.cleaned_data["email"]
+        try:
+            check_and_record(
+                request,
+                "password_reset.attempt",
+                identifier=email,
+                **_PASSWORD_RESET_RATE_LIMIT,
+            )
+        except RateLimitExceeded:
+            # Same generic message as the normal path, for the same reason
+            # ResendVerificationView's rate-limit branch gives one: a
+            # distinct "you're rate limited" response would itself leak
+            # whether the address is close to some other signal.
+            messages.success(
+                request, "If that address has an account, we've sent a password reset link."
+            )
+            return redirect(reverse_lazy("login"))
+
+        user = User.objects.filter(email__iexact=email).first()
+        if user is not None:
+            send_password_reset_email(user)
+        messages.success(
+            request, "If that address has an account, we've sent a password reset link."
+        )
+        return redirect(reverse_lazy("login"))
+
+
+class PasswordResetConfirmView(View):
+    """The link sent by send_password_reset_email. `uidb64`/`token` mirror
+    VerifyEmailView's own decoding exactly — same base64-encoded pk, same
+    kind of signed token, just Django's own PasswordResetTokenGenerator
+    instead of this app's EmailVerificationTokenGenerator (see
+    accounts/emails.py::send_password_reset_email for why). The actual
+    new-password form is Django's own `SetPasswordForm`, unmodified — it
+    already runs the same `validate_password` validators as every other
+    password field in this app (see StudentRegistrationForm,
+    EmployerRegistrationForm)."""
+
+    template_name = "registration/password_reset_confirm.html"
+    invalid_template_name = "registration/password_reset_invalid.html"
+
+    def get(self, request, uidb64, token):
+        user = self._get_user(uidb64)
+        if user is None or not default_token_generator.check_token(user, token):
+            return render(request, self.invalid_template_name, status=400)
+        form = SetPasswordForm(user)
+        return render(request, self.template_name, {"form": form})
+
+    def post(self, request, uidb64, token):
+        user = self._get_user(uidb64)
+        if user is None or not default_token_generator.check_token(user, token):
+            return render(request, self.invalid_template_name, status=400)
+
+        form = SetPasswordForm(user, request.POST)
+        if not form.is_valid():
+            return render(request, self.template_name, {"form": form})
+
+        form.save()
+        messages.success(
+            request, "Your password has been reset. You can now log in with it."
+        )
+        return redirect(reverse_lazy("login"))
+
+    @staticmethod
+    def _get_user(uidb64):
+        try:
+            uid = force_str(urlsafe_base64_decode(uidb64))
+            return User.objects.get(pk=uid)
+        except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+            return None
 
 
 class MeView(APIView):

@@ -1,6 +1,7 @@
 import logging
 
 from django.conf import settings
+from django.contrib.auth.tokens import default_token_generator
 from django.urls import reverse
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
@@ -92,5 +93,36 @@ def send_verification_email(user):
             f"<p>{verify_url}</p>"
             "<p>You won't be able to log in until your email is verified. If you "
             "didn't create a PathwayJobs account, you can safely ignore this email.</p>"
+        ),
+    )
+
+
+def send_password_reset_email(user):
+    """Sent when a user requests a password reset (accounts/views.py::
+    PasswordResetRequestView). Uses Django's own PasswordResetTokenGenerator
+    rather than the app's EmailVerificationTokenGenerator above — its hash
+    already includes the password field, so the token is invalidated
+    automatically the moment it's used (the reset itself changes the
+    password), with nothing extra to track or expire by hand.
+    settings.PASSWORD_RESET_TIMEOUT (Django's own default: 3 days) bounds
+    how long an unused link stays valid."""
+    uidb64 = urlsafe_base64_encode(force_bytes(user.pk))
+    token = default_token_generator.make_token(user)
+    path = reverse("password-reset-confirm", kwargs={"uidb64": uidb64, "token": token})
+    reset_url = f"{settings.SITE_URL.rstrip('/')}{path}"
+
+    return _send(
+        to=user.email,
+        subject="Reset your password — PathwayJobs",
+        html=(
+            f"<strong>Hi {user.full_name},</strong>"
+            "<p>We received a request to reset your PathwayJobs password. Click the "
+            f'link below to choose a new one: <a href="{reset_url}">Reset my password'
+            "</a></p>"
+            "<p>If the link doesn't work, copy and paste this URL into your browser:</p>"
+            f"<p>{reset_url}</p>"
+            "<p>This link expires in a few days. If you didn't request a password "
+            "reset, you can safely ignore this email — your password won't be "
+            "changed.</p>"
         ),
     )

@@ -59,6 +59,16 @@ class EmailVerifiedAuthenticationForm(AuthenticationForm):
             )
 
 
+class PasswordResetRequestForm(forms.Form):
+    """The "forgot password" request form (accounts/views.py::
+    PasswordResetRequestView) — just the email to look up. The actual
+    new-password step reuses Django's own `SetPasswordForm` as-is (see
+    PasswordResetConfirmView) rather than reinventing password
+    confirmation/validation here."""
+
+    email = forms.EmailField(label="Email")
+
+
 class EmployerRegistrationForm(forms.ModelForm):
     """Browser-facing employer registration — unchanged by Phase 4.2's
     student-registration rework (see ARCHITECTURE.md's "Student

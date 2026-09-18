@@ -8,6 +8,8 @@ from django.views.static import serve as serve_static
 
 from accounts.forms import EmailVerifiedAuthenticationForm
 from accounts.views import (
+    PasswordResetConfirmView,
+    PasswordResetRequestView,
     RateLimitedLoginView,
     RegisterPageView,
     ResendVerificationView,
@@ -59,6 +61,16 @@ urlpatterns = [
         "verify-email/resend/",
         ResendVerificationView.as_view(),
         name="resend-verification",
+    ),
+    path(
+        "password-reset/",
+        PasswordResetRequestView.as_view(),
+        name="password-reset-request",
+    ),
+    path(
+        "password-reset/<uidb64>/<token>/",
+        PasswordResetConfirmView.as_view(),
+        name="password-reset-confirm",
     ),
     path("dashboard/", DashboardView.as_view(), name="dashboard"),
     path("company/edit/", CompanyProfileEditView.as_view(), name="company-profile-edit"),
